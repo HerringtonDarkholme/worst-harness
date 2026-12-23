@@ -116,7 +116,7 @@ export function mount({ root, game }) {
   const offVisit = game.on((e) => { visit.hear(e); });
 
   const fresh = () => { stale ||= 0.2; }, offFresh = game.on(() => { glass.hear(null); fresh(); }), wake = () => { idle = 0; };
-  const begin = () => { if (started) return; started = true; moved = now; events.close(); wardrobe.session(sessionId()); sound.start(story(game)); voice.prepare(); speak("hatch"); glass.clear(); glass.note(""); if (!window.skin?.paused) document.documentElement.requestFullscreen?.().catch(() => {}); timer = setTimeout(() => { voice.say("start", { only: resumed ? ["start-3"] : ["start-1", "start-2"] }); game.act("fight"); }, 900); input.focus(); };
+  const begin = () => { if (started) return; started = true; moved = now; events.close(); wardrobe.session(sessionId()); sound.start(story(game)); voice.prepare(); speak("hatch"); glass.clear(); glass.note(""); timer = setTimeout(() => { voice.say("start", { only: resumed ? ["start-3"] : ["start-1", "start-2"] }); game.act("fight"); }, 900); input.focus(); };
   // A key or a click puts a picture away and ends what she says.
   const away = () => { wake(); voice.stop(); if (events.busy) events.close(); };
   let passing = false; const passOn = (add) => { if (visit.typed(add)) { harness.typed(); if (input.value) { passing = true; glass.note("This goes to Claude, who can pass it on"); } } if (passing && !input.value) { passing = false; glass.note(""); } };

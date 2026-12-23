@@ -69,7 +69,7 @@ export function mount({ root, game }) {
     view: { focus, hold: (s) => { hold = s; }, release: () => { want = 0; }, look: () => { manual = (manual ?? (read > 0.5 ? 1 : 0)) ? 0 : 1; } }, flick: (name) => bridge.flick(name) });
 
   visiting.ready(); const fresh = () => { stale ||= 0.2; }, offFresh = game.on((e, s) => { deep.on(e, s); fresh(); }); // a few times a second at the most, however fast the words come
-  const begin = () => { if (started) return; started = true; sound.start(story(game)); sound.event({ type: "hatch" }); glass.clear(); glass.note(""); if (!window.skin?.paused) document.documentElement.requestFullscreen?.().catch(() => {}); timer = setTimeout(() => game.act("fight"), 2200); input.focus(); };
+  const begin = () => { if (started) return; started = true; sound.start(story(game)); sound.event({ type: "hatch" }); glass.clear(); glass.note(""); timer = setTimeout(() => game.act("fight"), 2200); input.focus(); };
   // Earlier sessions cruise outside as submarines: point at one to read its name, click to go aboard.
   const hail = () => { for (const [id, c] of away.ships) if (ray.intersectObject(c.hit, false)[0] && !ray.intersectObject(bridge.node.shell, false)[0]) { const e = game.state.sessions.find((x) => x.id === id); if (e) return { name: "resume", payload: { id }, over: id, hint: `Earlier session: ${e.title}` }; } return null; };
   const sync = (have, ids, add) => { for (const [id, h] of have) if (!ids.has(id)) { h.remove(); have.delete(id); } for (const [id, v] of ids) if (!have.has(id)) { const h = add(id, v); if (h) have.set(id, h); } };

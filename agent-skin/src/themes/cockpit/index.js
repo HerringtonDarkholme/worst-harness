@@ -106,7 +106,7 @@ export function mount({ root, game }) {
   const offHear = game.on((e) => { visit.hear(e); glass.hear(null); });
 
   // ---------------------------------------------------------------- hands on the controls
-  const begin = () => { if (started) return; started = true; hands.start(); sound.start(() => game.state); sound.event({ type: "ignite" }); glass.clear(); glass.note(""); if (!window.skin?.paused) document.documentElement.requestFullscreen?.().catch(() => {}); after(2.2, () => game.act("fight")); input.focus(); };
+  const begin = () => { if (started) return; started = true; hands.start(); sound.start(() => game.state); sound.event({ type: "ignite" }); glass.clear(); glass.note(""); after(2.2, () => game.act("fight")); input.focus(); };
   const onKey = (e) => {
     if (!started) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); begin(); } return; } if (e.isComposing || e.keyCode === 229) return; hands.stir(); tunnel.unfold(); if (rove.key(e)) return e.preventDefault();
     if (visit.id && !harness.waiting && !harness.listed && !e.repeat && !e.altKey && !e.metaKey && !e.shiftKey) { // these two stop the main one, who is not on the glass now

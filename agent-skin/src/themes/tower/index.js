@@ -70,7 +70,7 @@ export function mount({ root, game }) {
     words: { pick: "Press a number, or take a card.", start: (name) => `The watch begins: ${name}.` },
     view: { focus: glassFocus, hold: (s) => { hold = s; }, release: () => { want = 0; }, look: () => { manual = (manual ?? (read > 0.5 ? 1 : 0)) ? 0 : 1; } }, flick: (name, payload) => { desk.flick(name, payload); if (name === "haste") set.swing("hourglass", 0.2); } });
   visiting.ready(); const fresh = () => { stale ||= 0.2; }, offFresh = game.on((e, s) => { wax.on(e, s); fresh(); });
-  const begin = () => { if (started !== null) return; started = 0; sound.start(story(game)); speak("light"); glass.clear(); glass.note(""); if (!window.skin?.paused) document.documentElement.requestFullscreen?.().catch(() => {}); timer = setTimeout(() => game.act("fight"), 1800); input.focus(); };
+  const begin = () => { if (started !== null) return; started = 0; sound.start(story(game)); speak("light"); glass.clear(); glass.note(""); timer = setTimeout(() => game.act("fight"), 1800); input.focus(); };
 
   // ---- the hand: what it is on, what it does, what it holds
   const pick = (e) => { mouse.set((e.clientX / width) * 2 - 1, 1 - (e.clientY / height) * 2); ray.setFromCamera(mouse, camera); if (heading.pick(ray)) return { name: "visit", payload: { id: null }, over: "back", cursor: "press", hint: "" }; return glass.pick(ray) ?? desk.pick(e.clientX, e.clientY, game.state); };

@@ -20,7 +20,7 @@ import { put } from "./marks.js";
 import { YESNO, frontOf, sameFront } from "./front.js";
 import { ordered } from "./script.js";
 import { createGuide } from "./guide.js";
-import { createKeys, themeRows } from "./keys.js";
+import { createKeys, fullScreen, themeRows } from "./keys.js";
 import { createPrompt } from "./prompt.js";
 import { titled } from "./names.js";
 import { notify, watch } from "./sign.js";
@@ -69,7 +69,7 @@ export function createHarness({ game, input, glass, live, sound, words, effects 
   const theirs = (n) => !!game.state.choices?.commands?.some((c) => c.name === n), themeNames = () => themeRows(game.theme.list()).map((t) => ({ value: t.word || "random", text: `${t.word || "random"}  ${t.text}` }));
   const missing = (c) => (c.always || Object.hasOwn(local, c.command)) && !offers.some((o) => o.command === c.command);
   offers = [...offers, ...COMMON.filter((c) => !c.always && missing(c)), ...(offers.some((o) => o.command === "/subagents") ? [] : [about]), ...COMMON.filter((c) => c.always && missing(c))].map((o) => ({ ...o, run: o.run ?? local[o.command] ?? (o.always && (() => act(TOUCH[o.command.slice(1)]))) }));
-  const skin = () => [...(game.theme ? [{ name: "theme", description: "a random theme, or the one you name", args: themeNames }, { name: "themes", description: "the list of all themes" }] : []), ...(theirs("help") ? [] : [{ name: "help", description: "all shortcuts" }]), ...offers.filter((o) => o.command && (Object.hasOwn(local, o.command) || TOUCH[o.command.slice(1)] && !theirs(o.command.slice(1)))).map((o) => ({ name: o.command.slice(1), description: o.says ?? o.what.toLowerCase(), args: o.args && (() => o.args.map((a) => ({ value: a, text: a }))) }))];
+  const skin = () => [...(game.theme ? [{ name: "theme", description: "a random theme, or the one you name", args: themeNames }, { name: "themes", description: "the list of all themes" }] : []), ...(theirs("help") ? [] : [{ name: "help", description: "all shortcuts" }]), ...offers.filter((o) => o.command && (Object.hasOwn(local, o.command) || TOUCH[o.command.slice(1)] && !theirs(o.command.slice(1)))).map((o) => ({ name: o.command.slice(1), description: o.says ?? o.what.toLowerCase(), args: o.args && (() => o.args.map((a) => ({ value: a, text: a }))) })), { name: "fullscreen", description: "full screen on or off" }];
   const helper = createPrompt({ input, game, skin, glass: { menu: set("own"), write: (...a) => glass.write(...a) }, words, say: (kind, text, tag) => { say(kind, text, tag); view.focus(8); },
     front: () => look()?.kind === "form", forget: (tag) => glass.drop(tag), option: (text, i, open, tag) => { const since = now; glass.add("option", text, tag, { foot: open, press: { name: "field", payload: { index: i }, live: () => open() && now - since > 0.6 } }); aloud(text); }, sender: (list, open) => sendRow(list, open, "field") });
   const waiting = () => { const s = game.state; return s.gate || s.plan || s.ask || s.form || s.link; }, decide = () => { const f = frontOf(game.state); return f && YESNO.has(f.kind) ? f.kind : null; };
@@ -139,6 +139,7 @@ export function createHarness({ game, input, glass, live, sound, words, effects 
     if (sent === false) { reason = ""; return false; } if (text || (!ok && takes && input.value && plain_())) spent(); if (kind === "link" && ok && /^https?:\/\//.test(of.url)) window.open(of.url, "_blank", "noopener,noreferrer"); return true;
   };
   const submit = ({ later, now: soon } = {}) => { // later: when the turn is over. soon: this and what is queued, right away
+    if (/^\/fullscreen$/i.test(input.value.trim())) { input.value = ""; glass.write(""); helper.hide(); return fullScreen(); }
     { const to = game.theme && input.value.trim().match(/^\/theme(s)?(?:\s+(.*))?$/i); if (to) { input.value = ""; glass.write(""); helper.hide(); return to[1] && !to[2] ? keys.themes() : act("theme", { name: /^random$/i.test(to[2]?.trim() ?? "random") ? "" : to[2] }); } if (/^\/help$/i.test(input.value.trim()) && !theirs("help")) { input.value = ""; glass.write(""); helper.hide(); return keys.help(); } } // pictures stay in the prompt
     if (helper.waiting || heed()) return; { const f = look(), g = f?.kind === "gate" || f?.kind === "plan" ? f.of : null, text = !later && !soon && g && words_(); if (text) { // while it waits for allow or deny, words are never sent off silently, and they never allow
       if (refuse?.g === g && refuse.text === text) return act("answer", { choice: "deny" }); refuse = { g, text }; answers(); aloud("Enter again denies with these words"); return view.focus(30); } }

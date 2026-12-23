@@ -72,7 +72,7 @@ export function createNext({ game, agent, root, page, scene }) {
   };
   const clear = (gl) => { game.only(known); gl?.getExtension("WEBGL_lose_context")?.loseContext(); root.replaceChildren(); root.removeAttribute("style"); };
   const bring = async (name, kept, prompt) => {
-    useFonts(name); await loadFonts(); const theme = await page.load(name); page.seat(theme); const { paused } = window.skin; window.skin.paused = true; try { theme.begin(); } finally { window.skin.paused = paused; } // paused: it asks for no full screen
+    useFonts(name); await loadFonts(); const theme = await page.load(name); page.seat(theme); const { paused } = window.skin; window.skin.paused = true; try { theme.begin(); } finally { window.skin.paused = paused; }
     agent.shown?.(); game.harness.take(kept, () => game.tell(story(game.state, prompt), known));
   };
 

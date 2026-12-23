@@ -111,6 +111,8 @@ const HELP = [
 const keysFor = (bindings, action) => [...bindings.keysOf(action), ...Object.keys(FIXED).filter((k) => FIXED[k] === action)];
 export const DRAFT = "not finished yet";
 /** The rows of the list of themes. */
+// Never by itself, the page stays in its window until the person asks
+export const fullScreen = () => void (document.fullscreenElement ? document.exitFullscreen?.() : document.documentElement.requestFullscreen?.())?.catch?.(() => {});
 export const themeRows = (list) => [{ what: "Random", how: "Jumps to another theme, your session stays", command: "/theme", keys: `${SIGNS.alt}+N`, word: "" }, ...list.map((t) => ({ what: t.draft ? `${t.label}, ${DRAFT}` : t.label, how: t.line, command: `/theme ${t.word}`, word: t.word, ...(t.now && { mark: "now", now: true }) }))].map((x) => ({ ...x, text: [x.what, x.mark && `(${x.mark})`, x.how].filter(Boolean).join("  ") }));
 
 // ------------------------------------------------------------------ at work
@@ -180,7 +182,7 @@ export function createKeys({ input, game, glass, menu, helper, tell, act, submit
   /** What this skin adds, then Claude Code's own keys. Only what works here. */
   const helpRows = () => {
     const signs = (a, most) => { const all = [a].flat().map((x) => (x[0] === "=" ? x.slice(1) : keysFor(bindings, x).slice(0, most).map(pretty).join(" or "))).filter(Boolean); return all.join(", "); };
-    const own = [...(game.theme ? [{ what: "Random theme", how: "Jumps to another theme, your session stays", command: "/theme", keys: "skin:theme", run: "skin:theme" }, { what: "Change the theme", how: "Opens the list of themes", command: "/themes", run: themes }] : []), ...offers].map(({ keys, ...x }) => ({ part: "This skin", ...x, keys: keys && signs(keys, 1), use: !!x.run }));
+    const own = [...(game.theme ? [{ what: "Random theme", how: "Jumps to another theme, your session stays", command: "/theme", keys: "skin:theme", run: "skin:theme" }, { what: "Change the theme", how: "Opens the list of themes", command: "/themes", run: themes }] : []), ...offers, { what: "Full screen", how: "On or off, only when you want it", command: "/fullscreen", run: fullScreen }].map(({ keys, ...x }) => ({ part: "This skin", ...x, keys: keys && signs(keys, 1), use: !!x.run }));
     const claude = HELP.map(([what, a, use]) => ({ part: "Claude Code", what, keys: a === "app:interrupt" ? "Ctrl+C" : a === "app:exit" ? "Ctrl+D" : signs(a, 2), use: !!use, run: use && a })).filter((x) => x.keys);
     return [...own, ...claude].map((x) => ({ ...x, text: `${[x.command, x.keys].filter(Boolean).join(", ").padEnd(24)}${x.what}` }));
   };

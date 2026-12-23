@@ -138,7 +138,7 @@ export function mount({ root, game }) {
   };
   for (const n of ["pointerdown", "pointerup", "click"]) root.addEventListener(n, onOther, true); const pairs = [[root, "contextmenu", onMenu], [root, "pointerdown", onDown, true], [window, "keydown", onKey], [input, "input", onInput], [input, "compositionend", onWord], [root, "pointermove", onMove], [root, "pointerleave", onLeave], [root, "wheel", onWheel, { passive: true }]]; for (const [o, n, f, x] of pairs) o.addEventListener(n, f, x);
   drag = createDrag({ root, pick: (e) => (grabbed = started !== null ? pick(e) : null), tap: (e, on) => { onClick(e, on); stale = 0.01; }, act: (name, payload) => { say("set"); harness.act(name, payload); }, notch: (name, index) => say("notch", { index }), move: (h) => { controls.hold(h); if (!drag.held) { stale = 0.01; return; } cursor.show(grabbed, true); }, scroll: (y) => glass.scroll(y / 26) });
-  const begin = () => { if (started !== null) return; started = 0; sound.start(story(game)); glass.clear(); glass.note(""); if (!window.skin?.paused) document.documentElement.requestFullscreen?.().catch(() => {}); clearTimeout(timer); timer = setTimeout(() => game.act("fight"), 900); input.focus(); };
+  const begin = () => { if (started !== null) return; started = 0; sound.start(story(game)); glass.clear(); glass.note(""); clearTimeout(timer); timer = setTimeout(() => game.act("fight"), 900); input.focus(); };
 
   // ---- the line above the words, only when they are not the main conversation or somebody else asks; the slip with the tool call; the small line under them
   const drawStrip = (R, s) => {
