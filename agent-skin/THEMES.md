@@ -92,7 +92,7 @@
 - [ ] Japanese, Chinese, Korean and emoji: in a reply, in code, in a choice, and typed with an input method (`src/engine/script.js`)
 - [ ] A real session with Claude and with Codex, including a permission: Always shows the exact rule, or is not offered
 - [ ] A key or click meant for "next" never answers what has just appeared: nothing answers in the first 0.35 s, and nothing that began before it
-- [ ] Plain keys answer only when the request has been in sight for 0.8 s and nobody typed in the last 0.8 s; a held key never does; A only marks the rule. `harness.key` does this for every theme, so a theme passes its keys there and answers nothing by itself
+- [ ] Plain keys answer only when the request has been in sight for 0.8 s and nobody typed in the last 0.8 s; a held key never does; A only marks the rule. The same goes for arrows and Tab: before that they belong to the prompt, the list of answers opens with nothing marked (a theme gets -1 in `glass.menus`), and Enter takes only what was marked in it afterwards. `harness.key` does this for every theme, so a theme passes its keys there and answers nothing by itself
 - [ ] `game.act` returns false when nothing was sent, and the words then stay in the prompt. A theme that sends words by itself does the same
 - [ ] What is lit is what Enter takes: with the pointer on Deny, Enter denies. Every control goes through `cursor.show()`, the keys ask `src/engine/pointed.js`; between pointer and arrow keys the last one counts
 - [ ] It can be left and entered at any moment (`/theme`, `src/next.js`): `dispose()` ends every listener, timer and sound, `prepare()` reads again what a visit uses up, and nothing begins anew

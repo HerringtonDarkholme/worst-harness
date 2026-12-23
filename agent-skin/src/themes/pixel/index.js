@@ -55,8 +55,8 @@ export function mount({ root, game }) {
   // A key or a click that was meant for something else must not answer what has just appeared: nothing answers in the first moment, and nothing that began before it.
   const tooSoon = (since) => !!harness.waiting && (now - seenAt < GUARD || since <= seenAt), fresh = () => { stale ||= 0.05; };
   // The answers stand in the rock already. The arrow keys light them up there.
-  glass.menus = (items, i) => {
-    keyed = null; const s = game.state; if (!items.length || !items.every((t) => /^\d+\. /.test(t))) return false; const n = parseInt(items[i], 10) - 1;
+  const markRow = glass.menus = (items, i) => {
+    keyed = null; const s = game.state; if (!items.length || !items.every((t) => /^\d+\. /.test(t))) return false; if (i < 0) return !!(yesNo(s) || s.ask) && markRow(items, 0) && ((keyed = null), true); /* nothing is chosen yet */ const n = parseInt(items[i], 10) - 1;
     if (s.gate) { keyed = { card: /, always/.test(items[i]) ? "always" : /^\d+\. No/.test(items[i]) ? "deny" : "allow" }; return true; } if (yesNo(s)) { keyed = { card: i ? "deny" : "allow" }; return true; }
     if (s.ask && s.ask.options[n]?.slice(0, 16) === items[i].replace(/^\d+\. /, "").replace(/…$/, "").slice(0, 16)) { keyed = { bar: n }; return true; } return false;
   };
@@ -138,7 +138,7 @@ export function mount({ root, game }) {
       if (visit.id && !harness.waiting && !harness.listed && !e.repeat && !e.altKey && !e.metaKey && !e.shiftKey) { // these two keys stop the main one, who is not on the rock now
         if (e.key === "Escape" && !e.ctrlKey) { e.preventDefault(); return void home(); } if (e.ctrlKey && e.key.toLowerCase() === "c" && input.selectionStart === input.selectionEnd && (stopOne() || game.state.working || game.state.resting)) { e.preventDefault(); if (visit.story?.over) glass.note("This one is done. To stop the main agent, go back first (Esc)"); return; }
       }
-      if (!e.repeat) down.set(e.code, now); if (e.key !== "Escape" && bare && (e.key === "Enter" || !input.value && (e.key.length > 1 || e.key === " ")) && /* letters are written, see src/engine/keys.js */ tooSoon(e.repeat ? down.get(e.code) ?? now : now)) { e.preventDefault(); return; }
+      if (!e.repeat) down.set(e.code, now); if (e.key !== "Escape" && bare && (e.key === "Enter" || !input.value && (e.key.length > 1 || e.key === " ") && !/^(ArrowUp|ArrowDown|Tab)$/.test(e.key)) && /* letters, arrows and Tab: src/engine/keys.js knows when they are for the prompt */ tooSoon(e.repeat ? down.get(e.code) ?? now : now)) { e.preventDefault(); return; }
     }
     if (e.key === "Enter" && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && !e.repeat && !input.value && !harness.listed && harness.ready && harness.decide === "gate" && hover?.over === "always" && hover.name && !hover.lying) { e.preventDefault(); fresh(); return use(hover); } // the rule is lit, so Enter takes it. Deny, Allow and nothing lit: src/engine/keys.js
     fresh(); if (harness.key(e)) e.preventDefault(); passOn(false);

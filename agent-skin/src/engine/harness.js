@@ -152,7 +152,7 @@ export function createHarness({ game, input, glass, live, sound, words, effects 
     if (slash && TOUCH[slash] && !(value && !exact)) act(TOUCH[slash], exact ? { value: exact } : undefined); else if (slash === "goal" && !s.connection) game.act("goal", { text: value }); else if (slash && !s.connection) say("bad", `/${slash} is not wired up in this demo.`); else order();
   };
 
-  keys = createKeys({ input, game, glass, helper, act, submit, choose, view, front: look, aged: () => now - since, heed, menu: { over: set("over"), under: set("under") }, tell: (text) => { glass.drop("keys"); say("dim", text, "keys"); view.focus(4); }, text: view.text, spare: () => view.look?.(), offers, visit, copied: (once) => { const text = marking.text; return !!text && marking.copied(once) && copy(text, () => true); }, guide: globalThis.document?.body ? createGuide(input) : null });
+  keys = createKeys({ input, game, glass, helper, act, submit, choose, view, front: look, aged: () => now - since, heed, /* an earlier message that was fetched is no answer yet */ recalled: () => { if (look() && input.value) begun = true; }, menu: { over: set("over"), under: set("under") }, tell: (text) => { glass.drop("keys"); say("dim", text, "keys"); view.focus(4); }, text: view.text, spare: () => view.look?.(), offers, visit, copied: (once) => { const text = marking.text; return !!text && marking.copied(once) && copy(text, () => true); }, guide: globalThis.document?.body ? createGuide(input) : null });
 
   // An input method (Japanese, Chinese, Korean, accents): the word it is working on is shown underlined, its list opens beside the drawn caret, and nothing
   // else is done with it until it is chosen. The keys meanwhile belong to the input method; see key() in keys.js.
