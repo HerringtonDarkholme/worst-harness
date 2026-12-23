@@ -94,11 +94,11 @@ export async function createDesk({ cwd, agent = "claude", model, language, addit
       if (name === "exit") return void current.finish().finally(onExit);
       if (Object.hasOwn(actions, name)) return void actions[name](payload);
       // What is sent now would go to a session that is about to close.
-      if (switching && name === "order") return notice("warn", "Another session is opening. Send your message again in a moment.");
+      if ((switching || leaving) && (name === "order" || name === "now") && (payload.text || payload.images?.length)) return reply([{ type: "notice", level: "warn", text: "Another session is opening. Send your message again in a moment.", unsent: String(payload.text ?? "") }]);
       if (leaving) return;
       if (name !== "order" && name !== "now") return current.act(name, payload);
       const { problem, order } = readOrder(payload);
-      if (problem) notice("error", `${problem} Nothing was sent.`);
+      if (problem) reply([{ type: "notice", level: "error", text: `${problem} Nothing was sent.`, ...(typeof payload.text === "string" && { unsent: payload.text }) }]);
       else if (order || name === "now") current.act(name, order);
     },
     close() { closed = true; keys.close(); editors.close(); current.close(); },

@@ -99,19 +99,22 @@ export const resultDiff = (result) => {
   return asDiff(isNew ? split(result.content).map((l) => `+ ${l}`) : lines);
 };
 
-// What an Edit or Write asks to do, before it is approved.
-export const proposedDiff = (name, input) => {
-  if (name === "Write") return asDiff(split(input.content).map((l) => `+ ${l}`));
-  if (name === "Edit") return asDiff([...split(input.old_string).map((l) => `- ${l}`), ...split(input.new_string).map((l) => `+ ${l}`)]);
+// What an edit asks to do, before it is approved: every line of it.
+export const proposedLines = (name, input) => {
+  if (name === "Write") return split(input.content).map((l) => `+ ${l}`);
+  if (name === "Edit") return [...split(input.old_string).map((l) => `- ${l}`), ...split(input.new_string).map((l) => `+ ${l}`)];
+  if (name === "NotebookEdit") return split(input.new_source).map((l) => `+ ${l}`);
   return null;
 };
+export const proposedDiff = (name, input) => { const lines = name === "NotebookEdit" ? null : proposedLines(name, input); return lines && asDiff(lines); };
 
 // One file of a Codex patch. A new or deleted file comes as its plain text, a changed one as hunks.
-export const patchDiff = ({ kind, diff }) => {
-  if (kind.type !== "update") return asDiff(split(diff).map((l) => `${kind.type === "add" ? "+" : "-"} ${l}`));
+export const patchLines = ({ kind, diff }) => {
+  if (kind.type !== "update") return split(diff).map((l) => `${kind.type === "add" ? "+" : "-"} ${l}`);
   const lines = diff.split("\n"), hunk = lines.findIndex((l) => l.startsWith("@@"));
-  return asDiff(changed(hunk < 0 ? lines : lines.slice(hunk)));
+  return changed(hunk < 0 ? lines : lines.slice(hunk));
 };
+export const patchDiff = (change) => asDiff(patchLines(change));
 
 export const gitDiffs = (patch) => patch.split(/^diff --git /m).slice(1).map((part) => {
   const body = part.split("\n"), hunk = body.findIndex((l) => l.startsWith("@@"));

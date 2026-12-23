@@ -14,6 +14,7 @@ import { createGame } from "../src/core.js";
 import { gitDiffs, oneLine, questName } from "./describe.js";
 import { readForm } from "./forms.js";
 import { createRate } from "./rate.js";
+import { clean } from "./request.js";
 import { runShell, shellNote } from "./shell.js";
 
 export const run = promisify(execFile);
@@ -33,7 +34,7 @@ export function createStage({ cwd, agent, broadcast, history = [] }) {
     if (tally && e.type === "diff" && s().working) { tally.files.add(e.file); tally.added += e.added ?? 0; tally.removed += e.removed ?? 0; }
     if (tally && e.type === "turn.end") { e = { ...e, seconds: Math.round((Date.now() - tally.at) / 1000), files: tally.files.size, added: tally.added, removed: tally.removed }; tally = null; }
     game.send(e);
-    if (LOGGED.has(e.type)) log = [...log.slice(-239), e];
+    if (LOGGED.has(e.type) && e.unsent === undefined) log = [...log.slice(-239), e];
     broadcast([e]);
     // The pull request of this branch: the one the agent opened here, and what it did with it since.
     const [, number, did] = (e.type === "ship" && e.kind === "pr" && /#(\d+) (\w+)/.exec(e.text)) || [], state = { created: "open", ready: "open", reopened: "open", merged: "merged", closed: "closed" }[did];
@@ -58,7 +59,8 @@ export function createStage({ cwd, agent, broadcast, history = [] }) {
     emit({ ...first.event, ...(first.event.type === "gate.ask" && waiting.length > 1 && { more: waiting.length - 1 }) });
   };
   // Resolves to the person's answer, or to null when the agent takes the question back.
-  const wait = (event, signal) => new Promise((resolve) => {
+  const wait = (asked, signal) => new Promise((resolve) => {
+    const event = clean(asked); // nothing in it may be there unseen
     const entry = { event, resolve };
     entry.drop = () => {
       const at = waiting.indexOf(entry);
@@ -99,6 +101,8 @@ export function createStage({ cwd, agent, broadcast, history = [] }) {
       return shellNote(text, r);
     }) };
   };
+  // Words for a session that is over: the page hears that they went nowhere, and gets them back.
+  const tooLate = (name, order) => { if ((name === "order" || name === "now") && (order?.text?.trim() || order?.images?.length)) notice("error", "This session has ended, so your message was not sent. /new begins another session.", { unsent: order.text ?? "" }); };
   const words = (comment) => (typeof comment === "string" && comment.trim() ? comment.trim().slice(0, 10_000) : undefined); // said along with an answer
 
   const git = (...args) => run("git", args, { cwd }).then((r) => r.stdout.trim(), () => "");
@@ -158,7 +162,7 @@ export function createStage({ cwd, agent, broadcast, history = [] }) {
   emit({ type: "connection", state: "connecting" });
   emit({ type: "session", agent, folder: basename(cwd), started: Date.now() });
   return {
-    s, emit, notice, say, tell, shell, wait, withdraw, rate, readBranch, actions,
+    s, emit, notice, say, tell, shell, wait, withdraw, rate, readBranch, actions, tooLate,
     get closed() { return closed; },
     forget() { log = []; },
     // Adds to the present loadout only what really changed.

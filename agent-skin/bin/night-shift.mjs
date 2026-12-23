@@ -42,6 +42,7 @@ const url = app.url + hash;
 console.log(`${title} is on for ${process.cwd()}\n\n  ${url}\n\nKeep this link private: whoever opens it on this computer can drive the agent. Ctrl+C stops it.`);
 if (!options["no-open"]) {
   const [command, ...args] = { darwin: ["open"], win32: ["cmd", "/c", "start", ""] }[process.platform] ?? ["xdg-open"];
-  spawn(command, [...args, url], { stdio: "ignore", detached: true }).on("error", () => {}).unref();
+  // Never the link itself: others on this computer can read the arguments of a program. A server installed earlier has no once() yet.
+  spawn(command, [...args, app.once ? app.once() + hash : url], { stdio: "ignore", detached: true }).on("error", () => {}).unref();
 }
 process.on("SIGINT", stop); process.on("SIGTERM", stop); process.on("SIGHUP", stop);

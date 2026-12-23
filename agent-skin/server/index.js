@@ -11,5 +11,5 @@ export async function start({ cwd, root, port = 0, agent, model, language, addit
       onAct: (name, payload, send) => (name === "sync" ? send(desk.snapshot()) : desk.act(name, payload, send)),
     });
   } catch (error) { desk.close(); throw error; }
-  return { url: web.url, close() { desk.close(); web.close(); } };
+  return { url: web.url, once: web.once, close() { desk.close(); web.close(); } };
 }

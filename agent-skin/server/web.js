@@ -1,5 +1,10 @@
 // Serves the built page and one WebSocket to this computer only. Whoever holds the token can run commands
-// through the agent, so every request must carry it and must name this exact host and origin.
+// through the agent, so the socket asks for it, and for this exact host and origin.
+//   The cookie holds a second value, the pass, which gets the files of the page and nothing else: browsers send
+//   a cookie to every port of this computer, so any other server here can read it.
+//   once() makes an address for the browser to be opened with. It works one time, within a minute, so that the
+//   token is never among the arguments of a program. A page that says it keeps the token itself (KEEPS) gets it
+//   into its own storage and stands at a plain address. An older page gets it in the address, as before.
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
@@ -8,20 +13,32 @@ import { WebSocketServer } from "ws";
 import { MAX_MESSAGE } from "./orders.js";
 
 const HOST = "127.0.0.1";
+const KEEPS = /<meta name="night-shift-token" content="stored">/, ONCE = 60_000;
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".wasm": "application/wasm", ".glb": "model/gltf-binary", ".gltf": "model/gltf+json", ".bin": "application/octet-stream", ".hdr": "application/octet-stream", ".exr": "application/octet-stream", ".ktx2": "image/ktx2", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".avif": "image/avif", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".mp3": "audio/mpeg", ".ogg": "audio/ogg" };
 
 export async function serve({ root, port, onConnect, onAct }) {
-  const token = randomBytes(32).toString("base64url");
-  const same = (given) => typeof given === "string" && given.length === token.length && Buffer.byteLength(given) === token.length && timingSafeEqual(Buffer.from(given), Buffer.from(token));
+  const secret = () => randomBytes(32).toString("base64url"), token = secret(), pass = secret(), open = new Map();
+  const same = (given, wanted) => typeof given === "string" && given.length === wanted.length && Buffer.byteLength(given) === wanted.length && timingSafeEqual(Buffer.from(given), Buffer.from(wanted));
   let origin, cookie;
-  // The page's own files cannot put the token in their URLs, so the page also sets it as a cookie.
-  const allowed = (req, url) => req.headers.host === origin.slice("http://".length)
-    && (same(url.searchParams.get("token")) || same(req.headers.cookie?.split("; ").find((c) => c.startsWith(`${cookie}=`))?.slice(cookie.length + 1)));
+  const here = (req) => req.headers.host === origin.slice("http://".length), holds = (url) => same(url.searchParams.get("token"), token);
+  const passed = (req) => !!req.headers.cookie?.split("; ").some((c) => c.startsWith(`${cookie}=`) && same(c.slice(cookie.length + 1), pass));
+  const stamp = () => ({ "set-cookie": `${cookie}=${pass}; HttpOnly; SameSite=Strict; Path=/` });
+  const spend = (code) => { const until = open.get(code); open.delete(code); return until > Date.now(); };
 
   const http = createServer(async (req, res) => {
     const url = URL.canParse(req.url, origin) ? new URL(req.url, origin) : null;
     const refuse = (code, text) => res.writeHead(code, { "content-type": "text/plain" }).end(text);
-    if (!url || !allowed(req, url)) return refuse(403, "Open the link that night-shift printed.");
+    if (!url || !here(req)) return refuse(403, "Open the link that night-shift printed.");
+    if (url.pathname === "/open" && req.method === "GET") {
+      // A browser that only looks ahead must not use the address up.
+      if (/prefetch|prerender/.test(`${req.headers["sec-purpose"]} ${req.headers.purpose}`)) return refuse(503, "Not ahead of time.");
+      if (!spend(url.searchParams.get("once"))) return refuse(403, "This address works only once, and only for a minute. Open the link that night-shift printed in the terminal.");
+      const page = await readFile(join(root, "index.html"), "utf8").catch(() => ""), safe = { "cache-control": "no-store", "referrer-policy": "no-referrer", ...stamp() };
+      if (!KEEPS.test(page)) return res.writeHead(303, { ...safe, location: `/?token=${token}` }).end(); // the browser carries the part after # along
+      return res.writeHead(200, { ...safe, "content-type": TYPES[".html"], "x-content-type-options": "nosniff", "content-security-policy": "default-src 'none'; script-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'" })
+        .end(`<!doctype html><title>night-shift</title><script>let kept = false; try { localStorage.setItem("night-shift.token", "${token}"); kept = true; } catch {} location.replace((kept ? "/" : "/?token=${token}") + location.hash);</script>`);
+    }
+    if (!holds(url) && !passed(req)) return refuse(403, "Open the link that night-shift printed.");
     if (req.method !== "GET") return refuse(405, "Only GET is supported.");
     let path;
     try { path = normalize(join(root, decodeURIComponent(url.pathname === "/" ? "/index.html" : url.pathname))); } catch { return refuse(400, "Bad path."); }
@@ -32,7 +49,7 @@ export async function serve({ root, port, onConnect, onAct }) {
       "content-type": TYPES[extname(path)] ?? "application/octet-stream",
       "cache-control": "no-store", "referrer-policy": "no-referrer", "x-content-type-options": "nosniff", "cross-origin-resource-policy": "same-origin",
       "content-security-policy": `default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob: ${origin.replace("http", "ws")}; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
-      ...(path.endsWith(".html") && { "set-cookie": `${cookie}=${token}; HttpOnly; SameSite=Strict; Path=/` }),
+      ...(path.endsWith(".html") && stamp()),
     }).end(body);
   });
 
@@ -40,8 +57,8 @@ export async function serve({ root, port, onConnect, onAct }) {
   http.on("upgrade", (req, socket, head) => {
     socket.on("error", () => {});
     const url = URL.canParse(req.url, origin) ? new URL(req.url, origin) : null;
-    // The token must be in the URL here: a cookie alone would be sent by other pages on this computer.
-    const ok = url?.pathname === "/ws" && req.headers.origin === origin && allowed(req, url) && same(url.searchParams.get("token"));
+    // Only the token itself opens this, never the cookie.
+    const ok = url?.pathname === "/ws" && req.headers.origin === origin && here(req) && holds(url);
     if (!ok) return socket.end("HTTP/1.1 403 Forbidden\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");
     sockets.handleUpgrade(req, socket, head, (ws) => {
       const send = (events) => ws.readyState === ws.OPEN && ws.send(JSON.stringify({ events }));
@@ -60,6 +77,7 @@ export async function serve({ root, port, onConnect, onAct }) {
   cookie = `night_shift_${http.address().port}`;
   return {
     url: `${origin}/?token=${token}`,
+    once() { const now = Date.now(); for (const [code, until] of open) if (until <= now) open.delete(code); const code = secret(); open.set(code, now + ONCE); return `${origin}/open?once=${code}`; },
     broadcast(events) { const text = JSON.stringify({ events }); for (const ws of sockets.clients) if (ws.readyState === ws.OPEN) ws.send(text); },
     close() { for (const ws of sockets.clients) ws.terminate(); http.close(); http.closeAllConnections(); },
   };

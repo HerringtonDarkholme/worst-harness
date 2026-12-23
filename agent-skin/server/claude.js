@@ -6,10 +6,11 @@ import { realpathSync } from "node:fs";
 import { open } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { getSessionMessages, listSessions, query } from "@anthropic-ai/claude-agent-sdk";
-import { MODES, alwaysText, family, lastLine, lasting, oneLine, planSteps, proposedDiff, resultDiff, resultNote, resultText, shipped, shortPath, toolDetail } from "./describe.js";
+import { MODES, alwaysText, family, lastLine, lasting, oneLine, planSteps, resultDiff, resultNote, resultText, shipped, shortPath, toolDetail } from "./describe.js";
 import { formFields, safeLink } from "./forms.js";
 import { followGoal } from "./goal.js";
 import { retell } from "./history.js";
+import { askOf } from "./request.js";
 import { createStage, run, within } from "./stage.js";
 
 const QUIET = new Set(["AskUserQuestion", "ExitPlanMode", "EnterPlanMode", "TodoWrite", "TaskCreate", "TaskUpdate", "TaskList", "TaskGet"]);
@@ -127,16 +128,15 @@ function createSession({ cwd, model, language, addition, voice, broadcast, resum
     }
     const always = lasting(input.command, options);
     const reply = await wait({
-      type: "gate.ask", id: toolId, tool: options.displayName ?? name, detail: input.command ?? options.title ?? toolDetail(input, cwd),
+      type: "gate.ask", id: toolId, tool: options.displayName ?? name, ...askOf(name, input, options, cwd),
       ...(options.title && { title: options.title }),
-      ...(options.decisionReason && { reason: oneLine(options.decisionReason, 300) }),
-      ...(proposedDiff(name, input) && { lines: proposedDiff(name, input).lines, detail: shortPath(input.file_path, cwd) }),
+      ...((options.decisionReason || options.description) && { reason: oneLine(options.decisionReason || options.description, 300) }),
       ...(always && { always: alwaysText(always) }),
       ...(options.defaultToNo && { careful: true }),
       ...(options.agentID && { by: options.agentID }),
     }, signal);
     if (!reply) return withdrawn();
-    if (reply.choice === "allow") followUp(reply);
+    if (reply.choice !== "deny") followUp(reply);
     if (reply.choice === "always" && always) return { behavior: "allow", updatedInput: input, updatedPermissions: always };
     if (reply.choice === "allow" || reply.choice === "always") return { behavior: "allow", updatedInput: input };
     return deny(reply.comment ? `The user declined this and said: ${reply.comment}` : "The user declined this.");
@@ -649,7 +649,8 @@ function createSession({ cwd, model, language, addition, voice, broadcast, resum
       agent.close();
     },
     act(name, payload) {
-      if (stage.closed || !Object.hasOwn(actions, name)) return;
+      if (stage.closed) return stage.tooLate(name, payload);
+      if (!Object.hasOwn(actions, name)) return;
       Promise.resolve(actions[name](payload)).catch((error) => notice("error", error.message));
     },
     close() { turn?.shell?.stop(); end("night-shift was stopped."); agent.close(); wake?.(); },
