@@ -14,6 +14,7 @@ import { createGame } from "../src/core.js";
 import { gitDiffs, oneLine, questName } from "./describe.js";
 import { readForm } from "./forms.js";
 import { createRate } from "./rate.js";
+import { asTyped } from "./orders.js";
 import { clean } from "./request.js";
 import { runShell, shellNote } from "./shell.js";
 
@@ -59,9 +60,10 @@ export function createStage({ cwd, agent, broadcast, history = [] }) {
     emit({ ...first.event, ...(first.event.type === "gate.ask" && waiting.length > 1 && { more: waiting.length - 1 }) });
   };
   // Resolves to the person's answer, or to null when the agent takes the question back.
-  const wait = (asked, signal) => new Promise((resolve) => {
-    const event = clean(asked); // nothing in it may be there unseen
-    const entry = { event, resolve };
+  // `full` gives all of a request that is too long to be shown. It stays here until somebody wants to read it.
+  const wait = ({ full, ...asked }, signal) => new Promise((resolve) => {
+    const event = { ...clean(asked), ...(full && { full: true }) }; // nothing in it may be there unseen
+    const entry = { event, asked, full, resolve };
     entry.drop = () => {
       const at = waiting.indexOf(entry);
       if (at < 0) return;
@@ -102,7 +104,13 @@ export function createStage({ cwd, agent, broadcast, history = [] }) {
     }) };
   };
   // Words for a session that is over: the page hears that they went nowhere, and gets them back.
-  const tooLate = (name, order) => { if ((name === "order" || name === "now") && (order?.text?.trim() || order?.images?.length)) notice("error", "This session has ended, so your message was not sent. /new begins another session.", { unsent: order.text ?? "" }); };
+  const tooLate = (name, order) => { if ((name === "order" || name === "now") && (order?.text?.trim() || order?.images?.length)) notice("error", "This session has ended, so your message was not sent. /new begins another session.", { unsent: asTyped(order) }); };
+  // The same for what still waited when the session ended.
+  const lost = (orders) => {
+    const pictures = orders.reduce((n, o) => n + (o.images?.length ?? 0), 0);
+    if (orders.length) emit({ type: "queue.back", list: orders.map(asTyped), images: [] }); // they wait no longer
+    if (orders.length) notice("error", `The session ended before the agent read ${orders.length === 1 ? "your last message" : `your last ${orders.length} messages`}${pictures ? `, with ${pictures === 1 ? "a picture" : `${pictures} pictures`}` : ""}.`, { unsent: orders.map(asTyped).join("\n\n"), waited: orders.length });
+  };
   const words = (comment) => (typeof comment === "string" && comment.trim() ? comment.trim().slice(0, 10_000) : undefined); // said along with an answer
 
   const git = (...args) => run("git", args, { cwd }).then((r) => r.stdout.trim(), () => "");
@@ -131,7 +139,7 @@ export function createStage({ cwd, agent, broadcast, history = [] }) {
       const answer = { id, ok: ok === true };
       settle(["form", "link"], answer, (e) => {
         if (answer.ok && e.type === "form") {
-          const read = readForm(e.fields, values);
+          const read = readForm(waiting[0].asked.fields, values);
           if (read.problem) return void notice("warn", read.problem);
           answer.values = read.values;
         }
@@ -162,7 +170,8 @@ export function createStage({ cwd, agent, broadcast, history = [] }) {
   emit({ type: "connection", state: "connecting" });
   emit({ type: "session", agent, folder: basename(cwd), started: Date.now() });
   return {
-    s, emit, notice, say, tell, shell, wait, withdraw, rate, readBranch, actions, tooLate,
+    s, emit, notice, say, tell, shell, wait, withdraw, rate, readBranch, actions, tooLate, lost,
+    full: (id) => { const first = waiting[0]; return first && first.event.id === id ? first.full?.() ?? null : null; },
     get closed() { return closed; },
     forget() { log = []; },
     // Adds to the present loadout only what really changed.

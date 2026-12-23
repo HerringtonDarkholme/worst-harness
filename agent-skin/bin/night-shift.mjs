@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Starts the skin for the folder it is run from: node bin/night-shift.mjs [--theme car|abyss|season|tower|tree|kitchen|town|pixel] [--agent claude|codex] [--model name] [--port number] [--no-open]
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, readdirSync, statSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
@@ -42,7 +43,12 @@ const url = app.url + hash;
 console.log(`${title} is on for ${process.cwd()}\n\n  ${url}\n\nKeep this link private: whoever opens it on this computer can drive the agent. Ctrl+C stops it.`);
 if (!options["no-open"]) {
   const [command, ...args] = { darwin: ["open"], win32: ["cmd", "/c", "start", ""] }[process.platform] ?? ["xdg-open"];
-  // Never the link itself: others on this computer can read the arguments of a program. A server installed earlier has no once() yet.
-  spawn(command, [...args, app.once ? app.once() + hash : url], { stdio: "ignore", detached: true }).on("error", () => {}).unref();
+  // Others on this computer can read the arguments of a program. So it is given a file that only this person can open, and the file leads on to an address that works once.
+  // The file is gone after that, or after a minute.
+  const folder = mkdtempSync(join(tmpdir(), "night-shift-")), file = join(folder, "open.html"), forget = () => { try { rmSync(folder, { recursive: true, force: true }); } catch { /* already gone */ } };
+  const target = JSON.stringify((app.once ? app.once(forget) : app.url) + hash); // a server installed earlier has no once() yet
+  writeFileSync(file, `<!doctype html><meta charset="utf-8"><meta name="referrer" content="no-referrer"><title>night-shift</title><script>location.replace(${target})</script><noscript>The page needs JavaScript.</noscript>\n`, { mode: 0o600 });
+  setTimeout(forget, 60_000).unref(); process.on("exit", forget);
+  spawn(command, [...args, file], { stdio: "ignore", detached: true }).on("error", forget).unref();
 }
 process.on("SIGINT", stop); process.on("SIGTERM", stop); process.on("SIGHUP", stop);

@@ -1,5 +1,6 @@
 // Forms and links that MCP servers ask the person to deal with.
 import { oneLine } from "./describe.js";
+import { visible } from "./visible.js";
 
 const optionsOf = (schema) => {
   const named = schema.oneOf ?? schema.anyOf;
@@ -17,7 +18,7 @@ export const formFields = (schema) => Object.entries(schema?.properties ?? {}).m
 // Checks what the page sent back. The MCP server gets only fields it asked for, in the types it asked for.
 export const readForm = (fields, given) => {
   const values = {};
-  for (const { name, label, type, options, required } of fields) {
+  for (const { name, label, type, options, required, value: original } of fields) {
     const raw = given && typeof given === "object" && Object.hasOwn(given, name) ? given[name] : undefined;
     const empty = raw === undefined || raw === null || raw === "" || (type === "multi" && Array.isArray(raw) && !raw.length);
     if (empty) { if (required) return { problem: `"${label}" needs an answer.` }; continue; }
@@ -25,7 +26,7 @@ export const readForm = (fields, given) => {
     if (type === "number") { values[name] = Number(raw); if (!Number.isFinite(values[name])) return { problem: `"${label}" must be a number.` }; }
     else if (type === "yesno") values[name] = raw === true || raw === "true";
     else if (type === "choice" ? !listed(raw) : type === "multi" && !(Array.isArray(raw) && raw.every(listed))) return { problem: `"${label}" must be one of the listed options.` };
-    else values[name] = type === "text" ? String(raw) : raw;
+    else values[name] = type !== "text" ? raw : typeof original === "string" && raw === visible(original) ? original : String(raw); // left as it was offered, so the characters written out for the eye go back as they were
   }
   return { values };
 };

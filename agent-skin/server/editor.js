@@ -13,10 +13,10 @@ export function createEditors() {
   const system = { darwin: ["open", "-t"], win32: ["notepad"] }[process.platform] ?? ["xdg-open"];
   const forget = (dir) => { unwatchFile(open.get(dir)); open.delete(dir); try { rmSync(dir, { recursive: true, force: true }); } catch { /* already gone */ } };
   return {
-    edit(text, { view, onSave, onProblem }) {
-      if (typeof text !== "string" || text.length > (view ? 5_000_000 : MAX)) return onProblem("That text is too long for the editor.");
+    edit(text, { view, most = view ? 5_000_000 : MAX, onSave, onProblem }) { // view: only to be read, under this name
+      if (typeof text !== "string" || text.length > most) return onProblem("That text is too long for the editor.");
       const wanted = (process.env.VISUAL || process.env.EDITOR || "").trim().split(/\s+/).filter(Boolean), mine = wanted.length && WINDOWED.test(basename(wanted[0])), [command, ...args] = mine ? wanted : system;
-      const dir = mkdtempSync(join(tmpdir(), "night-shift-")), path = join(dir, view ? "conversation.md" : "prompt.md");
+      const dir = mkdtempSync(join(tmpdir(), "night-shift-")), path = join(dir, typeof view === "string" ? view : view ? "conversation.md" : "prompt.md");
       writeFileSync(path, text, { mode: 0o600 }); open.set(dir, path);
       const child = spawn(command, [...args, path], { stdio: "ignore", detached: true });
       child.on("error", () => { forget(dir); onProblem(`${command} could not be started.`); }); child.unref();

@@ -1,6 +1,7 @@
 // Small pure helpers: turning an agent's tool inputs and results into the short texts a skin shows.
 import { homedir } from "node:os";
 import { isAbsolute, relative } from "node:path";
+import { exact, inOneLine } from "./visible.js";
 
 export const MODES = { plan: "Plan", default: "Manual", acceptEdits: "Accept edits", auto: "Auto", dontAsk: "Don't ask", bypassPermissions: "Bypass" };
 
@@ -146,6 +147,9 @@ export const lasting = (command, { suggestions, suppressAlwaysAllowRule, default
 // In plain words, what the SDK's suggested permission updates would allow from now on.
 export const alwaysText = (updates) => updates.map((u) => {
   const kept = { userSettings: " in every project", projectSettings: " in this project, for everyone", localSettings: " in this project" }[u.destination] ?? " for this session";
-  if (u.rules) return `${u.behavior} ${u.rules.map((r) => (r.ruleContent ? `${r.toolName}(${r.ruleContent})` : r.toolName)).join(", ")}${kept}`;
-  return `${u.type === "addDirectories" ? "work in" : "stop working in"} ${u.directories.join(", ")}${kept}`;
+  if (u.rules) {
+    const rules = `${u.behavior} ${u.rules.map((r) => exact(inOneLine(r.ruleContent ? `${r.toolName}(${r.ruleContent})` : r.toolName))).join(", ")}`, one = u.rules.length === 1;
+    return `${u.type === "removeRules" ? `remove the ${one ? "rule" : "rules"} ` : u.type === "replaceRules" ? "replace the rules with " : ""}${rules}${kept}`;
+  }
+  return `${u.type === "addDirectories" ? "work in" : u.type === "removeDirectories" ? "stop working in" : "work only in"} ${u.directories.map((d) => exact(inOneLine(d))).join(", ")}${kept}`;
 }).join("; ");

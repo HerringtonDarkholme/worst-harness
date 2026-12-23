@@ -10,8 +10,9 @@ import { MODES, alwaysText, family, lastLine, lasting, oneLine, planSteps, resul
 import { formFields, safeLink } from "./forms.js";
 import { followGoal } from "./goal.js";
 import { retell } from "./history.js";
-import { askOf } from "./request.js";
+import { askOf, isTool } from "./request.js";
 import { createStage, run, within } from "./stage.js";
+import { exact, inOneLine } from "./visible.js";
 
 const QUIET = new Set(["AskUserQuestion", "ExitPlanMode", "EnterPlanMode", "TodoWrite", "TaskCreate", "TaskUpdate", "TaskList", "TaskGet"]);
 const EDITS = new Set(["Edit", "Write"]);
@@ -121,14 +122,14 @@ function createSession({ cwd, model, language, addition, voice, broadcast, resum
     }
     if (name === "ExitPlanMode") {
       const plan = String(input.plan ?? "");
-      const reply = await wait({ type: "plan.show", id: toolId, steps: planSteps(plan), text: plan }, signal);
+      const reply = await wait({ type: "plan.show", id: toolId, steps: planSteps(plan), text: plan.trim() ? plan : `Claude Code did not send the text of this plan.${input.planFilePath ? ` It is in the file ${exact(inOneLine(input.planFilePath))}.` : ""}` }, signal);
       if (!reply) return withdrawn();
       if (reply.ok === true) { followUp(reply); return { behavior: "allow", updatedInput: input }; }
       return deny(reply.comment ? `The user wants to keep planning and said: ${reply.comment}` : "The user wants to keep planning. Ask what to change.");
     }
     const always = lasting(input.command, options);
     const reply = await wait({
-      type: "gate.ask", id: toolId, tool: options.displayName ?? name, ...askOf(name, input, options, cwd),
+      type: "gate.ask", id: toolId, tool: isTool(name) ? name : options.displayName ?? name, ...askOf(name, input, options, cwd),
       ...(options.title && { title: options.title }),
       ...((options.decisionReason || options.description) && { reason: oneLine(options.decisionReason || options.description, 300) }),
       ...(always && { always: alwaysText(always) }),
@@ -462,6 +463,7 @@ function createSession({ cwd, model, language, addition, voice, broadcast, resum
     if (stage.closed) return;
     problem = detail; turn = null;
     clearTimeout(mcpTimer); clearInterval(watcher);
+    stage.lost([...steers.values(), ...later]); steers.clear(); later = [];
     stage.end(detail);
   };
 
@@ -629,7 +631,7 @@ function createSession({ cwd, model, language, addition, voice, broadcast, resum
   })().catch((error) => { end(oneLine(error.message.replace("Claude Code returned an error result: ", ""), 300)); return false; });
 
   return {
-    ready, snapshot: stage.snapshot, story: stage.story,
+    ready, snapshot: stage.snapshot, story: stage.story, full: stage.full,
     get id() { return id; },
     get problem() { return problem; },
     get launch() { return launch; }, // the model and mode it started with, before the person changed anything
@@ -649,7 +651,7 @@ function createSession({ cwd, model, language, addition, voice, broadcast, resum
       agent.close();
     },
     act(name, payload) {
-      if (stage.closed) return stage.tooLate(name, payload);
+      if (stage.closed || leaving) return stage.tooLate(name, payload);
       if (!Object.hasOwn(actions, name)) return;
       Promise.resolve(actions[name](payload)).catch((error) => notice("error", error.message));
     },

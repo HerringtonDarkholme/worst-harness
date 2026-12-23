@@ -5,6 +5,9 @@ export const MAX_MESSAGE = MAX_IMAGES * Math.ceil(MAX_IMAGE / 3) * 4 + 4 * MAX_T
 
 const STARTS = { "image/png": (b) => b.toString("latin1", 0, 8) === "\x89PNG\r\n\x1a\n", "image/jpeg": (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff, "image/gif": (b) => /^GIF8[79]a/.test(b.toString("latin1", 0, 6)), "image/webp": (b) => b.toString("latin1", 0, 4) === "RIFF" && b.toString("latin1", 8, 12) === "WEBP" };
 
+// A message as the person typed it.
+export const asTyped = ({ text, shell }) => `${shell ? "! " : ""}${text ?? ""}`;
+
 export const readOrder = ({ text = "", images = [], later, shell }) => {
   if (typeof text !== "string" || text.length > MAX_TEXT) return { problem: "That message is too long to send." };
   if (!Array.isArray(images) || images.length > MAX_IMAGES) return { problem: `A message can carry at most ${MAX_IMAGES} images.` };

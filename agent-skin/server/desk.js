@@ -4,7 +4,7 @@ import { oneLine } from "./describe.js";
 import { createEditors } from "./editor.js";
 import { createFiles } from "./files.js";
 import { earlierPrompts, followKeys } from "./keys.js";
-import { readOrder } from "./orders.js";
+import { asTyped, readOrder } from "./orders.js";
 
 const MOST = 12, AGENTS = { claude: () => import("./claude.js"), codex: () => import("./codex.js") };
 
@@ -14,14 +14,14 @@ export async function createDesk({ cwd, agent = "claude", model, language, addit
   const voice = theme && { start(again) { told = again ? null : look; return voiceOf(look); }, news() { if (told === look) return null; told = look; return changed(look); } };
   const adapter = (await AGENTS[agent]()).connect({ cwd, model, language, addition, voice }), findFiles = createFiles(cwd), editors = createEditors(), keys = followKeys((bindings) => broadcast([{ type: "keys", bindings }]));
 
-  let current, list = [], switching = false, leaving = false, closed = false, reading = 0;
+  let current, back = [], list = [], switching = false, leaving = false, closed = false, reading = 0;
 
   const start = (options = {}) => {
     let session; // still empty while createSession sends its first events
     session = adapter.start({
       ...options,
       // Until it is the open one, a session keeps quiet.
-      broadcast: (events) => session === current && !leaving && broadcast(events),
+      broadcast: (events) => { if (session !== current) return; if (leaving) back.push(...events.filter((e) => e.unsent !== undefined)); else broadcast(events); }, // words that never arrived are not dropped with the rest
       onTurnEnd: () => session === current && refresh(),
       onReset: () => { if (session === current) { broadcast(snapshot()); refresh(); } },
     });
@@ -63,13 +63,13 @@ export async function createDesk({ cwd, agent = "claude", model, language, addit
       await current.finish();
       if (closed) return void next.close();
       current = next; leaving = false;
-      broadcast(snapshot());
+      broadcast([...snapshot(), ...back.splice(0)]);
       if (text) notice("info", text);
       refresh();
     } catch (error) {
       next?.close();
       if (!closed) notice("error", `Could not open that session. ${oneLine(error.message, 300)}`);
-    } finally { switching = leaving = false; }
+    } finally { switching = leaving = false; if (back.length) broadcast(back.splice(0)); }
   };
 
   const actions = {
@@ -89,16 +89,18 @@ export async function createDesk({ cwd, agent = "claude", model, language, addit
       if (name === "files") return void findFiles(payload.query).then((found) => reply([{ type: "files", query: String(payload.query ?? ""), list: found }]), () => {});
       if (name === "history") return void (agent === "claude" ? earlierPrompts(cwd) : Promise.resolve([])).then((found) => reply([{ type: "history", list: found }]), () => {});
       if (name === "editor") { const back = (e) => reply([{ type: "editor", page: payload.page, ...e }]); return editors.edit(payload.text, { view: payload.view === true, onSave: (text) => back({ text }), onProblem: (note) => back({ note }) }); }
+      // All of the request on screen, when it is too long to be shown there: as a private file in the editor, for reading only.
+      if (name === "full") { const text = current.full(payload.id), say = (note) => reply([{ type: "notice", level: "info", text: note }]); return text === null ? say("That request is not open any more.") : editors.edit(text, { view: "request.txt", most: Infinity, onProblem: say }); }
       if (name === "look") { look = nameOf(payload.theme) ?? look; return; }
       if (name === "visit") return void reply(current.story?.(payload.id) ?? []);
       if (name === "exit") return void current.finish().finally(onExit);
       if (Object.hasOwn(actions, name)) return void actions[name](payload);
       // What is sent now would go to a session that is about to close.
-      if ((switching || leaving) && (name === "order" || name === "now") && (payload.text || payload.images?.length)) return reply([{ type: "notice", level: "warn", text: "Another session is opening. Send your message again in a moment.", unsent: String(payload.text ?? "") }]);
+      if ((switching || leaving) && (name === "order" || name === "now") && (payload.text || payload.images?.length)) return reply([{ type: "notice", level: "warn", text: "Another session is opening. Send your message again in a moment.", unsent: asTyped(payload) }]);
       if (leaving) return;
       if (name !== "order" && name !== "now") return current.act(name, payload);
       const { problem, order } = readOrder(payload);
-      if (problem) reply([{ type: "notice", level: "error", text: `${problem} Nothing was sent.`, ...(typeof payload.text === "string" && { unsent: payload.text }) }]);
+      if (problem) reply([{ type: "notice", level: "error", text: `${problem} Nothing was sent.`, ...(typeof payload.text === "string" && { unsent: asTyped(payload) }) }]);
       else if (order || name === "now") current.act(name, order);
     },
     close() { closed = true; keys.close(); editors.close(); current.close(); },

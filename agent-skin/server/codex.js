@@ -6,8 +6,9 @@ import { realpathSync } from "node:fs";
 import { createRpc } from "./codex-rpc.js";
 import { lastLine, oneLine, patchDiff, patchLines, outputNote, resultText, shortPath, toolDetail } from "./describe.js";
 import { formFields, safeLink } from "./forms.js";
-import { cutLines, wholeInput } from "./request.js";
+import { partsOf } from "./request.js";
 import { createStage, run, within } from "./stage.js";
+import { exact, inOneLine } from "./visible.js";
 
 const MOST = 100;
 const SANDBOX = { readOnly: "Read only", workspaceWrite: "Workspace", dangerFullAccess: "Full access", externalSandbox: "External sandbox" };
@@ -129,26 +130,39 @@ function createSession({ cwd, model, language, addition, voice, broadcast, resum
     if (reply?.comment) actions.order({ text: reply.comment, images: [] });
     return reply?.choice === "always" && !e.always ? "allow" : reply?.choice ?? null;
   };
-  const flagged = (...list) => { const flags = list.filter(Boolean); return flags.length ? { flags } : {}; };
-  const headOf = ({ path, kind }) => `${shortPath(path, cwd)}${{ add: " (new file)", delete: " (deleted)" }[kind.type] ?? (kind.move_path ? ` (moves to ${shortPath(kind.move_path, cwd)})` : "")}`;
+  const pathOf = (path) => exact(inOneLine(shortPath(path, cwd)));
+  const headOf = ({ path, kind }) => `${pathOf(path)}${{ add: " (new file)", delete: " (deleted)" }[kind.type] ?? (kind.move_path ? ` (moves to ${pathOf(kind.move_path)})` : "")}`;
+  // Where it happens, when that is not simply this folder on this computer.
+  const where = (p) => [p.cwd && real(p.cwd) !== real(cwd) && `Runs in ${pathOf(p.cwd)}.`, p.environmentId && p.environmentId !== "local" && `Runs in the environment ${exact(p.environmentId)}.`];
+  const KIND = { command: "", humanCommand: "A command that a person typed, not Codex.", writeStdin: "Types into a command that is already running." };
+  const placeOf = ({ type, path, pattern, value }) => {
+    if (type === "path") return pathOf(path);
+    if (type === "glob_pattern") return exact(inOneLine(pattern));
+    const known = { root: "the whole disk", minimal: "the system files that programs need", project_roots: "the project folder", tmpdir: "the temporary folder", slash_tmp: "/tmp" }[value?.kind];
+    return known ? `${known}${value.subpath ? ` (${pathOf(value.subpath)})` : ""}` : exact(JSON.stringify(value ?? { type, path, pattern }));
+  };
   const DECISION = { allow: "accept", always: "acceptForSession", deny: "decline" };
   const answers = {
     async "item/commandExecution/requestApproval"(p, signal) {
-      const net = p.networkApprovalContext;
-      const choice = await gate(p, signal, net ? { tool: "Network", detail: `${net.protocol}://${net.host}`, always: `allow ${net.host} for this session` } : { tool: "Shell", detail: plain(p.command) || "Run a command", always: "allow this command for this session", ...flagged(p.kind && p.kind !== "command" && "Types into a command that is already running.", p.cwd && real(p.cwd) !== real(cwd) && `Runs in ${shortPath(p.cwd, cwd)}.`, p.environmentId && p.environmentId !== "local" && `Runs in the environment ${p.environmentId}.`) });
+      const net = p.networkApprovalContext, command = plain(p.command), flags = [p.kind && (KIND[p.kind] ?? `kind: ${JSON.stringify(p.kind)}`), ...where(p)];
+      const choice = await gate(p, signal, net
+        ? { tool: "Network", ...partsOf({ detail: exact(inOneLine(`${net.protocol}://${net.host}`)), flags, ...(command && { input: { command: exact(command) } }) }), always: `allow ${exact(inOneLine(net.host))} for this session` }
+        : { tool: "Shell", ...partsOf({ detail: exact(command) || "Run a command", flags: [!command && "Codex did not say which command.", ...flags] }), always: "allow this command for this session" });
       return { decision: DECISION[choice] ?? "cancel" };
     },
     async "item/fileChange/requestApproval"(p, signal) {
       const changes = items.get(p.itemId)?.changes ?? [];
-      const detail = p.grantRoot ? `Write anywhere in ${shortPath(p.grantRoot, cwd)}` : changes.map((c) => shortPath(c.path, cwd)).join(", ") || "Change files";
-      const choice = await gate(p, signal, { tool: "Edit", detail, ...(changes.length ? cutLines(changes.flatMap((c) => [...(changes.length > 1 ? [headOf(c)] : []), ...patchLines(c)])) : {}), ...flagged(!changes.length && "Codex did not say what it changes.", changes.length === 1 && { add: "A new file.", delete: "Deletes the file." }[changes[0].kind.type], changes.length === 1 && changes[0].kind.move_path && `Moves it to ${shortPath(changes[0].kind.move_path, cwd)}.`), always: "allow changes to these files for this session" });
+      const detail = p.grantRoot ? `Write anywhere in ${pathOf(p.grantRoot)}` : changes.map((c) => pathOf(c.path)).join(", ") || "Change files", one = changes.length === 1 && !p.grantRoot && changes[0].kind;
+      const lines = changes.flatMap((c) => [...(one ? [] : [headOf(c)]), ...patchLines(c)]);
+      const flags = [!changes.length && "Codex did not say what it changes.", one && { add: "A new file.", delete: "Deletes the file." }[one.type], one && one.move_path && `Moves it to ${pathOf(one.move_path)}.`];
+      const choice = await gate(p, signal, { tool: "Edit", ...partsOf({ detail, flags, ...(changes.length && { lines }) }), always: "allow changes to these files for this session" });
       return { decision: DECISION[choice] ?? "cancel" };
     },
     async "item/permissions/requestApproval"(p, signal) {
-      const { network, fileSystem: files } = p.permissions, at = (list) => (list ?? []).map((path) => shortPath(path, cwd)).join(", ");
-      const special = files?.entries?.map((e) => `${e.access} ${e.path.path ?? e.path.pattern ?? JSON.stringify(e.path.value ?? e.path)}`).join(", ");
-      const detail = [network?.enabled && "Use the network", special || [files?.read?.length && `Read ${at(files.read)}`, files?.write?.length && `Write ${at(files.write)}`].filter(Boolean).join(". ")].filter(Boolean).join(". ");
-      const choice = await gate(p, signal, { tool: "Permissions", detail: detail || "More access", always: "allow this for the whole session" });
+      const { network, fileSystem: files } = p.permissions, access = { read: new Set(files?.read?.map(pathOf)), write: new Set(files?.write?.map(pathOf)), deny: new Set() };
+      for (const e of files?.entries ?? []) (access[e.access] ??= new Set()).add(placeOf(e.path));
+      const said = Object.entries(access).filter(([, list]) => list.size).map(([what, list]) => `${{ read: "Read", write: "Write", deny: "No access to" }[what] ?? exact(inOneLine(what))} ${[...list].join(", ")}`);
+      const choice = await gate(p, signal, { tool: "Permissions", ...partsOf({ detail: [network?.enabled && "Use the network", ...said].filter(Boolean).join(". ") || "More access", flags: where(p) }), always: "allow this for the whole session" });
       const given = choice === "allow" || choice === "always";
       return { permissions: given ? { ...(network && { network }), ...(files && { fileSystem: files }) } : {}, scope: choice === "always" ? "session" : "turn" };
     },
@@ -167,7 +181,8 @@ function createSession({ cwd, model, language, addition, voice, broadcast, resum
     async "mcpServer/elicitation/request"(p, signal) {
       const reply = (action, content = null) => ({ action, content, _meta: null }), server = p.serverName, { message } = p;
       if (p._meta?.codex_approval_kind === "mcp_tool_call") {
-        const choice = await gate(p, signal, { tool: `${server}: ${p._meta.tool_name ?? "tool"}`, detail: message, ...(p._meta.tool_params && { whole: wholeInput(typeof p._meta.tool_params === "object" ? p._meta.tool_params : { input: p._meta.tool_params }) }) });
+        const given = p._meta.tool_params, input = given && typeof given === "object" ? given : given === undefined || given === null ? null : { input: given };
+        const choice = await gate(p, signal, { tool: `${server}: ${p._meta.tool_name ?? "tool"}`, ...partsOf({ detail: message, input, flags: [!input && "Codex did not say with which arguments."] }) });
         return reply(choice === "allow" ? "accept" : choice === "deny" ? "decline" : "cancel", choice === "allow" ? {} : null);
       }
       if (p.mode === "url") {
@@ -369,6 +384,7 @@ function createSession({ cwd, model, language, addition, voice, broadcast, resum
     if (stage.closed) return;
     problem ||= detail; turn = null;
     clearTimeout(mcpTimer);
+    stage.lost([...steers.values(), ...later]); steers.clear(); later = [];
     stage.end(detail);
   };
 
@@ -492,7 +508,7 @@ function createSession({ cwd, model, language, addition, voice, broadcast, resum
   })().catch((error) => { end(oneLine(error.message, 300)); rpc.close(); return false; });
 
   return {
-    ready, opened, ask: rpc.ask, snapshot: stage.snapshot, story: stage.story,
+    ready, opened, ask: rpc.ask, snapshot: stage.snapshot, story: stage.story, full: stage.full,
     get id() { return id; },
     get problem() { return problem; },
     get launch() { return launch; },
@@ -508,7 +524,7 @@ function createSession({ cwd, model, language, addition, voice, broadcast, resum
       await rpc.close();
     },
     act(name, payload) {
-      if (stage.closed) return stage.tooLate(name, payload);
+      if (stage.closed || leaving) return stage.tooLate(name, payload);
       if (!Object.hasOwn(actions, name)) return;
       if (!live && (name === "order" || name === "now")) { if (payload) { later.push(payload); emit({ type: "queue", text: `${payload.shell ? "! " : ""}${payload.text}` }); } return; }
       if (!live && name !== "recall") return notice("info", "Codex is still starting.");

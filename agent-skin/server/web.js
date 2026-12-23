@@ -2,7 +2,7 @@
 // through the agent, so the socket asks for it, and for this exact host and origin.
 //   The cookie holds a second value, the pass, which gets the files of the page and nothing else: browsers send
 //   a cookie to every port of this computer, so any other server here can read it.
-//   once() makes an address for the browser to be opened with. It works one time, within a minute, so that the
+//   once(used) makes an address for the browser to be opened with. It works one time, within a minute, so that the
 //   token is never among the arguments of a program. A page that says it keeps the token itself (KEEPS) gets it
 //   into its own storage and stands at a plain address. An older page gets it in the address, as before.
 import { randomBytes, timingSafeEqual } from "node:crypto";
@@ -23,7 +23,7 @@ export async function serve({ root, port, onConnect, onAct }) {
   const here = (req) => req.headers.host === origin.slice("http://".length), holds = (url) => same(url.searchParams.get("token"), token);
   const passed = (req) => !!req.headers.cookie?.split("; ").some((c) => c.startsWith(`${cookie}=`) && same(c.slice(cookie.length + 1), pass));
   const stamp = () => ({ "set-cookie": `${cookie}=${pass}; HttpOnly; SameSite=Strict; Path=/` });
-  const spend = (code) => { const until = open.get(code); open.delete(code); return until > Date.now(); };
+  const spend = (code) => { const until = open.get(code); open.delete(code); if (!until || until.at <= Date.now()) return false; until.used?.(); return true; };
 
   const http = createServer(async (req, res) => {
     const url = URL.canParse(req.url, origin) ? new URL(req.url, origin) : null;
@@ -77,7 +77,7 @@ export async function serve({ root, port, onConnect, onAct }) {
   cookie = `night_shift_${http.address().port}`;
   return {
     url: `${origin}/?token=${token}`,
-    once() { const now = Date.now(); for (const [code, until] of open) if (until <= now) open.delete(code); const code = secret(); open.set(code, now + ONCE); return `${origin}/open?once=${code}`; },
+    once(used) { const now = Date.now(); for (const [code, until] of open) if (until.at <= now) open.delete(code); const code = secret(); open.set(code, { at: now + ONCE, used }); return `${origin}/open?once=${code}`; },
     broadcast(events) { const text = JSON.stringify({ events }); for (const ws of sockets.clients) if (ws.readyState === ws.OPEN) ws.send(text); },
     close() { for (const ws of sockets.clients) ws.terminate(); http.close(); http.closeAllConnections(); },
   };
