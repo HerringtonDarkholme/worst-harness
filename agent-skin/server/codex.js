@@ -384,8 +384,8 @@ function createSession({ cwd, model, language, addition, voice, broadcast, resum
     if (stage.closed) return;
     problem ||= detail; turn = null;
     clearTimeout(mcpTimer);
-    stage.lost([...steers.values(), ...later]); steers.clear(); later = [];
-    stage.end(detail);
+    const unread = [...steers.values(), ...later]; steers.clear(); later = [];
+    stage.end(detail, unread);
   };
 
   // ------------------------------------------------------------------ what the person can do

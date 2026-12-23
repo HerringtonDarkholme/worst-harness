@@ -170,7 +170,7 @@ export function createStage({ cwd, agent, broadcast, history = [] }) {
   emit({ type: "connection", state: "connecting" });
   emit({ type: "session", agent, folder: basename(cwd), started: Date.now() });
   return {
-    s, emit, notice, say, tell, shell, wait, withdraw, rate, readBranch, actions, tooLate, lost,
+    s, emit, notice, say, tell, shell, wait, withdraw, rate, readBranch, actions, tooLate,
     full: (id) => { const first = waiting[0]; return first && first.event.id === id ? first.full?.() ?? null : null; },
     get closed() { return closed; },
     forget() { log = []; },
@@ -204,10 +204,10 @@ export function createStage({ cwd, agent, broadcast, history = [] }) {
         { type: "connection", state: now.connection },
       ];
     },
-    end(detail) {
+    end(detail, unread = []) {
       if (closed) return;
       closed = true;
-      withdraw();
+      withdraw(); lost(unread); // in this order: a page whose list of answers closes empties the prompt, and these words go into it
       clearInterval(ticker);
       if (s().working) emit({ type: "turn.end", ok: false, reason: "error", detail });
       emit({ type: "connection", state: "ended", detail });
