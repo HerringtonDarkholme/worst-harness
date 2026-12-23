@@ -4,7 +4,7 @@
 // It needs Chrome, so it is not one of the *.test.mjs. It ends with 1 when anything failed.
 import { spawnSync } from "node:child_process"; import { mkdtemp, rm } from "node:fs/promises"; import { tmpdir } from "node:os"; import { dirname, join, resolve } from "node:path"; import { fileURLToPath, pathToFileURL } from "node:url";
 import { open } from "./chrome.mjs"; const since = Date.now();
-const args = process.argv.slice(2), take = (name) => { const i = args.indexOf(`--${name}`); return i < 0 ? undefined : args.splice(i, 2)[1]; }, given = take("page"), seed = Number(take("seed") ?? 1), only = take("only"), ALL = ["cockpit", "abyss", "season", "tower", "tree", "kitchen", "town"], themes = args.length ? args : ALL;
+const args = process.argv.slice(2), take = (name) => { const i = args.indexOf(`--${name}`); return i < 0 ? undefined : args.splice(i, 2)[1]; }, given = take("page"), seed = Number(take("seed") ?? 1), only = take("only"), ALL = ["cockpit", "abyss", "season", "tower", "tree", "kitchen", "town", "pixel"], themes = args.length ? args : ALL;
 const root = join(dirname(fileURLToPath(import.meta.url)), ".."); let made = null, page = given && resolve(given);
 if (!page) { made = await mkdtemp(join(tmpdir(), "skin-build-")); const b = spawnSync(process.execPath, ["build.mjs"], { cwd: root, env: { ...process.env, OUT: made }, encoding: "utf8" }); if (b.status) { console.error(b.stderr); process.exit(2); } page = join(made, "index.html"); }
 

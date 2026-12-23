@@ -2,7 +2,7 @@
 import assert from "node:assert/strict"; import { readFileSync } from "node:fs"; import test from "node:test";
 globalThis.document ??= { addEventListener() {}, removeEventListener() {} }; globalThis.document.createElement = () => ({}); globalThis.dispatchEvent ??= () => {}; globalThis.addEventListener ??= () => {}; globalThis.removeEventListener ??= () => {};
 const { createHarness } = await import("../src/engine/harness.js"), { createGame } = await import("../src/core.js"), K = await import("../src/engine/keys.js");
-const THEMES = ["cockpit", "abyss", "season", "tower", "tree", "kitchen", "town"], EGGS = /duck|\bcat\b|whale|\/play|squirrel|idol|secret|egg\b|eggs\b|mistral|deepseek/i;
+const THEMES = ["cockpit", "abyss", "season", "tower", "tree", "kitchen", "town", "pixel"], EGGS = /duck|\bcat\b|whale|\/play|squirrel|idol|secret|egg\b|eggs\b|mistral|deepseek/i;
 
 /** The `offers` and the names of the own commands, read from the theme's own file without starting it. */
 const partOf = (src, name, open, shut) => { const at = src.search(new RegExp(`\\b${name}: \\${open}`)); if (at < 0) return null; let i = src.indexOf(open, at), deep = 0, quote = ""; const from = i; for (; i < src.length; i++) { const c = src[i]; if (quote) { if (c === "\\") i++; else if (c === quote) quote = ""; continue; } if (/["'`]/.test(c)) quote = c; else if (c === open) deep++; else if (c === shut && !--deep) break; } return src.slice(from, i + 1); };

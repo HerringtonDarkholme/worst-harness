@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Starts the skin for the folder it is run from: node bin/night-shift.mjs [--theme car|abyss|season|tower|tree|kitchen|town] [--agent claude|codex] [--model name] [--port number] [--no-open]
+// Starts the skin for the folder it is run from: node bin/night-shift.mjs [--theme car|abyss|season|tower|tree|kitchen|town|pixel] [--agent claude|codex] [--model name] [--port number] [--no-open]
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -11,8 +11,8 @@ let options;
 try {
   options = parseArgs({ options: { theme: { type: "string", default: "car" }, agent: { type: "string", default: "claude" }, model: { type: "string" }, language: { type: "string" }, "append-system-prompt": { type: "string" }, "plain-voice": { type: "boolean" }, port: { type: "string", default: "0" }, "no-build": { type: "boolean" }, "no-open": { type: "boolean" }, help: { type: "boolean", short: "h" } } }).values;
 } catch (error) { fail(error.message); }
-if (options.help) { console.log("Usage: night-shift [--theme car|abyss|season|tower|tree|kitchen|town] [--agent claude|codex] [--model name] [--port number] [--no-open] [--no-build]\n  [--language name]                the agent answers in this language, e.g. japanese\n  [--append-system-prompt text]    added to the agent's own system prompt in every session it starts\n  [--plain-voice]                  the agent talks as usual, not in the voice of the theme\nDrives Claude Code or Codex in the current folder from a skin in your browser.\nIn the page, /theme or Option+N goes to another theme and keeps everything."); process.exit(0); }
-if (!["car", "abyss", "season", "tower", "tree", "kitchen", "town"].includes(options.theme)) fail("--theme must be car, abyss, season, tower, tree, kitchen or town.");
+if (options.help) { console.log("Usage: night-shift [--theme car|abyss|season|tower|tree|kitchen|town|pixel] [--agent claude|codex] [--model name] [--port number] [--no-open] [--no-build]\n  [--language name]                the agent answers in this language, e.g. japanese\n  [--append-system-prompt text]    added to the agent's own system prompt in every session it starts\n  [--plain-voice]                  the agent talks as usual, not in the voice of the theme\nDrives Claude Code or Codex in the current folder from a skin in your browser.\nIn the page, /theme or Option+N goes to another theme and keeps everything."); process.exit(0); }
+if (!["car", "abyss", "season", "tower", "tree", "kitchen", "town", "pixel"].includes(options.theme)) fail("--theme must be car, abyss, season, tower, tree, kitchen, town or pixel.");
 if (!["claude", "codex"].includes(options.agent)) fail("--agent must be claude or codex.");
 if (!/^\d{1,5}$/.test(options.port) || Number(options.port) > 65535) fail("--port must be a number from 0 to 65535.");
 
@@ -30,7 +30,7 @@ if (!options["no-build"] && existsSync(src) && existsSync(join(project, "node_mo
 }
 if (!existsSync(page)) fail(`There is no page at ${page}. Run npm install and npm run build in ${project}.`);
 
-const names = { car: ["Night shift", ""], abyss: ["Abyss", "#abyss"], season: ["Season One", "#season"], tower: ["The Tower", "#tower"], tree: ["The Tree", "#tree"], kitchen: ["The Kitchen", "#kitchen"], town: ["Tiny Town", "#town"] }, [title, hash] = names[options.theme];
+const names = { car: ["Night shift", ""], abyss: ["Abyss", "#abyss"], season: ["Season One", "#season"], tower: ["The Tower", "#tower"], tree: ["The Tree", "#tree"], kitchen: ["The Kitchen", "#kitchen"], town: ["Tiny Town", "#town"], pixel: ["Pixel Quest", "#pixel"] }, [title, hash] = names[options.theme];
 const { start } = await import("../server/index.js");
 let app, stopping = false;
 const stop = () => { if (stopping) process.exit(1); stopping = true; app?.close(); setTimeout(() => process.exit(0), 500); };

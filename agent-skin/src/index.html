@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Night Shift: an agent skin</title>
 <meta name="description" content="A coding agent as a night drive or a deep dive. The conversation is on the glass and every control is part of the world.">
-<script>{ const theme = ["abyss", "season", "tower", "tree", "kitchen", "town", "rpg"].find((n) => location.hash.includes(n)); if (theme) document.documentElement.dataset.theme = theme; if (theme === "abyss") document.title = "Abyss: an agent skin"; if (theme === "season") document.title = "Season One: an agent skin"; if (theme === "tower") document.title = "The Tower: an agent skin"; if (theme === "tree") document.title = "The Tree: an agent skin"; if (theme === "kitchen") document.title = "The Kitchen: an agent skin"; if (theme === "town") document.title = "Tiny Town: an agent skin"; }</script>
+<script>{ const theme = ["abyss", "season", "tower", "tree", "kitchen", "town", "pixel", "rpg"].find((n) => location.hash.includes(n)); if (theme) document.documentElement.dataset.theme = theme; if (theme === "abyss") document.title = "Abyss: an agent skin"; if (theme === "season") document.title = "Season One: an agent skin"; if (theme === "tower") document.title = "The Tower: an agent skin"; if (theme === "tree") document.title = "The Tree: an agent skin"; if (theme === "kitchen") document.title = "The Kitchen: an agent skin"; if (theme === "pixel") document.title = "Pixel Quest: an agent skin"; if (theme === "town") document.title = "Tiny Town: an agent skin"; }</script>
 <style>
 /* The loading scenes. They are here, ahead of everything, so that they show at once. While the models are read the page itself stands still:
    only `transform` and `opacity` of whole elements keep moving then, so nothing else is animated. */
@@ -13,7 +13,7 @@
 [data-theme=cockpit] #loading { font-family: "Saira Semi Condensed", "Avenir Next Condensed", sans-serif; } [data-theme=abyss] #loading { font-family: "National Park", "Avenir Next", sans-serif; }
 #loading.leave { opacity: 0; transform: scale(1.09); } #loading.again { transition-duration: .5s; } /* from one theme to the next */
 #loading section { position: absolute; inset: 0; display: none; } #loading :is(i, svg, b) { position: absolute; display: block; }
-[data-theme=cockpit] .l-car, [data-theme=abyss] .l-sub, [data-theme=season] .l-anime, [data-theme=tower] .l-tower, [data-theme=tree] .l-tree, [data-theme=kitchen] .l-kitchen, [data-theme=town] .l-town { display: block !important; }
+[data-theme=cockpit] .l-car, [data-theme=abyss] .l-sub, [data-theme=season] .l-anime, [data-theme=tower] .l-tower, [data-theme=tree] .l-tree, [data-theme=kitchen] .l-kitchen, [data-theme=town] .l-town, [data-theme=pixel] .l-pixel { display: block !important; }
 #loading p { position: absolute; left: 0; right: 0; bottom: 9%; text-align: center; margin: 0; height: 1em; } #loading p span { position: absolute; left: 0; right: 0; opacity: 0; animation: l-word 7.5s infinite; } #loading p span:nth-child(2) { animation-delay: 2.5s; } #loading p span:nth-child(3) { animation-delay: 5s; }
 @keyframes l-word { 0%, 34%, 100% { opacity: 0; } 5%, 28% { opacity: .82; } }
 
@@ -58,6 +58,10 @@
 [data-theme=town] #loading { font-family: "National Park", "Avenir Next", sans-serif; background: #ebe3cf; } [data-theme=town] #loading.leave { transform: none; } #loading .l-town::after { background: none; } .l-town { background: linear-gradient(#f4eedd, #e4d9bf 62%, #9db27a 62.2%, #86a066); }
 .l-flap { left: 50%; top: 40%; width: min(30em, 80vw); height: 84px; box-sizing: border-box; margin-left: calc(min(30em, 80vw) / -2); border-radius: 6px; border: 9px solid #4b4f52; background: linear-gradient(#26282b, #1b1c1e); } #loading .l-town p { left: 50%; right: auto; top: 40%; bottom: auto; width: min(30em, 80vw); margin: 0 0 0 calc(min(30em, 80vw) / -2); line-height: 84px; color: #ffd25e; text-shadow: none; font-weight: 700; } #loading .l-town p span { animation-name: l-word2; }
 .l-train { left: 0; top: calc(62% - 20px); width: 150px; height: 22px; border-radius: 6px 12px 3px 3px; background: linear-gradient(90deg, #a3211a 0 46px, #0000 46px 52px, #a3211a 52px 98px, #0000 98px 104px, #14252f 104px); animation: l-train 9s linear infinite; } @keyframes l-train { from { transform: translate(-160px, 0); } to { transform: translate(100vw, 0); } }
+/* Pixel Quest: a morning over the sea, made of squares; the sun comes up a step at a time. */
+[data-theme=pixel] #loading { font-family: "National Park", "Avenir Next", sans-serif; background: #8fb4dc; } [data-theme=pixel] #loading.leave { transform: none; } #loading .l-pixel::after { background: none; } .l-pixel { background: linear-gradient(#5f8fcb 0 18%, #7aa5d6 18% 34%, #9cbcdc 34% 48%, #d9c3ae 48% 57%, #f0bd8a 57% 64%, #2f6f93 64% 72%, #2a6488 72% 84%, #d8c48e 84%); }
+.l-sun { left: 66%; bottom: 36%; width: 12vh; height: 12vh; background: #fff3c4; box-shadow: 0 0 0 2vh #ffd98a88; animation: l-dawn 5s steps(10) both; } @keyframes l-dawn { from { transform: translate(0, 12vh); } to { transform: translate(0, -14vh); } } .l-sea { left: 0; right: 0; top: 64%; bottom: 16%; background: linear-gradient(#2f6f93 0 40%, #2a6488 40%); } .l-sand { left: 0; right: 0; bottom: 0; height: 16%; background: #d8c48e; }
+#loading .l-pixel p { color: #fff; text-shadow: none; font-weight: 700; z-index: 3; } #loading .l-pixel p span { color: #2b2110; }
 </style>
 <style>/*CSS*/</style>
 </head>
@@ -88,7 +92,8 @@
 <div class="l-climb"><img alt="" src="%loading/tree-0.webp%"></div>
 <p><span>Climbing up</span><span>Counting the leaves</span><span>Waking the bird</span></p>
 </section>
-<section class="l-kitchen"><div class="l-table">
+<section class="l-pixel"><i class="l-sun"></i><i class="l-sea"></i><i class="l-sand"></i><p><span>Placing the blocks</span><span>Waking the animals</span><span>Lighting the torches</span></p></section>
+  <section class="l-kitchen"><div class="l-table">
 <img class="l-tall" alt="" src="%loading/kitchen-tall.webp%"><div class="l-tall"><img alt="" src="%loading/kitchen-tall-sheet.webp%"></div>
 <img class="l-mid" alt="" src="%loading/kitchen-mid.webp%"><div class="l-mid"><img alt="" src="%loading/kitchen-mid-sheet.webp%"></div>
 <img class="l-wide" alt="" src="%loading/kitchen-wide.webp%"><div class="l-wide"><img alt="" src="%loading/kitchen-wide-sheet.webp%"></div>
