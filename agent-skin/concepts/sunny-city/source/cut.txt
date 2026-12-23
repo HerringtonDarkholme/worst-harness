@@ -1,0 +1,1 @@
+CUT-OUT: the object stands ALONE on a TRUE TRANSPARENT background (ask the image tool for a transparent background and keep its alpha channel), completely inside the picture with a small margin on all sides, nothing cut off, no ground, no cast shadow, no scenery, no glow around it, clean natural edges. Filling the picture as large as possible.

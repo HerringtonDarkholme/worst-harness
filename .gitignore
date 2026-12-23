@@ -25,3 +25,7 @@ agent-skin/concepts/**/*.woff2
 # pictures by other people, used only as references
 agent-skin/concepts/season/ref/
 agent-skin/art/abyss/bridge/refs/
+
+# output of the tools that made pictures
+agent-skin/concepts/**/log.txt
+agent-skin/concepts/**/*.jsonl

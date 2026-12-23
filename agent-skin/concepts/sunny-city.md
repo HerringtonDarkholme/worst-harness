@@ -104,3 +104,29 @@ A live city of this quality does not run in a browser, not at 10 ms a frame and 
 
 ## Decision: camera
 The user, 2026-12-23: combine both. At rest the camera stands behind the character as in `layout-c.jpg`; when one reads or writes it turns gently to face the wall as in `layout-c2.jpg`, and back after a while without input. Never while a permission waits.
+
+## State of the live build, 2026-12-23: paused
+Encore and Falling Blocks come first. No code is written, nothing has run in a browser, nothing is in `src/`. The turn of the camera is worked out on paper only.
+
+**Pictures** in `/private/tmp/claude-501/s/856395707829/scratchpad/sunny/live/art/` (a temporary folder, not in git). Prompts: `<name>.txt` with `head.txt` and `cut.txt` before it, references `ref-*.png`, results `w/<name>/<name>.png`.
+- Made, 6 of 21: `man`, `car` (with Explore), `review` (with table and chair), `corner` (wall, radio, help sign, cabinet, answer box), all cut out with real transparency; `pano` (sky, sea, sand, 2172 x 724), `facade` (five storeys, straight on). Plates are blank, so labels can be live. Looked at once, small: good, photographic; edges and hands not yet checked at full size.
+- Not made, 15: `palm1`, `palm2`, `fronds`, `cafe`, `plaster`, `tiles`, `map`, `scope`, `lamp`, `table`, `plants`, `flowers`, `board`, `stop`, `cloth`. Their prompts are written.
+
+**Layout, in metres** (x along the wall, z towards the camera, picture 16:10):
+
+| | At rest | Reading |
+|---|---|---|
+| Camera x, z | 11.8, 19.6 | 5.1, 25 |
+| Turned to the left | 16 degrees | 0 |
+| Half height of the view (tangent) | 0.40 | 0.32 |
+| Wall across the window, about | 31 to 99 % | 30 to 98 % |
+
+- Wall 17.5 x 9, its lower edge at 3.2; eye at 2.2 in both places. Low, so cut-out pictures stand well and the character's head is in sight.
+- **Found:** one rigid room cannot give both pictures. The camera has to move about 7 m to the left, and the character 4 m before it would then cross the wall.
+- **Way out:** the hotel, terrace and palms are one real room with real depth. The near things (character, map, telescope, Stop, corner) have a place of their own for each view, tied to the edges of the window, and go from one to the other with the camera. The sky turns less than the camera, or the sun is hidden by the hotel at rest.
+- Real shapes: wall, round corner, awning, neon tubes, ground. The wet ground mirrors the room, drawn a second time at half size.
+
+**Next step:**
+1. `run.sh <name> "<ref>" cut|plate` for the 15 missing pictures, at most four at a time (the pairs are in `all.sh`).
+2. Own copy of the project after the pattern of `scratchpad/pixel/live/page.py`; the room above; the words with `createText` on the wall.
+3. Film of 6 s of the turn. It decides whether the idea works. To look at first: do the near things seem to slide, does the ground slide at the kerb, do the cut-outs look pasted on, can the words be read during the turn.
