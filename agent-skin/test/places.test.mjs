@@ -12,3 +12,8 @@ export function road() {
 }
 const rounds = (n, check) => { for (let k = 0; k < 40; k++) { const { crew, go } = road(); for (let i = 0; i < n; i++) crew.join({ id: `a${i}` }, `Explore ${i}`); check(crew, go); } };
 test("one to three subagents: after 25 seconds every plate can be seen, and at nearly every moment later", () => { for (const n of [1, 2, 3]) { let bad = 0, all = 0, late = 0; rounds(n, (crew, go) => { go(25); for (let s = 0; s < 40; s++) { go(1); const l = [...crew.cars.values()]; for (const c of l) { all++; const h = l.some((o) => o !== c && hidden(c, o)); if (h) { bad++; if (!s) { late++; if (process.env.SHOW) console.log(l.map((q) => [q.x.toFixed(1), q.z.toFixed(1), 'to', q.toX, q.toZ].join(' ')).join(' | ')); } } } } }); console.log(n, "hidden", (bad / all * 100).toFixed(1), "%, at 25 s", late); assert.ok(bad / all < 0.08, `${n}: ${bad} of ${all}`); } });
+test("a place on the road is found without a condition as well", () => { // crew.js asks with null when the first three cars already have their places
+  const { traffic } = road(), b = { g: new THREE.Group(), x: 0, z: -900, toX: 0, toZ: -900 };
+  for (const ok of [undefined, null]) assert.deepEqual(traffic.spot(b, [[3.6, -700]], ok), [3.6, -700]);
+  assert.equal(traffic.spot(b, [[3.6, -700]], () => false), null);
+});

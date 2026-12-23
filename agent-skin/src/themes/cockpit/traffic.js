@@ -35,7 +35,7 @@ export function createTraffic(out) {
   return {
     me, all, taken, near: (x, z0, z1) => others(me).some((o) => Math.abs(o.x - x) < o.w / 2 + 1.1 && o.z < z0 + o.l / 2 && o.z > z1 - o.l / 2),
     // A free place out of a list of [x, z], in a random order; `ok` can rule places out.
-    spot(b, list, ok = () => true) { return [...list].sort(() => Math.random() - 0.5).find(([x, z]) => ok(x, z) && !taken(b, x, z)) ?? null; },
+    spot(b, list, ok = null) { return [...list].sort(() => Math.random() - 0.5).find(([x, z]) => (!ok || ok(x, z)) && !taken(b, x, z)) ?? null; },
     // Puts a vehicle on the road. kx, kz: how eagerly it steers and closes a distance; sway, top: its limits; still: 1 while it stands on the road and we come to it.
     join(car, o) { const b = Object.assign(car, { vx: 0, vz: 0, toX: o.x, toZ: o.z, lane: o.x, kx: 1.5, kz: 1, sway: 5, top: 34, w: 1.98, l: 4.7, rank: 1, yaw: 0, slip: 0, lean: 0, dive: 0, still: 0, off: false, gone: false, stop: 0, think: 0, beat: Math.random() * 6 }, o); for (let i = 0; i < 8 && !b.off && taken(b, b.x, b.z); i++) b.z += b.z > 0 ? 9 : -9; all.add(b); return b; },
     leave(b) { b.gone = true; all.delete(b); b.remove?.(); },
