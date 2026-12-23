@@ -30,55 +30,33 @@ const FACES = {
       row("5 hours", v.mana, v.km, v.reset && at(v.reset), h * 0.4); row("7 days", v.week, v.kw, v.wreset && day(v.wreset), h * 0.74);
     },
   },
-  // the route (tasks), then what runs in the background and what waits in the queue
-  centre: {
-    size: [2000, 400],
-    view: (s, x) => ({ tasks: s.tasks.map((t) => [t.text, t.done]), shells: [...s.spells.values()].map((e) => e.name), crew: [...s.minions.values()].map((m) => m.name), queue: s.queue, place: s.session.folder, branch: s.session.branch, quest: s.quest?.title, pulse: s.spells.size ? Math.floor(x.now * 3) % 3 : 0 }),
-    draw(g, w, h, v) {
-      const x0 = w * 0.035, mid = w * 0.53, done = v.tasks.filter((t) => t[1]).length, n = v.tasks.length;
-      if (n) {
-        const now = v.tasks[Math.min(done, n - 1)][0], y = h * 0.69, x1 = mid - w * 0.05, X = (i) => (n === 1 ? x0 + 16 : x0 + 16 + (i / (n - 1)) * (x1 - x0 - 32));
-        text(g, done === n ? "Route complete" : now, x0, h * 0.42, h * 0.26, done === n ? GOOD : INK, "left", 600, x1 - x0 - w * 0.1); text(g, `${done} of ${n}`, x1, h * 0.42, h * 0.17, SOFT, "right", 500);
-        g.lineCap = "round"; g.lineWidth = 10; g.strokeStyle = FAINT; g.beginPath(); g.moveTo(X(0), y); g.lineTo(X(n - 1), y); g.stroke(); if (done) { g.strokeStyle = GOOD; g.beginPath(); g.moveTo(X(0), y); g.lineTo(X(Math.min(done, n - 1)), y); g.stroke(); }
-        v.tasks.forEach(([, ok], i) => { g.fillStyle = ok ? GOOD : i === done ? ACCENT : "#0a0806"; g.strokeStyle = ok ? GOOD : i === done ? ACCENT : SOFT; g.lineWidth = 6; g.beginPath(); g.arc(X(i), y, i === done ? 21 : 15, 0, 7); g.fill(); g.stroke(); });
-        text(g, done < n - 1 ? `Then ${v.tasks[done + 1][0]}` : "", x0, h * 0.94, h * 0.175, SOFT, "left", 500, x1 - x0);
-      } else { text(g, v.quest ?? "No tasks yet", x0, h * 0.42, h * 0.26, v.quest ? INK : SOFT, "left", 600, mid - x0 - w * 0.05); if (v.place || v.branch) text(g, [v.place, v.branch && `on ${v.branch}`].filter(Boolean).join(" "), x0, h * 0.68, h * 0.16, SOFT, "left", 500, mid - x0 - w * 0.05); }
-      g.strokeStyle = FAINT; g.lineWidth = 3; g.beginPath(); g.moveTo(mid, h * 0.18); g.lineTo(mid, h * 0.86); g.stroke();
-      const X = mid + w * 0.035, W = w * 0.965 - X, line = (label, value, y, live) => { text(g, label, X, y, h * 0.175, SOFT, "left", 500); text(g, value, X + w * 0.104, y, h * 0.185, live ? INK : SOFT, "left", live ? 600 : 500, W - w * 0.104); };
-      line("Shell", v.shells.length ? v.shells.at(-1) + (v.shells.length > 1 ? ` and ${v.shells.length - 1} more` : "") : "None running", h * 0.35, v.shells.length); if (v.crew.length) { const y = h * 0.6, x = X + w * 0.104, n = text(g, v.crew.length, x, y + h * 0.025, h * 0.29, ACCENT); text(g, "Agents", X, y, h * 0.175, INK, "left", 600); text(g, [...new Set(v.crew)].join(", "), x + n + w * 0.014, y, h * 0.185, INK, "left", 600, W - w * 0.118 - n); } else line("Agents", "None out", h * 0.6); line("Next", v.queue.length ? v.queue[0] : "Nothing queued", h * 0.85, v.queue.length);
-      if (v.shells.length) for (let i = 0; i < 3; i++) { g.fillStyle = i === v.pulse ? ACCENT : FAINT; g.beginPath(); g.arc(X + W - 60 + i * 26, h * 0.13, 8, 0, 7); g.fill(); }
-    },
-  },
-  touch: {
-    size: [2000, 160],
-    view: (s, x) => ({ hover: x.hover, press: x.press, fast: s.loadout.haste }),
-    draw(g, w, h, v, zones) { zones.forEach(([name, x0, x1]) => { const on = v.press === name || (name === "fast" && v.fast), over = v.hover === name, X = (x0 + x1) / 2 * w; if (on || over) { const l = g.createLinearGradient(0, h, 0, 0); l.addColorStop(0, on ? "rgba(255,154,77,.55)" : "rgba(246,238,226,.16)"); l.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = l; g.fillRect(x0 * w, 0, (x1 - x0) * w, h); } text(g, name[0].toUpperCase() + name.slice(1), X, h * 0.62, h * 0.44, on ? ACCENT : over ? INK : "#d8cdbd", "center"); if (on) { g.fillStyle = ACCENT; g.fillRect(X - 46, h * 0.84, 92, 6); } }); },
-  },
-  mode: { size: [560, 400], view: (s, x) => ({ now: s.loadout.mode, list: x.offer.modes, ...inHand(x.held.mode, x.offer.modes), over: x.hover === "mode", skill: s.skills.at(-1) }), draw: (g, w, h, v) => selector(g, w, h, "Mode", v) },
-  model: { size: [560, 400], view: (s, x) => ({ now: short(s.loadout.model), list: x.offer.models, ...inHand(x.held.model, x.offer.models), over: x.hover === "model" }), draw: (g, w, h, v) => selector(g, w, h, "Model", v) },
+  mode: { size: [560, 400], view: (s, x) => ({ now: s.loadout.mode, list: x.offer.modes, ...inHand(x.held.mode, x.offer.modes), over: x.hover === "mode", tall: x.tall, skill: s.skills.at(-1) }), draw: (g, w, h, v) => selector(g, w, h, "Mode", v) },
+  // Over the model stands the effort, which is what the knob beside it sets: the knob itself is too small for a word.
+  model: { size: [560, 400], view: (s, x) => ({ now: short(s.loadout.model), list: x.offer.models, ...inHand(x.held.model, x.offer.models), over: x.hover === "model", turned: !!x.held.effort || x.hover === "effort", tall: x.tall, effort: x.held.effort ? x.offer.efforts[x.held.effort.notch] : s.loadout.effort }), draw: (g, w, h, v) => selector(g, w, h, v.effort ? `${v.effort} effort` : "Model", v) },
   knob: {
     size: [400, 400],
     view: (s, x) => ({ now: s.loadout.effort, list: x.offer.efforts, ...inHand(x.held.effort, x.offer.efforts, false), over: !!x.held.effort || x.hover === "effort" }),
-    draw(g, w, h, v) { const n = v.list.length, k = v.list.indexOf(v.now); for (let i = 0; i < n; i++) { const span = (Math.PI * 1.5) / n, a = Math.PI * 0.75 + i * span; g.strokeStyle = i <= k ? ACCENT : FAINT; g.lineWidth = 20; g.lineCap = "butt"; g.beginPath(); g.arc(w / 2, h / 2, w * 0.42, a + 0.05, a + span - 0.05); g.stroke(); } text(g, v.now, w / 2, h * 0.6, v.now.length > 5 ? h * 0.195 : h * 0.36, v.over ? ACCENT : INK, "center"); },
+    draw(g, w, h, v) { const n = v.list.length, k = v.list.indexOf(v.now); for (let i = 0; i < n; i++) { const span = (Math.PI * 1.5) / n, a = Math.PI * 0.75 + i * span; g.strokeStyle = i <= k ? (v.over ? INK : ACCENT) : FAINT; g.lineWidth = 46; g.lineCap = "butt"; g.beginPath(); g.arc(w / 2, h / 2, w * 0.36, a + 0.08, a + span - 0.08); g.stroke(); } },
   },
 };
 // While a hand is on a control its face shows what is under the hand. pos: where between the notches, for a name that slides.
 const inHand = (held, list, slides = true) => held && { now: list[held.notch], ...(slides && { pos: Math.round(held.pos * 50) / 50 }) };
 // The middle of the first and of the last of the n marks under a name, 0..1 across the pane.
-export const segments = (n) => { const W = (0.82 - 0.02 * (n - 1)) / n; return [0.09 + W / 2, 0.91 - W / 2]; };
+export const segments = (n) => { const W = (0.85 - 0.02 * (n - 1)) / n; return [0.075 + W / 2, 0.925 - W / 2]; };
 function selector(g, w, h, label, v) {
-  if (v.skill) { g.fillStyle = ACCENT; g.beginPath(); g.roundRect(w * 0.09, h * 0.115, w * 0.82, h * 0.225, h * 0.05); g.fill(); text(g, v.skill, w * 0.5, h * 0.285, h * 0.18, "#160b04", "center", 600, w * 0.76); } else text(g, label, w * 0.09, h * 0.29, h * 0.19, v.over ? ACCENT : SOFT, "left", 500); g.font = font(h * 0.34); const wide = g.measureText(v.now).width, off = v.pos === undefined ? 0 : v.pos - v.list.indexOf(v.now); g.globalAlpha = 1 - Math.abs(off) * 1.5; text(g, v.now, w * (0.09 + off * 0.16), h * 0.66, h * 0.34 * Math.min(1, (w * 0.84) / wide), v.pos === undefined ? INK : ACCENT); g.globalAlpha = 1;
-  const n = v.list.length, gap = w * 0.02, W = (w * 0.82 - gap * (n - 1)) / n; v.list.forEach((m, i) => { g.fillStyle = m === v.now && v.pos === undefined ? ACCENT : FAINT; g.beginPath(); g.roundRect(w * 0.09 + i * (W + gap), h * 0.79, W, h * 0.045, h * 0.02); g.fill(); }); if (v.pos !== undefined) { g.fillStyle = ACCENT; g.beginPath(); g.roundRect(w * 0.09 + v.pos * (W + gap), h * 0.775, W, h * 0.075, h * 0.03); g.fill(); }
+  const px = h / Math.max(20, v.tall ?? 52), cap = Math.min(h * 0.32, Math.max(h * 0.19, 12 * px)), two = 12 * px <= h * 0.32; // one pixel on the screen, and the small line over the name: never under 12 of them; on a very small pane the name stands alone
+  const size = two ? h * 0.36 : h * 0.44, base = two ? h * 0.7 : h * 0.6, L = w * 0.075, W0 = w * 0.85;
+  if (v.skill) { g.fillStyle = ACCENT; g.beginPath(); g.roundRect(L, h * 0.06, W0, cap * 1.25, h * 0.05); g.fill(); text(g, v.skill, w * 0.5, h * 0.06 + cap * 0.98, cap, "#160b04", "center", 600, W0 * 0.92); } else if (two) { g.font = font(cap, 500); if (g.measureText(label).width > W0) label = label.replace(/ effort$/, ""); text(g, label, L, h * 0.06 + cap * 0.95, cap, v.over || v.turned ? ACCENT : "#cfc5b6", "left", 500, W0); }
+  g.font = font(size); const wide = g.measureText(v.now).width, off = v.pos === undefined ? 0 : v.pos - v.list.indexOf(v.now); if (two || !v.skill) { g.globalAlpha = 1 - Math.abs(off) * 1.5; text(g, v.now, L + off * w * 0.16, base, size * Math.min(1, W0 / wide), v.pos === undefined ? INK : ACCENT); g.globalAlpha = 1; }
+  const n = v.list.length, gap = w * 0.02, W = (W0 - gap * (n - 1)) / n; v.list.forEach((m, i) => { g.fillStyle = m === v.now && v.pos === undefined ? ACCENT : FAINT; g.beginPath(); g.roundRect(L + i * (W + gap), h * 0.82, W, h * 0.055, h * 0.02); g.fill(); }); if (v.pos !== undefined) { g.fillStyle = ACCENT; g.beginPath(); g.roundRect(L + v.pos * (W + gap), h * 0.8, W, h * 0.09, h * 0.03); g.fill(); }
 }
 
 // aspects: { driver: 3.3, ... } from the model; a face keeps its height in pixels and takes the model's shape.
-// zones: [[name, u0, u1], ...] for the touch strip. The last one says how to get help, and is as wide as its words.
-export const STRIP = [...["compact", "rewind", "diff", "plan", "tasks", "usage", "fast"].map((n, i) => [n, i * 0.119, (i + 1) * 0.119]), ["? for help", 0.833, 1]];
-export function createFaces(aspects = {}, zones = STRIP) {
+export function createFaces(aspects = {}) {
   const faces = {};
   for (const [name, f] of Object.entries(FACES)) { const canvas = document.createElement("canvas"); canvas.height = f.size[1]; canvas.width = Math.round(aspects[name] ? f.size[1] * aspects[name] : f.size[0]); const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 16; faces[name] = { canvas, map, g: canvas.getContext("2d"), key: "", f }; }
   return {
     faces,
-    update(state, extra) { for (const o of Object.values(faces)) { const v = o.f.view(state, extra), key = JSON.stringify(v); if (key === o.key) continue; o.key = key; const { width: w, height: h } = o.canvas; o.g.fillStyle = "#030303"; o.g.fillRect(0, 0, w, h); o.g.textBaseline = "alphabetic"; o.f.draw(o.g, w, h, v, zones); o.map.needsUpdate = true; } },
+    update(state, extra) { for (const o of Object.values(faces)) { const v = o.f.view(state, extra), key = JSON.stringify(v); if (key === o.key) continue; o.key = key; const { width: w, height: h } = o.canvas; o.g.fillStyle = "#030303"; o.g.fillRect(0, 0, w, h); o.g.textBaseline = "alphabetic"; o.f.draw(o.g, w, h, v); o.map.needsUpdate = true; } },
   };
 }

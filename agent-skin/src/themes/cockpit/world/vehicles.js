@@ -9,6 +9,7 @@ import * as THREE from "three";
 import { LABEL } from "../../../engine/fonts.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { MeshoptSimplifier } from "three/addons/libs/meshopt_simplifier.module.js";
 
 export const PAINTS = { gt: 0x5c0a14, mid: 0x80490f, fastback: 0x0d2f52, truck: 0x2a2c2f };
 const GLOW = new THREE.Color(1, 0.014, 0.006);
@@ -30,9 +31,23 @@ const plateArt = (g, w, h, text) => { g.fillStyle = "#d9d5c6"; g.fillRect(0, 0, 
 const nameArt = (g, w, h, text) => { g.fillStyle = "#101113"; g.fillRect(0, 0, w, h); g.fillStyle = "#e4ddce"; g.textAlign = "center"; g.textBaseline = "middle"; fit(g, text, w * 0.94, h * 0.98); g.fillText(text, w / 2, h * 0.54); g.globalCompositeOperation = "source-atop"; let s = 11; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; g.fillStyle = "rgba(16,17,19,.75)"; for (let i = 0; i < 260; i++) g.fillRect(r() * w, r() * h, 1 + r() * 3, 1 + r() * r() * 26); g.globalCompositeOperation = "source-over"; };
 
 /** data: { gt, mid, fastback, truck }, each a typed array, an ArrayBuffer, a base64 string, a data URL or a URL. */
+// The files hold a hundred thousand triangles for a car, most of them smaller than a pixel. Two leaner lists over the same points, so paint, seams and baked shade stay:
+// one for close by, one for further away. A pixel is 4 mm wide at 8 m, and 8 mm at 15 m.
+const NEAR_ERROR = 0.001, FAR_ERROR = 0.005, LIGHT = 0.5; /* how much a turned normal counts: without it flat panels lose the points at their edges, and what they mirror breaks in two */ export const LEAN = [15, 17]; // metres: nearer than the first the finer one comes, further than the second the leaner one
+export function thin(scene) {
+  const size = new THREE.Vector3(), v = new THREE.Vector3(); scene.updateMatrixWorld(true);
+  scene.traverse((o) => {
+    const g = o.geometry; if (!o.isMesh || !g.index || g.userData.far) return; if (g.index.count < 600) { g.userData.far = g; return; } /* the licence plate, small parts: nothing to win */ const P = g.attributes.position, pos = new Float32Array(P.count * 3), N = g.attributes.normal, nor = new Float32Array(P.count * 3), small = (index, error) => MeshoptSimplifier.simplifyWithAttributes(index, pos, 3, nor, 3, [LIGHT, LIGHT, LIGHT], null, 0, error, ["ErrorAbsolute"])[0];
+    o.getWorldScale(size); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).multiply(size).toArray(pos, i * 3); v.fromBufferAttribute(N, i).normalize().toArray(nor, i * 3); }
+    const near = small(new Uint32Array(g.index.array), NEAR_ERROR), far = small(near, FAR_ERROR), list = (a) => new THREE.BufferAttribute(P.count < 65536 ? new Uint16Array(a) : a, 1); if (!near.length || !far.length) { g.userData.far = g; return; }
+    const lean = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(g.attributes)) lean.setAttribute(k, a); lean.setIndex(list(far)); g.setIndex(list(near)); g.computeBoundingSphere(); lean.boundingSphere = g.boundingSphere; lean.userData.far = lean; g.userData.far = lean;
+  });
+  return scene;
+}
+
 export async function parseVehicles(data) {
-  await MeshoptDecoder.ready; const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), files = {};
-  await Promise.all(Object.entries(data).map(async ([k, d]) => { files[k] = (await loader.parseAsync(await bytes(d), "")).scene; })); return files;
+  await Promise.all([MeshoptDecoder.ready, MeshoptSimplifier.ready]); const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), files = {};
+  await Promise.all(Object.entries(data).map(async ([k, d]) => { files[k] = (await loader.parseAsync(await bytes(d), "")).scene; })); for (const k of Object.keys(files)) { if (k === "truck") continue; thin(files[k]); await new Promise((r) => setTimeout(r, 0)); /* the picture that is shown meanwhile goes on moving */ } return files;
 }
 
 // The light rig adds its lamps and reflections after three.js has applied occlusion, so shade those by the baked map too.
@@ -54,7 +69,7 @@ export function createFleet(files, { patch = (m) => m, rain = true } = {}) {
   const make = (role, src, truck) => {
     const ao = { aoMap: src.aoMap, aoMapIntensity: 1, vertexColors: src.vertexColors }, orm = { ...ao, roughnessMap: src.roughnessMap, metalnessMap: src.metalnessMap }, P = THREE.MeshPhysicalMaterial, S = THREE.MeshStandardMaterial;
     switch (role) {
-      case "paint": return truck ? new S({ ...orm, map: src.map, color: 0xffffff, metalness: 0.55, roughness: 0.78 }) : new P({ ...orm, metalness: 0.88, roughness: 0.54, clearcoat: 1, clearcoatRoughness: 0.035, clearcoatNormalMap: wetPaint, clearcoatNormalScale: new THREE.Vector2(0.35, 0.35) });
+      case "paint": return truck ? new S({ ...orm, map: src.map, color: 0xffffff, metalness: 0.55, roughness: 0.78 }) : new P({ ...orm, metalness: 0.88, roughness: 0.54, clearcoat: 1, clearcoatRoughness: 0.16, clearcoatNormalMap: wetPaint, clearcoatNormalScale: new THREE.Vector2(0.35, 0.35) });
       case "glass": return new P({ color: 0x050708, roughness: 0.03, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02, transparent: true, opacity: truck ? 0.92 : 0.66, depthWrite: false });
       case "chrome": return new S({ ...ao, color: 0xd5d8dc, metalness: 1, roughness: 0.12 });
       case "metal": return new S({ ...orm, map: src.map, color: truck ? (src.map ? 0x8d8d8e : 0x4c4c4d) : 0x5d6065, metalness: 1, roughness: src.roughnessMap ? 0.5 : truck ? 0.55 : 0.24 });
@@ -83,7 +98,9 @@ export function createFleet(files, { patch = (m) => m, rain = true } = {}) {
     });
     const wheels = Object.keys(nodes).filter((n) => n.startsWith("wheel_")).map((n) => nodes[n]), all = (role) => Object.values(mats).filter((m) => m.name === role);
     const sign = (node, w, h, art, extra) => { const map = lettering(w, h, art), m = owned(new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, roughness: 0.42, ...extra })); m.name = node; nodes[node].traverse((o) => { if (o.isMesh) o.material = m; }); mats[node] = m; return (t) => map.redraw(String(t).toUpperCase()); };
-    return { g, nodes, wheels, all, sign, mats, size: new THREE.Box3().setFromObject(files[kind]), dispose() { for (const m of Object.values(mats)) { if (m.name === "plate" || m.name === "name_panel") m.map?.dispose(); m.dispose(); } g.removeFromParent(); } };
+    const parts = []; g.traverse((o) => { const { far } = o.geometry?.userData ?? {}; if (far && far !== o.geometry) parts.push([o, o.geometry, far]); }); let lean = false;
+    const distance = (d) => { const to = lean ? d > LEAN[0] : d > LEAN[1]; if (to === lean) return; lean = to; for (const [o, near, far] of parts) o.geometry = lean ? far : near; };
+    return { g, nodes, wheels, all, sign, mats, distance, size: new THREE.Box3().setFromObject(files[kind]), dispose() { for (const m of Object.values(mats)) { if (m.name === "plate" || m.name === "name_panel") m.map?.dispose(); m.dispose(); } g.removeFromParent(); } };
   };
 
   // Everything but the wheels hangs off one group, so that it can roll and dive.
@@ -91,12 +108,12 @@ export function createFleet(files, { patch = (m) => m, rain = true } = {}) {
 
   return {
     files,
-    /** A car: { g, body, glass, tail, wheels, tailZ, paint(hex), plate(text), brake(0..1), dispose() }. */
+    /** A car: { g, body, glass, tail, wheels, tailZ, paint(hex), plate(text), brake(0..1), distance(metres), dispose() }. */
     car(kind, { paint = PAINTS[kind], plate = "NS 41 KV" } = {}) {
       const v = spawn(kind, ["paint", "lamp_glow", "lamp_red", "lamp_housing"]), tailZ = v.size.max.z, setPlate = v.sign("plate", 512, 112, plateArt, { color: 0x9a9a98, emissiveIntensity: 0.07 });
       const setPaint = (hex) => v.all("paint").forEach((m) => m.color.set(hex)); setPaint(paint); setPlate(plate);
       const brake = (k) => { v.all("lamp_glow").forEach((m) => { m.emissiveIntensity = 3.6 + 9 * k; }); v.all("lamp_red").forEach((m) => { m.emissiveIntensity = 0.16 + 0.75 * k; }); v.all("lamp_housing").forEach((m) => { m.emissiveIntensity = 0.04 + 0.25 * k; }); }; brake(0.15);
-      return { g: v.g, body: sprung(v), glass: v.nodes.glass, tail: v.nodes.tail, nodes: v.nodes, wheels: v.wheels, tailZ, paint: setPaint, plate: setPlate, brake, dispose: v.dispose };
+      return { g: v.g, body: sprung(v), glass: v.nodes.glass, tail: v.nodes.tail, nodes: v.nodes, wheels: v.wheels, tailZ, paint: setPaint, plate: setPlate, brake, /** metres from the eye: far away it has fewer triangles */ distance: v.distance, all: v.all, dispose: v.dispose };
     },
     /** The truck: { g, body, wheels, lamps, glow, name(text), left(share), tailZ, dispose() }. glow.intensity is a plain number for the light rig. */
     truck({ paint = PAINTS.truck, plate = "K0 666" } = {}) {

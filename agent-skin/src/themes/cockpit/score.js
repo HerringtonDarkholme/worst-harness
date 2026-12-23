@@ -186,6 +186,7 @@ function approach(kit, p, t, band) {
 // ---------------------------------------------------------------- the car and the road
 // Pitched effects use notes of D minor, mostly D and A, so they sit inside the music in either mode. Things that happen hundreds of times an hour are small and vary.
 const vary = (k, x, by = 0.08) => x * (1 - by + k.rand() * by * 2), sum = (text = "") => [...text].reduce((a, c) => a + c.charCodeAt(0), 0);
+const motor = (k, way) => { const at = k.now(), len = 0.74, lo = 148, hi = 196, [from, to] = way > 0 ? [lo, hi] : [hi, lo]; k.osc({ type: "triangle", freq: from, to, at, len, gain: 0.05, attack: 0.22 }); k.osc({ freq: from * 3.02, to: to * 3.02, at, len, gain: 0.012, attack: 0.25 }); k.noise({ at, len, gain: 0.06, attack: 0.25, filter: { type: "bandpass", from: way > 0 ? 700 : 1100, to: way > 0 ? 1100 : 700, q: 2 } }); };
 const thump = (k, gain, freq = 90, len = 0.4, at = k.now()) => k.osc({ freq, to: freq * 0.36, at, len, gain, attack: 0.003 });
 const tick = (k, at, gain, freq = 3200) => { k.noise({ at, len: 0.022, gain, attack: 0.001, filter: { type: "bandpass", from: vary(k, freq), q: 1.6 } }); k.osc({ freq: vary(k, 210), to: 95, at, len: 0.045, gain: gain * 0.6, attack: 0.001 }); };
 const metal = (k, at, gain, freq = 310, send = 0.25, pan = 0) => { for (const [m, g, l] of [[1, 1, 0.5], [2.31, 0.7, 0.36], [3.87, 0.5, 0.24], [5.93, 0.35, 0.14]]) k.osc({ freq: freq * m, at, len: l, gain: gain * g, attack: 0.001, send, pan }); };
@@ -203,7 +204,10 @@ const sfx = {
   key: (k) => { const at = k.now(); k.noise({ at, len: 0.02, gain: vary(k, 0.24, 0.25), attack: 0.001, filter: { type: "bandpass", from: vary(k, 2500, 0.2), q: 1.8 }, pan: k.rand() * 0.3 - 0.15 }); k.osc({ freq: vary(k, 260, 0.15), to: 150, at, len: 0.026, gain: 0.09, attack: 0.001 }); },
   click: (k) => { const at = k.now(); tick(k, at, 0.42); tick(k, at + 0.055, 0.18, 2200); },
   // A notch of the knob: a small steel ball dropping into its groove, with the weight of the ring behind it.
+  // The screen in the dash: a small motor behind leather, and a latch that closes. Both stay under the wipers.
+  "screen.out": (k) => motor(k, 1), "screen.in": (k) => motor(k, -1), "screen.locked": (k) => { const at = k.now(); tick(k, at, 0.2, 1500); thump(k, 0.12, 150, 0.06, at); }, "screen.shut": (k) => { const at = k.now(); tick(k, at, 0.14, 1100); thump(k, 0.16, 110, 0.08, at); },
   detent: (k) => { const at = k.now(), v = vary(k, 1, 0.05); k.noise({ at, len: 0.012, gain: 0.5, attack: 0.0006, filter: { type: "bandpass", from: 4300 * v, q: 2.2 } }); k.osc({ freq: 1720 * v, at, len: 0.028, gain: 0.09, attack: 0.0006 }); k.osc({ freq: 2890 * v, at, len: 0.018, gain: 0.045, attack: 0.0006 }); k.osc({ freq: 196 * v, to: 112, at: at + 0.002, len: 0.05, gain: 0.3, attack: 0.001 }); },
+  relay: (k) => tick(k, k.now(), 0.07, 2600), // the hazard lights: hardly there, and only for the first two flashes
   loadout: (k) => { const at = k.now(); tick(k, at + 0.02, 0.5, 1900); metal(k, at + 0.03, 0.06, 520); k.fm({ freq: hz(81), ratio: 2, index: 0.4, at: at + 0.09, len: 0.25, gain: 0.05 }); },
   wiper: (k, e) => { const at = k.now(), len = e.fast ? 0.42 : 0.5, side = e.back ? [0.5, -0.5] : [-0.5, 0.5]; k.noise({ at, len, gain: 0.17, attack: len * 0.4, filter: { type: "bandpass", from: 900, to: 2100, q: 1.5 }, pan: side }); k.osc({ type: "triangle", freq: 340, to: 430, at: at + 0.05, len: len * 0.8, gain: 0.012, attack: 0.1, pan: side }); thump(k, 0.19, 120, 0.09, at + len); },
   ignite: (k) => {

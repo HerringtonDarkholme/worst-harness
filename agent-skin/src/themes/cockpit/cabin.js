@@ -6,7 +6,6 @@
 // Names, canvas sizes and zones are listed in art/cabin/PARTS.md.
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { STRIP } from "./faces.js";
 
 const TILE = { leather: 0.045, brushed: 0.16, carbon: 0.0192, suede: 0.055 }; // metres covered by one repeat
 const rgb = (r, g, b) => new THREE.Color().setRGB(r, g, b), COPPER = [1, 0.323, 0.074];
@@ -17,7 +16,7 @@ function createMaterials(tex, span) {
   const k = (v) => new THREE.Vector2(v, -v); // the texture's v runs down, as in glTF, so green is turned over
   M("leather", rgb(0.0165, 0.0140, 0.0128), { normalMap: use("leather_normal", TILE.leather), roughnessMap: use("leather_rough", TILE.leather), normalScale: k(0.8), roughness: 0.92, specularIntensity: 0.6, sheen: 0.12, sheenRoughness: 0.45, sheenColor: rgb(0.20, 0.15, 0.12) });
   M("suede", rgb(0.0190, 0.0175, 0.0172), { map: use("suede_nap", TILE.suede), roughness: 1, sheen: 0.6, sheenRoughness: 0.38, sheenColor: rgb(0.070, 0.062, 0.060), specularIntensity: 0.25 });
-  M("carbon", rgb(0.15, 0.148, 0.155), { envMapIntensity: 2.2, map: use("carbon_tone", TILE.carbon), normalMap: use("carbon_normal", TILE.carbon), normalScale: k(1), metalness: 0.45, roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.07 });
+  M("carbon", rgb(0.055, 0.054, 0.057), { envMapIntensity: 2.2, map: use("carbon_tone", TILE.carbon), normalMap: use("carbon_normal", TILE.carbon), normalScale: k(1), metalness: 0.45, roughness: 0.42, clearcoat: 0.25, clearcoatRoughness: 0.45 });
   M("alu", rgb(0.40, 0.39, 0.38), { normalMap: use("brushed_normal", TILE.brushed), roughnessMap: use("brushed_rough", TILE.brushed), normalScale: k(0.15), metalness: 1, roughness: 0.95 });
   M("satin", rgb(0.34, 0.33, 0.32), { metalness: 1, roughness: 0.47 });
   M("chrome", rgb(0.34, 0.33, 0.32), { metalness: 1, roughness: 0.3 }); M("piano", rgb(0.0020, 0.0020, 0.0022), { roughness: 0.5, clearcoat: 1, clearcoatRoughness: 0.17 });
@@ -64,7 +63,6 @@ export async function loadCabin(data) {
   // Invisible targets for the pointer. The touch strip and panes use their own faces: the raycast uv gives the zone.
   const hitMaterial = new THREE.MeshBasicMaterial({ visible: false }), hit = { touch: face.touch, mode: face.mode, model: face.model }, target = (name, parent, w, h, d, cx, cy, cz) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), hitMaterial); o.name = `hit_${name}`; o.position.set(cx, cy, cz); parent.add(o); hit[name] = o; };
   target("effort", node.spine, 0.066, 0.066, 0.02, 0, 0, 0.009); target("deny", node.paddle_deny, 0.09, 0.115, 0.02, -0.045, 0.03, 0.003); target("allow", node.paddle_allow, 0.09, 0.115, 0.02, 0.045, 0.03, 0.003);
-  const touchZone = (uv) => Math.max(0, STRIP.findLastIndex(([, from]) => uv.x >= from));
 
-  return { root, bonnet, node, face, aspect, hit, light, setLight, setPower, touchZone, displayMaterial, layWiper, material, texture: tex };
+  return { root, bonnet, node, face, aspect, hit, light, setLight, setPower, displayMaterial, layWiper, material, texture: tex };
 }

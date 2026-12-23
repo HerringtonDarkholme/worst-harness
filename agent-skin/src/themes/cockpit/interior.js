@@ -2,12 +2,13 @@ import * as THREE from "three";
 import { GLASS } from "./shaders.js";
 import { createMirror } from "./mirror.js";
 import { createFaces, segments } from "./faces.js";
+import { poseOf } from "./lift.js";
+import { createStrip } from "./strip.js";
 import { short } from "../../engine/names.js";
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 // What the glass offers until the agent says otherwise (see `choices` in core.js).
 const DEFAULTS = { models: ["Haiku", "Sonnet", "Opus"], efforts: ["low", "medium", "high", "xhigh", "max"], modes: ["Plan", "Manual", "Accept edits", "Auto"] };
-export const SWITCHES = [["compact", "rest"], ["rewind", "rewind"], ["diff", "diff"], ["plan", "plan"], ["tasks", "tasks"], ["usage", "usage"]];
 
 export function buildInterior(env, tOut, tMirror, parts) {
   const scene = new THREE.Scene(); scene.environment = env; scene.environmentIntensity = 0.42;
@@ -26,9 +27,8 @@ export function buildInterior(env, tOut, tMirror, parts) {
 
   // ---- displays: drawn by faces.js, one canvas per glass face, in the shape of that face
   const board = createFaces(parts.aspect), displays = Object.entries(board.faces).map(([n, f]) => (face[n].material = parts.displayMaterial(f.map)));
-  const offer = { ...DEFAULTS }, values = {}, held = {}; let press = null, pressed = 0, clock = 0, angle = 0;
-  const zones = [...SWITCHES.map(([n, action]) => ({ name: action, hint: `/${n}` })), { name: "haste", hint: "/fast" }, { name: "help", hint: "What is here, and all shortcuts (?)" }], names = [...SWITCHES.map(([n]) => n), "fast", "? for help"]; controls.push(hit.touch);
-  
+  const offer = { ...DEFAULTS }, values = {}, held = {}; let press = null, pressed = 0, clock = 0, angle = 0; const blank = new THREE.DataTexture(new Uint8Array(4), 1, 1), middle = (face.centre.material = parts.displayMaterial(blank, 0.006)); /* what it shows: screen.js. It has its own switch, see power */ controls.push(face.centre);
+  const strip = createStrip(); face.touch.material = parts.displayMaterial(strip.map, 0.002); displays.push(face.touch.material); controls.push(hit.touch); let out = 0;
   control(hit.mode, "mode", "Permission mode (Shift+Tab)"); control(hit.model, "model", "Model (/model)"); control(hit.effort, "effort", "Effort (/effort)");
   const turn = (i, n) => (n < 2 ? 0 : (i - (n - 1) / 2) * Math.min(0.7, 3.8 / (n - 1)));
 
@@ -40,33 +40,49 @@ export function buildInterior(env, tOut, tMirror, parts) {
     const g = face[name].geometry; g.boundingBox ?? g.computeBoundingBox(); const { min, max } = g.boundingBox, [a, b] = segments(n), spot = (u) => at(face[name], V(lerp(min.x, max.x, u), lerp(min.y, max.y, 0.19), max.z), camera, screen); return { hint, grip: { kind: "slide", from: spot(a), to: spot(b), values: list, at: i } };
   };
 
-  // ---- approve and deny paddles, out of sight until there is something to decide
-  const paddles = ["deny", "allow"].map((n, i) => { const s = i ? 1 : -1, p = node[`paddle_${n}`], /* over the gaps between the displays */ mat = parts.material[`mark_${n}`], col = i ? [0.12, 1, 0.3] : [1, 0.1, 0.05], lamp = new THREE.PointLight(new THREE.Color(...col), 0, 0.4, 1.6), at = new THREE.Vector3(s * 0.077, 0.05, 0.035); p.parent.add(lamp); /* beside the paddle, not inside: hiding a lamp makes every material compile again */ p.position.x = i ? 0.206 : 0.042; control(p, "answer", i ? "Allow (right arrow)" : "Deny (left arrow)", { choice: n }); return { p, mat, col, lamp, press: 0, light(v) { lamp.position.copy(p.position).add(at); lamp.intensity = v; } }; });
+  for (const n of ["deny", "allow"]) node[`paddle_${n}`].visible = false; // a request is rare: its answers are two words in the strip
+
+  // Street light fell through the joints at the two ends of the lid and flashed there: nothing to see, only its shadow.
+  { const dark = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); for (const [x, y, z, w, d] of [[-0.105, 0.932, -0.51, 0.06, 0.16], [0.432, 0.975, -0.445, 0.05, 0.05]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.004, d), dark); m.position.set(x, y, z); m.castShadow = true; scene.add(m); } }
 
   // ---- mirror
   const mirror = createMirror(face.mirror, node.mirror, tMirror);
 
   // ---- light
   const lamp = new THREE.SpotLight(0xffa862, 0, 40, 0.42, 0.5, 1.2); lamp.castShadow = true; lamp.shadow.mapSize.set(1024, 1024); lamp.shadow.bias = -0.0006; lamp.shadow.normalBias = 0.004; Object.assign(lamp.shadow.camera, { near: 2, far: 16 }); lamp.target.position.set(0.35, 0.9, -0.35); scene.add(lamp, lamp.target);
-  const words = new THREE.PointLight(0xffd8ac, 0, 2.6, 1.6); words.position.set(-0.2, 1.24, -0.66); const cabin = new THREE.PointLight(0xffc79a, 0.05, 3, 1.4); cabin.position.set(0.5, 1.5, 0.25); const flash = new THREE.PointLight(0xff8840, 0, 9, 1.2); flash.position.set(0.9, 1.25, -1.6); scene.add(words, cabin, flash);
+  const words = new THREE.PointLight(0xffd8ac, 0, 2.6, 1.6); words.position.set(-0.2, 1.24, -0.66); const cabin = new THREE.PointLight(0xffc79a, 0.05, 3, 1.4); cabin.position.set(0.5, 1.5, 0.25); const bulb = new THREE.PointLight(0xff8840, 0, 9, 1.2), flash = { intensity: 0, color: new THREE.Color(0xff8840) }; scene.add(words, cabin, bulb);
 
-  let wipe = 0; const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
+  // Every light is paid for by every pixel in here, so two that are never needed together are one lamp: the flash of a blast in front of the car, which is dark nearly always, and in between what the screen throws on the dash and the strip; that one stands higher than its glass, so that no pane shows it as a dot.
+  const shine = { intensity: 0, color: new THREE.Color() }, glow = () => { const far = flash.intensity > 0.02, from = far ? flash : shine; bulb.intensity = from.intensity; bulb.color.copy(from.color); if (far) bulb.position.set(0.9, 1.25, -1.6); else bulb.position.set(0.171, 1.128, -0.335); bulb.distance = far ? 9 : 0.7; bulb.decay = far ? 1.2 : 1.5; };
+  let cover = null; node.screen.traverse((o) => { if (o.material?.name === "glass") cover = o.material = o.material.clone(); }); // the dark pane shows the cabin while it moves; once it is lit it must not
+  node.lid.traverse((o) => { if (o.material?.name === "leather") { o.material = parts.material.lid = o.material.clone(); o.material.color.multiplyScalar(2.6); o.material.aoMapIntensity = 0.35; } }); // the hide on the lid lies under the wing and gets little light
+  const corners = (o) => (o.userData.corners ??= (() => { const { position: P, uv: T } = o.geometry.attributes; return [[0, 0], [1, 0], [0, 1], [1, 1]].map(([u, v]) => { let best = 0, far = 9; for (let i = 0; i < P.count; i++) { const d = Math.hypot(T.getX(i) - u, T.getY(i) - v); if (d < far) { far = d; best = i; } } return V(0, 0, 0).fromBufferAttribute(P, best); }); })()); // of a face, by its picture: lower left, lower right, upper left, upper right
+  // The wipers fade where the words stand, so that nothing dark ever goes through a line that is read; beside and below the words they are whole.
+  const wordy = { value: new THREE.Vector4(2, 2, 2, 2) }; for (const w of wipers) for (const o of [w.arm, w.blade]) o.traverse((m) => { if (!m.isMesh) return; m.material = m.material.clone(); m.material.transparent = true; m.material.onBeforeCompile = (s) => { s.uniforms.uWords = wordy; s.vertexShader = s.vertexShader.replace("void main() {", "varying vec4 vAt;\nvoid main() {").replace("#include <project_vertex>", "#include <project_vertex>\nvAt = gl_Position;"); s.fragmentShader = s.fragmentShader.replace("void main() {", "varying vec4 vAt; uniform vec4 uWords;\nvoid main() {").replace("#include <opaque_fragment>", "#include <opaque_fragment>\n{ vec2 q = vAt.xy / vAt.w; vec2 i = smoothstep(uWords.xy - vec2(.12, .10), uWords.xy, q) * (1. - smoothstep(uWords.zw, uWords.zw + vec2(.12, .10), q)); gl_FragColor.a *= 1. - i.x * i.y; }"); }; m.material.customProgramCacheKey = () => "wiper"; });
+  let wipe = 0, last = 6.5; const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
   return {
-    scene, glass: glassMat.uniforms, lights: { lamp, words, cabin, flash }, paddles, mirror,
+    scene, shine, glass: glassMat.uniforms, wordy: wordy.value, lights: { lamp, words, cabin, flash }, mirror,
     // what the pointer is on: { name, hint, payload, over }, where `over` is the word that lights up
-    pick(ray, camera, screen) { const back = mirror.pick(ray); if (back) return back; const hits = ray.intersectObjects(controls, true).filter((x) => x.object.userData.control?.name !== "answer" || paddles[0].p.visible), h = hits.find((x) => x.object !== hit.deny && x.object !== hit.allow) ?? hits[0]; if (!h) return null; /* a ray also hits what is hidden; the room around a paddle must not cover the pane beside it */ if (h.object !== hit.touch) { const c = h.object.userData.control; return c && { ...c, over: c.name, ...(VERB[c.name] && grip(c.name, camera, screen)) }; } const i = parts.touchZone(h.uv); return { ...zones[i], over: names[i] }; },
+    pick(ray, camera, screen) { const back = mirror.pick(ray); if (back) return back; const hits = ray.intersectObjects(controls, true).filter((x) => x.object !== face.centre || out > 0.95), h = hits[0]; if (!h) return null; if (h.object === face.centre && out > 0.95) return { name: "screen", uv: h.uv.clone() }; if (h.object !== hit.touch) { const c = h.object.userData.control; return c && { ...c, over: c.name, ...(VERB[c.name] && grip(c.name, camera, screen)) }; } return strip.pick(h.uv.x); },
     // A part in the hand: `pos` is a float between two notches, null lets it go back to what is set.
     hold({ name, pos, notch }) { if (pos === null) delete held[name]; else held[name] = { pos, notch }; },
-    flick(action) { const i = zones.findIndex((z) => z.name === action); if (i >= 0) { press = names[i]; pressed = 0.35; } },
+    flick(action, choice) { const z = strip.zones.find((q) => q.name === action && (!choice || q.over === choice) && !q.over.startsWith("strip ")); if (z) { press = z.over; pressed = 0.35; } },
+    /** The picture of the screen in the middle, and how large a face is seen: [width, height] in client pixels, and whether any of it is in sight. */
+    screen(map) { middle.map = map; }, seen(name, camera, [w, h]) { const q = corners(face[name]).map((p) => at(face[name], p.clone(), camera, [w, h])), len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]); return { w: (len(q[0], q[1]) + len(q[2], q[3])) / 2, h: (len(q[0], q[2]) + len(q[1], q[3])) / 2, corners: q, on: q.some(([x, y]) => x > 0 && x < w && y > 0 && y < h) }; },
+    /** How large it will be seen when it stands: asked while it is still on its way, so that its picture is right from the first moment. */
+    seat(camera, view) { const { screen } = node, p = poseOf(1), was = [screen.position.clone(), screen.rotation.clone()]; screen.position.set(...p.pos); screen.rotation.set(p.tilt, p.turn, 0, "YXZ"); screen.updateMatrixWorld(true); const q = this.seen("centre", camera, view); screen.position.copy(was[0]); screen.rotation.copy(was[1]); screen.updateMatrixWorld(true); return q; },
+    /** The screen on its way: 0 it lies behind its lid, 1 it stands; lit: its picture. Its light falls on the dash only when it is on. */
+    lift(k, lit) { out = k; const p = poseOf(k); node.screen.position.set(...p.pos); node.screen.rotation.set(p.tilt, p.turn, 0, "YXZ"); node.lid.position.y = p.lid; node.screen.visible = k > 0.001; middle.color.setScalar(1.05 * lit); shine.intensity = 0.012 * lit + 0.055 * (1 - lit); shine.color.setRGB(1 - 0.42 * lit, 0.62 + 0.05 * lit, 0.34 + 0.48 * lit); /* the screen's light while it is on, else the small map light over the lid */ if (cover) cover.envMapIntensity = 1 + 7 * (1 - lit); }, strip,
     power(v) { for (const m of displays) m.color.setScalar(1.05 * v); parts.setPower(v); },
-    wipe(dt, fast) { const T = fast ? 1.1 : 3.4; glassMat.uniforms.uPeriod.value = T; const from = wipe * T; wipe = (wipe + dt / T) % 1; glassMat.uniforms.uWipe.value = wipe; const t = wipe * T, f = t < 0.42 ? t / 0.42 : t < 0.53 ? 1 : t < 0.95 ? (0.95 - t) / 0.42 : 0, a = Math.PI * (1 - (0.03 + 0.86 * f)); for (const w of wipers) { const p = (r) => onGlass(w.px + Math.cos(a) * r, Math.max(0.01, -0.06 + Math.sin(a) * r)); lay(w.arm, p(0.02), p(0.6)); lay(w.blade, p(0.16), p(0.95)); } return !dt ? null : t < from ? "out" : from < 0.53 && t >= 0.53 ? "back" : null; }, // which stroke starts now
+    wipe(dt, fast) { const T = fast ? 1.1 : 6.5; const from = wipe; wipe += dt; if (wipe >= T) { last = wipe; wipe = 0; } const P = Math.max(last, wipe + 0.01); glassMat.uniforms.uPeriod.value = P; glassMat.uniforms.uWipe.value = wipe / P; const t = wipe, f = t < 0.42 ? t / 0.42 : t < 0.53 ? 1 : t < 0.95 ? (0.95 - t) / 0.42 : 0, a = Math.PI * (1 - (0.03 + 0.86 * f)); for (const w of wipers) { const p = (r) => onGlass(w.px + Math.cos(a) * r, Math.max(0.01, -0.06 + Math.sin(a) * r)); lay(w.arm, p(0.02), p(0.6)); lay(w.blade, p(0.16), p(0.95)); } return !dt ? null : t < from ? "out" : from < 0.53 && t >= 0.53 ? "back" : null; }, // which stroke starts now
     // choices from the agent; a current value it did not list is added, so the controls never point at a wrong name
     offer(choices, loadout) { const near = (l) => (l.length <= 5 ? l : l.filter((m, i) => i < 4 || m === l.at(-1))), list = (all, now, base) => { const l = [...new Set(all ?? base)]; /* an empty list means there is nothing to choose, only the current value */ if (now && !l.includes(now)) l.push(now); return l; }, next = { models: near(list(choices?.models?.map((m) => short(m.name)), short(loadout.model), DEFAULTS.models)), efforts: list(choices?.efforts, loadout.effort, DEFAULTS.efforts), modes: list(choices?.modes, loadout.mode, DEFAULTS.modes) }, own = (label) => choices?.models?.find((m) => short(m.name) === label)?.value ?? label; /* the agent wants its own name for a model */ values.mode = next.modes.map((v) => ({ value: v, label: v })); values.model = next.models.map((v) => ({ value: own(v), label: v })); values.effort = next.efforts.map((v) => ({ value: v, label: v })); if (JSON.stringify(next) === JSON.stringify(offer)) return; Object.assign(offer, next); },
     update(dt, state, view) {
+      glow();
       grip.now = (name) => (name === "model" ? short(state.loadout.model) : state.loadout[name]);
       clock += dt; if ((pressed -= dt) < 0) press = null; const n = offer.efforts.length; angle = held.effort ? turn(held.effort.pos, n) : damp(angle, turn(Math.max(0, offer.efforts.indexOf(state.loadout.effort)), n), 9, dt); node.knob.rotation.z = -angle;
       for (const k of ["mode", "model", "effort"]) parts.setLight(k, held[k] ? 1 : view.hover === k ? 0.5 : 0.14, dt);
-      board.update(state, { now: clock, press, offer, held, ...view });
+      strip.update({ state, press, ...view }); board.update(state, { now: clock, offer, held, ...view });
     },
   };
 }

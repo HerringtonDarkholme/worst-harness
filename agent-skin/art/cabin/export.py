@@ -48,13 +48,13 @@ def bake():
         if role not in NO_AO: b.inputs["Base Color"].default_value = (0.35, 0.35, 0.35, 1); b.inputs["Metallic"].default_value = 0
     w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (0, 0, 0, 1); im.pixels.foreach_set(np.tile(np.array([0, 0, 0, 1], np.float32), SIZE * SIZE)); bpy.ops.object.select_all(action="DESELECT")
     for o in bpy.data.objects:
-        n = o.name; t = n in baked and not n.startswith(("wiper", "tape", "bonnet", "paddle")); o.hide_render = not (t or (n in index and index[n][1] in {*GLOW, "screen"})) or n.startswith("tape"); o.select_set(t)
+        n = o.name; t = n in baked and not n.startswith(("wiper", "tape", "bonnet", "paddle", "screen__")); o.hide_render = not (t or (n in index and index[n][1] in {*GLOW, "screen"})) or n.startswith(("tape", "screen__", "face_centre")); o.select_set(t)
         if t: bpy.context.view_layer.objects.active = o
     bpy.ops.object.bake(type="DIFFUSE", pass_filter={"DIRECT", "INDIRECT"}, use_clear=False); a = np.zeros(SIZE * SIZE * 4, np.float32); im.pixels.foreach_get(a); a = a.reshape(SIZE, SIZE, 4)[..., :3]
     a = np.stack([textures.blur(np.minimum(a[..., i], 2), 1.6, 1.6) for i in range(3)], 2); a = np.maximum(a.reshape(SIZE // 2, 2, SIZE // 2, 2, 3).mean((1, 3)), 0); top = float(np.quantile(a.max(2), 0.997)); print("LIGHT", top, textures.save(f"{OUT}/glow.webp", np.clip(a / top, 0, 1) ** (1 / 2.2), 80))
 
 
-GLOW = {"ambient": ((1, 0.323, 0.074), 14), "glow": ((1, 0.323, 0.074), 4), **{f"face_{n}": (c, k) for n, c, k in (("driver", (1, 0.80, 0.62), 0.16), ("centre", (1, 0.80, 0.62), 0.16), ("touch", (1, 0.80, 0.62), 0.10), ("mode", (1, 0.80, 0.62), 0.14), ("model", (1, 0.80, 0.62), 0.14), ("knob", (1, 0.80, 0.62), 0.2))}}
+GLOW = {"ambient": ((1, 0.323, 0.074), 14), "glow": ((1, 0.323, 0.074), 4), **{f"face_{n}": (c, k) for n, c, k in (("driver", (1, 0.80, 0.62), 0.16), ("touch", (1, 0.80, 0.62), 0.10), ("mode", (1, 0.80, 0.62), 0.14), ("model", (1, 0.80, 0.62), 0.14), ("knob", (1, 0.80, 0.62), 0.2))}}
 unwrap()
 if "nobake" not in args: bake()
 

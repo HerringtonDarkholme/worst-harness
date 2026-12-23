@@ -12,7 +12,7 @@ export const GLASS = {
   vec3 runs(vec2 p,float n){ vec2 g=vec2(p.x*n,p.y*n*.22); float col=floor(g.x), h=hash(vec2(col,7.)); g.y-=uTime*(.10+.22*h)*uFlow+h*13.; float id=floor(g.y); if(hash(vec2(col,id))>.34) return vec3(0.); vec2 f=vec2(fract(g.x)-.5+.18*sin(p.y*26.+h*40.),fract(g.y)); vec2 d=vec2(f.x*3.6,(f.y-.82)*4.2/.22*.24); float r=length(d); float tail=smoothstep(.10,.0,abs(f.x))*smoothstep(.0,.8,f.y)*step(f.y,.82)*.55; float head=smoothstep(1.,.75,r/.62); return vec3(d*head*1.2+vec2(f.x*5.*tail,0.),max(head,tail)); }
   void main(){ vec2 s=vC.xy/vC.w*.5+.5, p=vec2(vUv.x*uAspect,vUv.y); float age=since(p), wet=uWet*smoothstep(.02,2.6,age)+uSplash;
     vec3 a=drops(p,40.,wet*.30,0.), b=drops(p,95.,wet*.5,40.), c=runs(p,34.)*step(.35,age)*uWet; vec3 d=a.z>.01?a:(c.z>.05?c:b);
-    vec2 off=-d.xy*d.z*vec2(.055,.085); if(uSplash>.001) off+=(vec2(fbm(p*5.+uTime*2.),fbm(p*5.+7.-uTime*2.))-.5)*uSplash*.16; float mist=wet*(1.-d.z)*1.25+uSplash*3.;
+    vec2 off=-d.xy*d.z*vec2(.055,.085); if(uSplash>.001) off+=(vec2(fbm(p*5.+uTime*2.),fbm(p*5.+7.-uTime*2.))-.5)*uSplash*.16; float mist=wet*(1.-d.z)*.8+uSplash*3.;
     vec3 col=textureLod(tOut,s+off,max(mist+d.z*.7-.5,0.)).rgb; col*=1.-.42*d.z*smoothstep(.45,1.,length(d.xy)); col+=vec3(1.,.9,.8)*d.z*smoothstep(.25,.0,length(d.xy-vec2(-.35,.42)))*.10;
     float f=pow(1.-abs(dot(vN,vV)),3.); col+=vec3(.030,.020,.014)*f; col*=mix(1.,.5,smoothstep(.93,1.02,vUv.y)); float frit=smoothstep(.035,.015,min(min(vUv.x,1.-vUv.x)*uAspect,min(vUv.y,1.-vUv.y))); col*=1.-frit*.96; gl_FragColor=vec4(col,1.); }`,
 };

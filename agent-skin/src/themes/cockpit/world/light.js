@@ -7,13 +7,13 @@ export const HULLS = 8, LAMP_STEP = 30, LAMPS_X = [-4.5, 8.1];
 
 export const createRig = (shared) => ({
   ...shared, uTunnel: { value: 0 }, uLights: { value: 0 }, uTube: { value: new THREE.Vector2(-9999, -9998) }, uBlast: { value: new THREE.Vector4(0, 0, 0, 0) }, uBlastTint: { value: new THREE.Color(1, 0.47, 0.17) },
-  uCar: { value: 0 }, uSpill: { value: new THREE.Color(0, 0, 0) }, uGore: { value: new THREE.Vector2(9998, 9999) }, uClear: { value: 0 }, uBuzz: { value: 0 }, // our place across the road, the light our casts add to the lamps, a gap in the right wall, clean air after a tunnel, failing neon
+  uCar: { value: 0 }, uSpill: { value: new THREE.Color(0, 0, 0) }, uGore: { value: new THREE.Vector2(9998, 9999) }, uClear: { value: 0 }, uBuzz: { value: 0 }, uDull: { value: 0 }, // our place across the road, the light our casts add to the lamps, a gap in the right wall, clean air after a tunnel, failing neon, colours taken back for the screen in the dash
   uTails: { value: Array.from({ length: HULLS }, () => new THREE.Vector4(0, 0, 999, 0)) }, // x, y, z, strength
   uHulls: { value: Array.from({ length: HULLS }, () => new THREE.Vector4(0, 999, 1, 2)) }, // x, z, half width, half length
 });
 
 export const RIG = /* glsl */ `
-uniform float uScroll,uBend,uTime,uSpeed,uWet,uTunnel,uLights,uCar,uClear,uBuzz; uniform vec2 uTube,uGore; uniform vec3 uBlastTint,uSpill; uniform vec4 uBlast, uTails[${HULLS}], uHulls[${HULLS}];
+uniform float uScroll,uBend,uTime,uSpeed,uWet,uTunnel,uLights,uCar,uClear,uBuzz,uDull; uniform vec2 uTube,uGore; uniform vec3 uBlastTint,uSpill; uniform vec4 uBlast, uTails[${HULLS}], uHulls[${HULLS}];
 const vec3 SODIUM=vec3(1.,.57,.27), HAZE=vec3(.046,.032,.030);
 float tube(float z){ return smoothstep(uTube.x-1.5,uTube.x+1.5,z)*smoothstep(uTube.y+1.5,uTube.y-1.5,z); }
 // The gap in the right wall where a slip road meets ours: 0 closed, 1 open. It flares out with the distance from our lanes.
@@ -43,7 +43,7 @@ vec3 shade(vec3 p,vec3 n,vec3 v,vec3 alb,float ro,float metal,float ao){
   float f=pow(1.-max(dot(n,v),0.),5.); vec3 f0=mix(vec3(.04),alb,metal), F=f0+(max(vec3(1.-ro),f0)-f0)*f; vec3 c=alb*(1.-metal*.9)*lightAt(p,n,ao); c+=night(p,reflect(-v,n),ro)*F*ao;
   vec3 h=normalize(v+normalize(vec3(uCar,.66,-2.)-p)); c+=ownLight(p,n)*F*pow(max(dot(n,h),0.),2./(ro*ro+.002))*(.08/(ro*ro+.02)); return c; }
 const vec3 SMOKE=vec3(.070,.043,.022); // the air in the tunnel
-vec3 air(vec3 c,float d){ float k=exp(-d*.0062*(1.-.5*uClear)); return mix(mix(HAZE,SMOKE,uTunnel),c,k); }`;
+vec3 air(vec3 c,float d){ float k=exp(-d*.0062*(1.-.5*uClear)); c=mix(mix(HAZE,SMOKE,uTunnel),c,k); return mix(c,vec3(dot(c,vec3(.32,.50,.18))),uDull); }`;
 
 // Vertex stage: optional instancing, optional looping along the road, then the bend.
 export const PLACE = /* glsl */ `

@@ -15,8 +15,8 @@ export function createHands({ root, find, act, hold, detent, swipe, words, note,
   // Something may have changed under a pointer that stands still: look there again for a while, since parts take time to arrive.
   const stir = (seconds = 3) => { stirred = Math.max(stirred, seconds); };
   const look = (e) => { last = e; over = on ? find(e) : null; if (on && !dial) note(over); };
-  const down = (e) => { if (!on) return null; look(e); if (over?.grip && dial?.name === over.name) dial = null; pull = over?.over === "mirror" ? { y: e.clientY, far: over.cursor === "grab", moved: false, held: true } : null; return over; };
-  const drag = createDrag({ root, act, move: follow, notch: detent, pick: down, scroll: words, tap(e) { if (!on) return begin(); if (pull?.moved) { pull = null; return; } look(e); act(over?.name, over?.payload); stir(); } });
+  const down = (e) => { if (!on) return null; if (!over?.moving || e.clientX !== last?.clientX || e.clientY !== last?.clientY) look(e); /* what is lit under a resting pointer is what opens, also when another car has just come closer */ if (over?.grip && dial?.name === over.name) dial = null; pull = over?.over === "mirror" ? { y: e.clientY, far: over.cursor === "grab", moved: false, held: true } : null; return over; };
+  const drag = createDrag({ root, act, move: follow, notch: detent, pick: down, scroll: words, tap(e, first) { if (!on) return begin(); if (pull?.moved) { pull = null; return; } look(e); const c = first === undefined ? over : first; /* what was under the pointer when the button went down counts: cars drive on, and the view moves */ act(c?.name, c?.payload); stir(); } });
 
   const onMove = (e) => {
     if (drag.held) { last = e; return; } if (!pull?.held) { look(e); stir(0.6); return; }

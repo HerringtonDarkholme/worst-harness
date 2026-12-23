@@ -65,7 +65,8 @@ def quad(w, h): return Geo([(-w / 2, -h / 2, 0), (w / 2, -h / 2, 0), (w / 2, h /
 
 
 # ------------------------------------------------------------------ the lines everything follows
-XS = np.unique(np.concatenate([np.linspace(-0.8, 0.8, 129), np.linspace(0.8, 1.5, 15)]))
+BAY = (-0.0800, 0.4300)                 # from where to where the dash is hollow: the screen lies in there behind a lid
+XS = np.unique(np.concatenate([np.linspace(-0.8, 0.8, 129), np.linspace(0.8, 1.5, 15), [BAY[0] - 0.0005, BAY[0], BAY[1], BAY[1] + 0.0005]])); in_bay = lambda x: BAY[0] <= x <= BAY[1]
 
 
 def curve(points, r=0.05):
@@ -115,6 +116,7 @@ def dash():
     for x in XS:
         ly, lz, cy = float(LEAD_Y(x)), float(LEAD_Z(x)), float(CREST(x)); soft = 0.0004 * (math.sin(x * 23 + rng[0]) + math.sin(x * 9 + rng[1])); k = (CREASE - lz) / (-0.72 - lz); yc = ly + (cy - ly) * k + 0.0042 + soft
         under = [(-0.560, ly - 0.085), (-0.558, ly - 0.040), (-0.552, ly - 0.022), (-0.540, ly - 0.0150), (lz - 0.022, ly - 0.0092), (lz - 0.0045, ly - 0.0068)]
+        if in_bay(x): under[:4] = [(z - 0.165, y) for z, y in under[:4]]
         edge = [(lz - 0.0045, ly - 0.0068), (lz - 0.0006, ly - 0.0054), (lz + 0.0004, ly - 0.0040), (lz - 0.0004, ly - 0.0026)]
         top = [(lz - 0.0004, ly - 0.0026), (lz - 0.0016, ly - 0.0008), (lz - 0.0045, ly + 0.0002)] + [(lz - 0.0045 + (CREASE + 0.0045 - lz) * t, ly + (yc - ly) * t + 0.0022 * math.sin(t * PI) + soft * t) for t in np.linspace(0.12, 0.90, 8)] + [(CREASE + 0.0060, yc + 0.0002), (CREASE + 0.0025, yc - 0.0004), (CREASE, yc - 0.0020)]
         back = [(CREASE, yc - 0.0020), (CREASE - 0.0025, yc - 0.0004), (CREASE - 0.0065, yc)] + [(z, yc + (cy - yc) * (CREASE - z) / 0.12) for z in (-0.625, -0.66, -0.70)] + [(-0.74, cy - 0.0008), (-0.80, cy - 0.0085), (-0.87, cy - 0.026), (-0.95, 0.930), (-1.06, 0.893)]
@@ -130,7 +132,8 @@ def dash():
     LY = curve([(-0.80, 0.890), (-0.56, 0.9035), (0.34, 0.9025), (0.62, 0.9030), (0.86, 0.9160), (1.22, 0.9360), (1.50, 0.940)], 0.05); LZ = curve([(-0.80, -0.47), (-0.50, -0.430), (0.05, -0.446), (0.34, -0.438), (0.62, -0.396), (1.22, -0.305), (1.5, -0.27)], 0.08)
     low = lambda pts: grid([[(x, float(LY(x)) + dy, float(LZ(x)) + dz) for dz, dy in pts] for x in XS], angle=50)
     add(None, "carbon", low([(-0.115, 0.012), (-0.060, 0.0085), (-0.012, 0.0030), (-0.0062, 0.0020)])); add(None, "satin", low([(-0.0062, 0.0020), (-0.0058, 0.0028), (-0.0032, 0.0022), (-0.0030, 0.0014)]), ao=0.3); add(None, "carbon", low([(-0.0030, 0.0014), (-0.0006, 0.0002), (0, -0.0012), (-0.0010, -0.0028), (-0.030, -0.0100), (-0.060, -0.0150)]))
-    add(None, "leather", low([(-0.062, -0.014), (-0.030, -0.022), (-0.018, -0.040), (-0.020, -0.09), (-0.045, -0.24)]), ao=0.4); add(None, "soft", grid([[(x, 0.900, -0.545), (x, 0.965, -0.561)] for x in XS]).flip(), ao=0.6)
+    add(None, "leather", low([(-0.062, -0.014), (-0.030, -0.022), (-0.018, -0.040), (-0.020, -0.09), (-0.045, -0.24)]), ao=0.4); [add(None, "soft", grid([[(x, 0.900, -0.545), (x, 0.965, -0.561)] for x in XS if side(x)]).flip(), ao=0.6) for side in (lambda x: x < BAY[0], lambda x: x > BAY[1])]
+    a, b = BAY; add(None, "black", quad(b - a, 0.27).at(((a + b) / 2, 0.8990, -0.595), (-PI / 2, 0, 0)), ao=0.3); [add(None, "black", quad(0.27, 0.12).at((x, 0.955, -0.595), (0, s * PI / 2, 0)), ao=0.3) for x, s in ((a, 1), (b, -1))]   # floor and cheeks of the bay
     slot = 1.62; w, h = slot, 0.026; tilt = -PI / 2 + 0.16; put = lambda x0, g, dy=0.0: (lambda q: (setattr(q, "v", q.v + np.column_stack([np.zeros(len(q.v)), CREST(q.v[:, 0]) - 0.9945 + dy, np.zeros(len(q.v))])), q)[1])(g.at((0.35 + x0, 0.9893, -0.775), (tilt, 0, 0)))
     fine = lambda q: resample(q, 200); ow, iw = fine(rrect(w, h, 0.012)), fine(rrect(w - 0.010, h - 0.010, 0.007)); add(None, "black", put(0, loft([(iw, 0.0), (iw, 0.0030), (ow, 0.0030), (ow, -0.001)], 40)), ao=0.7)
     for x in np.arange(-w / 2 + 0.014, w / 2 - 0.01, 0.010): add(None, "black", put(0, rbox(0.0013, 0.017, 0.003, 0, 1).at((x, 0, 0.0008))), ao=0.4)
@@ -146,29 +149,58 @@ def vent(x0, x1, y0, y1, z, taper=0.0, nv=8):
     for x in np.linspace(x0, x1, nv + 2)[1:-1]: add(None, "black", rbox(0.0009, 2 * half(x), 0.014, 0, 1), (x, mid(x), zz(x) - 0.020), ao=0.3)
 
 
-# ------------------------------------------------------------------ one sheet of glass: driver display and centre display. Below it the touch strip
-DRIVER, CENTRE, TOUCH = (-0.4695, -0.1155, 0.9130, 1.0130), (-0.0560, 0.3405, 0.9420, 1.0075), (-0.0560, 0.3405, 0.9115, 0.9345)
+# ------------------------------------------------------------------ driver display in its pod, and the centre screen that stands free before the dash
+DRIVER = (-0.4695, -0.1155, 0.9130, 1.0130)
 
 
 def displays():
-    flat = lambda v: (lambda x: v); fwd = dict(dz=0.010)                          # the driver display stands forward in its pod, the centre one lies back
-    slab(-0.4775, -0.1075, flat(0.9095), flat(1.0165), 0.0095, 0.0060, 60, 5, **fwd); slab(-0.0680, 0.3515, flat(0.9385), flat(1.0105), 0.0080, 0.0060, 60, 4)
-    for name, (a, b, y0, y1), k in (("driver", DRIVER, fwd), ("centre", CENTRE, {})): add(None, f"face_{name}", sheet(np.linspace(a, b, 41), flat(y0), flat(y1), 0.0004, 4, True, **k), name=f"face_{name}")
-    for x in (-0.36, -0.20, 0.06, 0.24): add(None, "black", rbox(0.05, 0.03, 0.06, 0.006, 2), tuple(on_glass(x, 0.965, -0.036)), (-TILT, 0, 0), ao=0.2)
-    # touch strip: leans back a little more, like a sill
-    k = dict(tilt=0.42, dz=0.010, y0=0.923); a, b, y0, y1 = TOUCH; slab(a - 0.005, b + 0.0115, flat(y0 - 0.0015), flat(y1 + 0.0012), 0.0050, 0.0080, 60, 2, **k); add(None, "face_touch", sheet(np.linspace(a, b, 41), flat(y0), flat(y1), 0.0004, 2, True, **k), name="face_touch")
-    for i in range(1, 7):                                                       # fine metal lines between the seven zones
-        x = a + (b - a) * i / 7; add(None, "satin", outward(sweep([on_glass(x, y, 0.0009, **k) for y in np.linspace(y0 + 0.0035, y1 - 0.0030, 5)], rrect(0.0008, 0.0008, 0.0003, n=1), up=(0, 0, 1)), 1), ao=0.05)
-    add(None, "black", rbox(0.36, 0.030, 0.05, 0.008, 2), (0.14, 0.913, -0.500), (-0.42, 0, 0), ao=0.2)
+    flat = lambda v: (lambda x: v); fwd = dict(dz=0.010); a, b, y0, y1 = DRIVER
+    slab(-0.4775, -0.1075, flat(0.9095), flat(1.0165), 0.0095, 0.0060, 60, 5, **fwd); add(None, "face_driver", sheet(np.linspace(a, b, 41), flat(y0), flat(y1), 0.0004, 4, True, **fwd), name="face_driver")
+    for x in (-0.36, -0.20): add(None, "black", rbox(0.05, 0.03, 0.06, 0.006, 2), tuple(on_glass(x, 0.965, -0.036)), (-TILT, 0, 0), ao=0.2)
     # cheeks of the binnacle: thin carbon fins from the cowl to the lower blade
     fin = [(-0.5060, 0.9045), (-0.4965, 0.9045), (-0.4860, 1.0050), (-0.4950, 1.0150)]; fins = [fin, [(-0.585 - x, y) for x, y in fin]]
     for F in (np.array([[(x, y, z + (0.030 * max(0, (y - 0.9045) / 0.11) if i == 3 else 0)) for x, y in q] for i, z in enumerate(np.linspace(-0.550, -0.4540, 4))]) for q in fins): g = grid(F, True, None, 30); g = g + Geo(F[-1], [[0, 1, 2, 3]]).box_uv() if g.uv is None else Geo(np.concatenate([g.v, F[-1]]), g.f + [[len(g.v) + i for i in range(4)]], None, 30); add(None, "carbon", outward(g, 2), ao=0.7)
     for q in fins: add(None, "satin", outward(sweep([((q[1][0] + q[0][0]) / 2 * (1 - t) + (q[2][0] + q[3][0]) / 2 * t, 0.9060 + t * 0.1010, -0.4534 + 0.030 * (0.0015 + t * 0.1010) / 0.11) for t in np.linspace(0, 1, 9)], rrect(0.0016, 0.0016, 0.0006, n=2), up=(0, 0, 1)), 1), ao=0.2)   # bright edge that frames the pod
 
 
+# ------------------------------------------------------------------ centre screen: a wide, low pane that lies flat in the bay of the dash, under the wing, and comes out on its lower edge.
+# Its frame: the origin is the middle of the lower edge, y runs up the pane, z looks out of the glass. src/themes/cockpit/lift.js moves it; here it stands as it does when it is out.
+SCREEN = dict(pos=(0.1710, 0.9150, -0.4080), rot=(-0.120, -0.025, 0), w=0.4840, h=0.1920, r=0.0090, edge=0.0034)
+
+
+def screen():
+    k = SCREEN; w, h, r, e = k["w"], k["h"], k["r"], k["edge"]; s = node("screen", None, k["pos"], k["rot"], moving=True); O = resample(rrect(w, h, r, n=10), 360) + np.array((0, h / 2)); n = nrm_of(O); at = lambda d, z: (O - n * d, z)
+    add(s, "satin", loft([at(0.0011, 0.0010), at(0.0004, 0.0006), at(0, -0.0002), at(0, -0.0046), at(0.0005, -0.0052)], 28), ao=0.3)                  # one machined frame
+    add(s, "black", loft([at(0.0005, -0.0052), at(0.0016, -0.0060), at(0.0060, -0.0078), at(0.0140, -0.0086)], 50), ao=0.5); add(s, "black", fill((O - n * 0.0140)[::-1], -0.0086), ao=0.3)
+    G = O - n * 0.0011; add(s, "screen", fill(G, 0.0), ao=0.6); add(s, "glass", fill(G, 0.0011), ao=0.05); W, H = w - 2 * e, h - 2 * e; add(s, "face_centre", quad(W, H).plane_uv(W, H), (0, h / 2, 0.0004), name="face_centre")
+    add(s, "alu", outward(sweep([(x, 0.0010, -0.0085) for x in np.linspace(-w / 2 + 0.030, w / 2 - 0.030, 5)], [(math.cos(t) * 0.0042, math.sin(t) * 0.0042) for t in np.arange(20) / 20 * TAU]), 0), ao=0.3)   # the shaft it turns on
+    for x in (-w / 2 + 0.055, w / 2 - 0.055): add(s, "black", rbox(0.030, 0.010, 0.050, 0.003, 2), (x, 0.0015, -0.030), ao=0.3)                       # the two arms that push it out
+
+
+def lid():
+    """The front of the bay: leather, flush under the wing, with one bright line. It sinks behind the lower blade."""
+    q = node("lid", None, moving=True); xs = np.linspace(BAY[0] + 0.0012, BAY[1] - 0.0012, 60); z = lambda x, t: min(float(LEAD_Z(x)), -0.4480) - 0.0100 + 0.0022 * math.sin(t * PI); lo = lambda x: 0.8980; hi = lambda x: float(LEAD_Y(x)) - 0.0088
+    ts = np.linspace(0, 1, 9); front = [[(x, lo(x) + (hi(x) - lo(x)) * t, z(x, t)) for x in xs] for t in ts]; back = lambda t, d: [(x, lo(x) + (hi(x) - lo(x)) * t + d, z(x, t) - 0.0045) for x in xs]
+    add(q, "leather", grid(front, angle=70)); add(q, "leather", grid([front[-1], [(x, hi(x) + 0.0008, z(x, 1) - 0.0015) for x in xs], back(1, 0.0006)], angle=40), ao=0.5); add(q, "black", grid([back(0, 0), back(1, 0.0006)][::-1], angle=40), ao=0.3)
+    line = [(x, 0.9640, z(x, 0.60) + 0.0006) for x in xs]; add(q, "ambient", outward(sweep(line, rrect(0.0018, 0.0016, 0.0005, n=2)), 0), ao=0.05)      # level with the line of the bridge beside it
+
+
+# ------------------------------------------------------------------ the strip along the lower dash: always lit, one row of words from the driver's door to the passenger
+STRIP = dict(x=(-0.4460, 0.5900), y=0.8965, h=0.0290, tilt=0.30)
+
+
+def strip():
+    k = STRIP; (x0, x1), yc, h, a = k["x"], k["y"], k["h"], k["tilt"]; r = 0.0070
+    P = lambda x, y, off=0.0: (x, yc + y * math.cos(a) + off * math.sin(a), -0.4000 - y * math.sin(a) + off * math.cos(a)); cut = lambda x: r - math.sqrt(max(0, r * r - max(0, r - min(x - x0, x1 - x)) ** 2)); c = r * (1 - np.cos(np.linspace(0, PI / 2, 9)))
+    xs = np.unique(np.concatenate([x0 + c, np.linspace(x0 + r, x1 - r, 110), x1 - c])); half = lambda x, e=0.0: h / 2 - cut(x) + e; row = lambda e, off, ny=2: [[P(x, half(x, e) * t, off) for x in xs] for t in np.linspace(-1, 1, ny + 1)]
+    add(None, "screen", grid(row(0, 0.0), angle=70), ao=0.6); add(None, "glass", grid(row(0, 0.0009, 1), angle=70), ao=0.05); ring = lambda e, off: [P(x + (0 if 0 < i < len(xs) - 1 else math.copysign(max(0, e), x)), -half(x, e), off) for i, x in enumerate(xs)] + [P(x, half(x, e), off) for x in xs[::-1]]
+    add(None, "satin", grid([ring(0, 0.0009), ring(0.0007, 0.0006), ring(0.0010, -0.0004), ring(0.0010, -0.0060), ring(0.0012, -0.0200)], True, None, 45, flip=True), ao=0.3)
+    d = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(np.array([P(x, 0) for x in np.linspace(x0 + 0.004, x1 - 0.004, 90)]), axis=0), axis=1))]); add(None, "face_touch", grid([[P(x, (h / 2 - 0.0012) * t, 0.0004) for x in np.linspace(x0 + 0.004, x1 - 0.004, 90)] for t in (-1, 0, 1)], uv=(d / d[-1], np.array([0, 0.5, 1])), angle=70), name="face_touch")
+
+
 # ------------------------------------------------------------------ spine: a canted carbon bridge with the effort rotary between two flush selectors
 def spine():
-    s = node("spine", None, (0.5020, 0.9455, -0.4310), (-0.25, -0.155, 0)); body = fillet([(-0.1430, -0.0410), (0.1500, -0.0410), (0.3400, -0.0310), (0.7200, -0.0060), (0.7200, 0.0160), (0.3200, 0.0345), (0.1300, 0.0400), (-0.1430, 0.0410)], 0.0070, 7); R = 0.0372; hy = 0.0310
+    s = node("spine", None, (0.5210, 0.9440, -0.4240), (-0.25, -0.155, 0), 0.66); body = fillet([(-0.1310, -0.0410), (0.1500, -0.0410), (0.5000, -0.0310), (1.0600, -0.0060), (1.0600, 0.0160), (0.4600, 0.0345), (0.1300, 0.0400), (-0.1310, 0.0410)], 0.0070, 7); R = 0.0372; hy = 0.0310
 
     def glass(sx):
         """Pane that hugs the rotary: a rounded rectangle with a circular bite."""
@@ -177,7 +209,7 @@ def spine():
     L, M = glass(-1), glass(1); out = lambda q, d: q + nrm_of(q) * d; Lr, Mr = resample(L, 120), resample(M, 120)
     add(s, "carbon", shape(body, [out(Lr, 0.0014), out(Mr, 0.0014), circle(0.0345, 0, 0, 64)], 0.0080, 0.0014, 3), (0, 0, -0.0080)); B = resample(body, 420)
     add(s, "satin", loft([(B + nrm_of(B) * 0.0002, -0.0030), (B + nrm_of(B) * 0.0012, -0.0036), (B + nrm_of(B) * 0.0012, -0.0052), (B + nrm_of(B) * 0.0002, -0.0058)], 40), ao=0.4); add(s, "black", loft([(B - nrm_of(B) * 0.0006, -0.0056), (B - nrm_of(B) * 0.0010, -0.0500)], 60), ao=0.5)
-    add(s, "ambient", sweep([(x, np.interp(x, [-0.143, 0.130, 0.320, 0.720], [0.0410, 0.0400, 0.0345, 0.0160]) + 0.0024, -0.0035) for x in np.linspace(-0.138, 0.71, 90)], rrect(0.0018, 0.0018, 0.0006, n=2)), ao=0.05)
+    add(s, "ambient", sweep([(x, np.interp(x, [-0.131, 0.130, 0.460, 1.060], [0.0410, 0.0400, 0.0345, 0.0160]) + 0.0024, -0.0035) for x in np.linspace(-0.126, 1.05, 110)], rrect(0.0018, 0.0018, 0.0006, n=2)), ao=0.05)
     for q, name, sx in ((Lr, "mode", -1), (Mr, "model", 1)):
         w, cx = 0.0860, sx * 0.0825; add(s, "screen", fill(q, -0.0008), ao=0.6); add(s, f"face_{name}", quad(w, 0.0590).plane_uv(w, 0.0590), (cx, 0, -0.0004), name=f"face_{name}"); add(s, "glass", fill(q, 0.0), ao=0.05)
         light(s, f"glow_{name}", "glow", loft([(out(q, 0.0002), -0.0012), (out(q, 0.0003), -0.0002), (out(q, 0.0011), -0.0002), (out(q, 0.0012), -0.0012)][::-1], 30)); add(s, "rubber", fill(out(q, 0.0014), -0.0016), ao=0.2)
@@ -259,6 +291,6 @@ def bonnet():
 
 
 def build_all():
-    dash(); displays(); spine(); y = LEAD_Y
-    vent(0.368, 1.180, lambda x: float(y(x)) - 0.0248, lambda x: float(y(x)) - 0.0130, lambda x: float(LEAD_Z(x)) - 0.014, 0.30, 26); vent(-0.700, -0.516, lambda x: float(y(x)) - 0.0300, lambda x: float(y(x)) - 0.0130, lambda x: float(LEAD_Z(x)) - 0.014, 0.0, 4)
+    dash(); displays(); screen(); lid(); strip(); spine(); y = LEAD_Y
+    vent(0.446, 1.180, lambda x: float(y(x)) - 0.0248, lambda x: float(y(x)) - 0.0130, lambda x: float(LEAD_Z(x)) - 0.014, 0.30, 26); vent(-0.700, -0.516, lambda x: float(y(x)) - 0.0300, lambda x: float(y(x)) - 0.0130, lambda x: float(LEAD_Z(x)) - 0.014, 0.0, 4)
     paddles(); mirror(); shell(); wipers(); bonnet(); return NODES, GEO, INST

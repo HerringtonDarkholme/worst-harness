@@ -1,8 +1,6 @@
 // The rival. Every task is a race with one: it comes from somewhere, leads us a dance while the agent works, and lets us closer as the task
 // gets done. When the task succeeds we pass it. How hard that is depends on how much there was to do. If it fails, the rival drives away.
 import * as THREE from "three";
-import { LABEL } from "../../engine/fonts.js";
-import { canvasTexture } from "./textures.js";
 import { deck } from "./traffic.js";
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), { clamp, lerp } = THREE.MathUtils, damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
@@ -28,11 +26,9 @@ const PASSES = {
   switchback: [[0, (d) => { d.it(0, -9); d.us(-3.3 * d.s); }], [1, (d) => d.it(-1.6 * d.s, -9.4)], [1.35, (d) => { d.us(3.2 * d.s); d.push(1); }], [2.3, (d) => { d.push(1.2); d.it(0.3 * d.s, -5); }], [3.05, (d) => d.hold()], [3.35, (d) => d.pass()], [4.6, (d) => d.us(0)]],
   sweep: [[0, (d) => { d.it(0, -10); d.us(3.6 * d.s); d.push(0.6); }], [1.1, (d) => { d.push(1.4); d.it(0.6 * d.s, -5.2); }], [1.9, (d) => { d.push(1); d.pass(); }], [3.1, (d) => d.us(0)]],
 };
-const board = canvasTexture(768, 96, () => {}), letter = (name) => board.redraw((g, w, h) => { g.fillStyle = "#050302"; g.fillRect(0, 0, w, h); g.fillStyle = "#ffd9a6"; g.textAlign = "center"; g.textBaseline = "middle"; g.letterSpacing = "6px"; let s = 88; do { g.font = `600 ${s}px ${LABEL}`; s -= 3; } while (g.measureText(name).width > w - 30 && s > 24); g.fillText(name, w / 2, h * 0.56); });
 
 export function createRace({ out, traffic, crew, ramp, hit, sound, calm }) {
-  const { me } = traffic, still = calm < 1, came = deck(["behind", "slip", "shoulder", "ahead"]), moved = deck(Object.keys(MOVES)), passed = deck(Object.keys(PASSES)), sides = () => (Math.random() < 0.7 ? -1 : 1) /* mostly on the left, so that the rival is where no words are */, paints = deck(PAINTS), looks = deck([0, 1, 2]);
-  const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.108), new THREE.MeshBasicMaterial({ map: board, color: new THREE.Color(2.2, 2.2, 2.2), fog: false })); plate.position.set(0, 1.0, 1.42);
+  const { me } = traffic, still = calm < 1, came = deck(["behind", "slip", "shoulder", "ahead"]), moved = deck(Object.keys(MOVES)), passed = deck(Object.keys(PASSES)), dealt = deck([0, 1, 2]), sides = () => (Math.random() < 0.7 ? -1 : 1) /* mostly on the left, so that the rival is where no words are */, paints = deck(PAINTS), looks = deck([0, 1, 2]);
   let r = null, plan = [], clock = 0, mode = "none", age = 0, tools = 0, left = 1, stir = 0, level = 0, surge = 0, wins = 0, passing = 0, want = 0; const view = { turn: 0, wide: 0 };
   const lost = new Set(); // rivals of earlier tasks on their way out
   const run = (list) => { plan = list.map(([t, fn]) => ({ t, fn })); clock = 0; };
@@ -46,9 +42,9 @@ export function createRace({ out, traffic, crew, ramp, hit, sound, calm }) {
   return {
     view, get level() { return level; }, get surge() { return surge; }, // level: 0..1 while we are side by side
     start(e) {
-      if (r) { if (mode === "won") { r.toZ = 100; lost.add(r); } else leave(r); r = null; } plate.removeFromParent(); want = 0; wins = 0; left = 1; age = tools = stir = level = 0; mode = "enter"; letter(e.name.toUpperCase()); let way = e.replay ? "here" : came(); if ((way === "slip" && !ramp.free) || (way === "shoulder" && out.truck.g.visible)) way = "behind"; if (way === "slip" || way === "shoulder") crew.clear([7.2], 10, -60);
+      if (r) { if (mode === "won") { r.toZ = 100; lost.add(r); } else leave(r); r = null; } want = 0; wins = 0; left = 1; age = tools = stir = level = 0; mode = "enter"; let way = e.replay ? "here" : came(); if ((way === "slip" && !ramp.free) || (way === "shoulder" && out.truck.g.visible)) way = "behind"; if (way === "slip" || way === "shoulder") crew.clear([7.2], 10, -60);
       const side = SIDES.find((x) => !traffic.near(x, 30, -30)) ?? 3.6, from = { behind: [side, 58], slip: [21, -26], shoulder: [7.7, -118], ahead: [0, -165], here: [0, -24] }[way], car = out.car(e.name.slice(0, 10), { paint: paints(), look: looks() });
-      r = traffic.join(car, { x: from[0], z: from[1], rank: 2, kx: 1.9, sway: 6.5, kz: 1, top: 40, off: way === "slip" || way === "shoulder" }); r.body.add(plate); r.gap = gapNow(null);
+      r = traffic.join(car, { x: from[0], z: from[1], rank: 2, kx: 1.9, sway: 6.5, kz: 1, top: 40, off: way === "slip" || way === "shoulder" }); r.crew = false; r.badge.set(e.name, "#ffdcae", dealt()); r.badge.light(1); /* the task itself, on a plate like the others, in warm white */ r.gap = gapNow(null);
       r.at = (t, fn) => plan.push({ t: clock + t, fn }); r.side = () => (r.x < 0.1 ? 1 : -1); r.other = () => (Math.abs(r.x) > 1.8 ? 0 : Math.random() < 0.35 ? SIDES[0] : SIDES[1]); r.home = () => (Math.random() < 0.3 ? 0 : 3.6); /* the right is clear of words */ r.pop = pop;
       const ready = () => { mode = "duel"; next(); };
       if (way === "behind") { r.lamps.power(1.6); r.kz = 0.85; go(side, -13); run([[1.7, () => sound("rival.pass", { side })], [3.4, () => { pop(); go(0, r.gap); }], [5.2, ready]]); }
@@ -69,7 +65,7 @@ export function createRace({ out, traffic, crew, ramp, hit, sound, calm }) {
       const d = { r, s, us, it, pass, push: (k) => { surge = Math.max(surge, k); }, hold: () => { hit(0.12, 0.45); sound("race.level", { side: -s }); } }; run(script.map(([t, fn]) => [t, () => fn(d)])); return heat;
     },
     lose() { want = 0; if (r) { pop(); const old = r; r = null; plan = []; mode = "none"; leave(old); sound("race.lost"); } },
-    reset() { for (const c of lost) traffic.leave(c); lost.clear(); if (r) traffic.leave(r); plate.removeFromParent(); r = null; plan = []; mode = "none"; level = surge = want = 0; me.toX = me.x = me.vx = 0; },
+    reset() { for (const c of lost) traffic.leave(c); lost.clear(); if (r) traffic.leave(r); r = null; plan = []; mode = "none"; level = surge = want = 0; me.toX = me.x = me.vx = 0; },
     update(dt, { quest, waiting, speed, now }) {
       surge = damp(surge, 0, 1.1, dt); clock += dt; if (r) age += waiting ? 0 : dt;
       if (r?.launch && r.z > -34) { r.launch = false; r.still = 1; r.away = 0.001; pop(40); sound("rival.launch"); } // it stood on the shoulder with its lamps on; now it goes
@@ -77,7 +73,7 @@ export function createRace({ out, traffic, crew, ramp, hit, sound, calm }) {
       const due = plan.filter((p) => p.t <= clock); if (due.length) { plan = plan.filter((p) => p.t > clock); for (const p of due) p.fn(); }
       if (r && passing && mode === "pass" && r.z > 2) { mode = "won"; wins = 0.01; sound("race.won", { big: passing > 1 }); }
       if (want !== me.toX && ![...traffic.all].some((b) => b !== me && !(b === r && want) && Math.abs(b.x - want) < 2.4 && Math.abs(b.z + b.vz * 0.4) < 6.4)) me.toX = want; // not across anyone's nose
-      if (wins > 3.7) { r.toZ = 100; r.kz = 0.5; lost.add(r); r = null; mode = "none"; wins = 0; plate.removeFromParent(); }
+      if (wins > 3.7) { r.toZ = 100; r.kz = 0.5; lost.add(r); r = null; mode = "none"; wins = 0; }
       if (r) { r.gap = gapNow(quest); if (mode === "duel") { r.toZ = Math.min(r.toZ, waiting ? -15 : -6.9); if (r.wag) r.toX = clamp(Math.sin(now * 2.1) * 1.1, -1.2, 1.2); } if (r.launch) r.flare = Math.floor(now * 2.4) % 2; if (wins) { wins += dt; r.lamps.power(wins < 3.4 && [0, 1, 0, 1, 0, 0, 0, 1][Math.floor((wins + 0.7) * 5) % 8] ? 4 : 1); } }
       for (const c of [...lost, r]) if (c?.still && !c.launch && !c.away) c.still = Math.max(0, c.still - dt / 1.2);
       for (const c of [...lost]) if (c.gone || c.z < -200 || c.z > 90) { lost.delete(c); if (!c.gone) traffic.leave(c); }
