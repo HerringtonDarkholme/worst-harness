@@ -28,9 +28,7 @@ def unwrap():
 def bake():
     im = bpy.data.images.new("ao", SIZE, SIZE, alpha=False, float_buffer=True); im.colorspace_settings.name = "Non-Color"; im.generated_color = (1, 1, 1, 1)
     for m in bpy.data.materials: t = m.node_tree.nodes.new("ShaderNodeTexImage"); t.image = im; m.node_tree.nodes.active = t; t.select = True
-    p = bpy.context.preferences.addons["cycles"].preferences; p.compute_device_type = "METAL"; p.get_devices()
-    for d in p.devices: d.use = d.type == "METAL"
-    sc.render.engine = "CYCLES"; sc.cycles.device = "GPU"; sc.cycles.samples = 32; w = bpy.data.worlds.new("w"); sc.world = w; w.light_settings.distance = 0.10; sc.render.bake.margin = 3; sc.render.bake.margin_type = "EXTEND"
+    sc.render.engine = "CYCLES"; device(sc); sc.cycles.samples = 32; w = bpy.data.worlds.new("w"); sc.world = w; w.light_settings.distance = 0.10; sc.render.bake.margin = 3; sc.render.bake.margin_type = "EXTEND"
     still = lambda n: index[n][0] is None or not nodes[index[n][0]]["moving"]; seated = ("knob__",)      # controls that always stand on their plate
     for o in bpy.data.objects: o.data.uv_layers.active = o.data.uv_layers["AO"]; o.data.uv_layers["AO"].active_render = True
     for first in (True, False):

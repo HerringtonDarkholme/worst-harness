@@ -22,9 +22,7 @@ light((0.0, 1.45, 0.75), (0.2, 0.9, -0.5), 0.25, (1, 0.82, 0.62), 0.5); w = bpy.
 if "paddles" in views:
     for o in bpy.data.objects:
         if o.name.startswith(("paddle_", "mark_")): o.location.z += 0.245
-prefs = bpy.context.preferences.addons["cycles"].preferences; prefs.compute_device_type = "METAL"; prefs.get_devices()
-for d in prefs.devices: d.use = d.type == "METAL"
-sc.render.engine = "BLENDER_WORKBENCH" if clay else "CYCLES"; sc.cycles.device = "GPU"; sc.cycles.samples = int(samples); sc.cycles.use_denoising = True; sc.view_settings.view_transform = "AgX"; sc.view_settings.exposure = 0.9
+sc.render.engine = "BLENDER_WORKBENCH" if clay else "CYCLES"; device(sc); sc.cycles.samples = int(samples); sc.cycles.use_denoising = True; sc.view_settings.view_transform = "AgX"; sc.view_settings.exposure = 0.9
 cd = bpy.data.cameras.new("c"); cam = bpy.data.objects.new("c", cd); bpy.context.collection.objects.link(cam); sc.camera = cam; cd.clip_start = 0.02; cd.sensor_fit = "VERTICAL"
 if clay:
     sh = sc.display.shading; sh.light = "STUDIO"; sh.studio_light = "paint.sl"; sh.background_type = "VIEWPORT"; sh.background_color = (0.62, 0.64, 0.67); sh.show_cavity = True; sh.cavity_type = "BOTH"; sh.show_shadows = True; sh.color_type = "MATERIAL"; sc.view_settings.view_transform = "Standard"; sc.view_settings.exposure = 0; views.remove("clay"); sc.display.render_aa = "8"

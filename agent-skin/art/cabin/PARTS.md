@@ -2,7 +2,7 @@
 
 `assets/cabin/cabin.glb` holds everything, in the frame of `interior.js` (metres, y up, origin unchanged). Load it with `src/themes/cockpit/cabin.js`. A full example is `interior.example.js` in this folder: the live `interior.js` rewritten to use the model.
 
-Rebuild (Blender, no window): `Blender -b -t 4 --python art/cabin/export.py`. Shapes are in `build.py`, texture recipes in `textures.py`, the modelling kit in `lib.py`, previews in `render.py`.
+Rebuild (Blender, no window): `Blender -b -t 4 --python art/cabin/export.py`. It works on the processor, in tiles (`device` in `lib.py`), and takes under three minutes and 1.6 GB; `DEVICE=gpu` puts it on the graphics chip, which needs much more memory. Shapes are in `build.py`, texture recipes in `textures.py`, the modelling kit in `lib.py`, previews in `render.py`.
 
 ## Displays
 

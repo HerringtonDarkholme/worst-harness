@@ -1,11 +1,22 @@
 """Small modelling kit. Everything is written in the three.js frame (metres, y up, z toward the driver);
 C turns it into Blender's z-up frame only when Blender objects are made, and export.py turns it back."""
-import bpy, bmesh, math
+import bpy, bmesh, math, os
 import numpy as np
 from mathutils import Matrix, Vector
 
 C = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
 PI, TAU = math.pi, math.tau
+
+
+def device(sc):
+    """Cycles on the processor, in tiles, on a few threads: the graphics chip took far more of the shared memory. DEVICE=gpu only when
+    the computer is free. THREADS=8 for more threads; Blender's own -t wins over it."""
+    y = sc.cycles
+    if os.environ.get("DEVICE") == "gpu":
+        p = bpy.context.preferences.addons["cycles"].preferences; p.compute_device_type = "METAL"; p.get_devices(); y.device = "GPU"
+        for d in p.devices: d.use = d.type == "METAL"
+    else: y.device = "CPU"
+    sc.render.use_persistent_data = False; y.use_auto_tile = True; y.tile_size = 1024; y.denoising_use_gpu = False; sc.render.threads_mode = "FIXED"; sc.render.threads = int(os.environ.get("THREADS", "4"))
 
 
 def xf(pos=(0, 0, 0), rot=(0, 0, 0), scale=1.0):
