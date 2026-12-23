@@ -5,12 +5,13 @@
 import { short, titled } from "../../engine/names.js";
 import { FACE, FADED, CRIMSON, LEAF, INKED, WASH, clamp, damp, DARK, fit, inside, leaf, QUIET, rowsOf, windowOf } from "./words.js";
 import { FACES, lettersThere, write } from "./letters.js";
+import { yesNo } from "../../engine/front.js";
 
 const DEFAULTS = { modes: ["Manual", "Plan", "Accept edits", "Auto"], efforts: ["low", "medium", "high", "xhigh", "max"] }, SPAN = (120 * Math.PI) / 180; // the knob turns so far to each side
 const NAMES = { xhigh: "Extra high" }, cap = (t = "") => NAMES[t] ?? (t ? t[0].toUpperCase() + t.slice(1) : ""), pct = (v) => `${Math.round(v * 100)}%`, same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase(), LEAST = 10.8; // the smallest writing on a plate, in pixels
 const when = (ms) => { if (!ms) return ""; const d = new Date(ms), today = d.toDateString() === new Date().toDateString(); return `${today ? "" : `${d.toLocaleDateString("en", { weekday: "short" })} `}${d.toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" })}`; };
 /** What the two answers are called now. */
-export const answers = (s) => (s.gate ? ["Deny", "Allow"] : s.plan ? ["Keep planning", "Start work"] : s.link ? ["Not now", "Open page"] : null);
+export const answers = (s) => ({ gate: ["Deny", "Allow"], plan: ["Keep planning", "Start work"], offer: ["Decline", "Accept"], link: ["Not now", "Open page"] })[yesNo(s)] ?? null;
 const NEAR = { "Keep planning": "Not yet", "Start work": "Start", "Not now": "Later", "Open page": "Open" }; // the same in one word, for the small sign of a bell; the full words stand on the paper
 export const canAlways = (g) => !!g && !!(g.always || (!g.id && !("always" in g)));
 const SIZE = { context: 40, tagpan0: 32, tagpan1: 32, h5: 27, d7: 27, back: 28, allow: 24, deny: 24, effort: 31, fast: 31, stop: 36, book: 32, wait0: 31, wait1: 31, cloth: 56, hat: 52 }, HEAVY = { context: 700, stop: 700, hat: 700 };

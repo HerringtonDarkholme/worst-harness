@@ -66,13 +66,15 @@ export function createHud({ root, game, audio, project }) {
   gate.inert = march.inert = wheel.inert = true; hud.append(wheel);
   const floats = el("div", "floats"); hud.prepend(floats);
 
+  // A key answers only what has been in sight for a moment, never while it is held, and the rule for "always" takes a second press.
+  let front = null, frontAt = 0, always = 0; const settled = () => performance.now() - frontAt >= 800;
   addEventListener("keydown", (e) => {
     if (e.key === "Escape") { wheelOpen(false); input.blur(); return; }
     if (e.metaKey || e.ctrlKey || e.altKey || document.activeElement === input) return;
     const k = e.key.toLowerCase(), s = game.state, onButton = document.activeElement?.tagName === "BUTTON" && (k === "enter" || k === " ");
-    if (onButton) return;
-    if (s.gate && "yan".includes(k)) act("answer", { choice: { y: "allow", a: "always", n: "deny" }[k] });
-    else if (k === "enter") { if (s.plan) act("march", { ok: true }); else input.focus(); }
+    if ((s.gate || s.plan) && (e.repeat || !settled()) && (onButton || k === "enter" || (s.gate && "yan".includes(k)))) return e.preventDefault(); if (onButton) return;
+    if (s.gate && "yan".includes(k)) { if (k === "a" && !(always && performance.now() - always >= 400)) always ||= performance.now(); else act("answer", { choice: { y: "allow", a: "always", n: "deny" }[k], id: s.gate.id }); }
+    else if (k === "enter") { if (s.plan) act("march", { ok: true, id: s.plan.id }); else input.focus(); }
     else if (k === "/") wheelOpen(!wheel.classList.contains("on"));
     else if (k === "f") toggleFull(); else if (k === "m") toggleSound(); else if (k === "r") act("fight"); else if (k === "h") hud.classList.toggle("clean");
     else { const a = ACTIONS.find(([key]) => key === k); if (!a) return; act(a[1]); }
@@ -92,6 +94,7 @@ export function createHud({ root, game, audio, project }) {
     gate(on, choice) { gate.classList.toggle("on", on); gate.dataset.choice = choice ?? ""; gate.inert = !on; },
     victory() { const n = el("div", "victory"); n.append(el("strong", "", "Bug slain"), el("span", "", "Task complete")); hud.append(n); setTimeout(() => n.remove(), 4300); },
     event(e, s) {
+      if ((s.gate ?? s.plan) !== front) { front = s.gate ?? s.plan; frontAt = performance.now(); always = 0; }
       switch (e.type) {
         case "reset": say("", "", ""); logList.replaceChildren(); hud.querySelectorAll(".scroll, .victory").forEach((n) => n.remove()); gate.classList.remove("on"); march.classList.remove("on"); break;
         case "prompt": say("You command", e.text, "you"); break;

@@ -10,8 +10,10 @@ const letters = new Intl.Segmenter(undefined, { granularity: "grapheme" }), word
 
 export const plain = (text) => !RICH.test(text);
 /** What a reader sees as single letters: a family of joined people or a flag is one. */
+/** A command, a path or a rule is read from left to right. Hebrew and Arabic words in it stay whole, but each one is closed off, so that they cannot change the order of what stands around them. bare(): without these marks. */
+export const ordered = (text) => String(text).replace(/[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc\u{10800}-\u{10fff}\u{1e800}-\u{1efff}]+/gu, "\u2067$&\u2069"), bare = (text) => text.replace(/[\u2067\u2069]/g, "");
 export const graphemes = (text) => Array.from(letters.segment(text), (s) => s.segment);
-const cell = (letter) => (WIDE.test(letter) ? 2 : 1);
+const cell = (letter) => (WIDE.test(letter) ? 2 : /^[\u2066-\u2069]$/.test(letter) ? 0 : 1);
 /** How many columns of an even face a text takes. */
 export const columns = (text) => { if (plain(text)) return text.length; let n = 0; for (const s of letters.segment(text)) n += cell(s.segment); return n; };
 /** Not wider than n columns, with a sign that something is missing. */

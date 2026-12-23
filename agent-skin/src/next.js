@@ -73,7 +73,7 @@ export function createNext({ game, agent, root, page, scene }) {
   const clear = (gl) => { game.only(known); gl?.getExtension("WEBGL_lose_context")?.loseContext(); root.replaceChildren(); root.removeAttribute("style"); };
   const bring = async (name, kept, prompt) => {
     useFonts(name); await loadFonts(); const theme = await page.load(name); page.seat(theme); const { paused } = window.skin; window.skin.paused = true; try { theme.begin(); } finally { window.skin.paused = paused; } // paused: it asks for no full screen
-    game.harness.take(kept, () => game.tell(story(game.state, prompt), known));
+    agent.shown?.(); game.harness.take(kept, () => game.tell(story(game.state, prompt), known));
   };
 
   const picture = () => { page.render(); return page.canvas; };
@@ -85,8 +85,8 @@ export function createNext({ game, agent, root, page, scene }) {
       try { await bring(from, kept, prompt); } catch (worse) { console.error(worse); return location.reload(); } // a real agent then tells the page everything again
     }
     guard.hold(); for (let t = 0; t < WARM; t += 0.05) page.update(0.05); page.render(); await paint(); page.update(0.02); page.render(); await paint();
-    await cross.arrive(picture); game.flow(); if (sorry) game.harness.say("warn", sorry); page.changing = false; await cross.over;
-    agent.shown?.(); if (game.harness.waiting) await new Promise((r) => setTimeout(r, SETTLE)); await guard.open(); busy = false; // a request can be answered once it has been seen
+    await cross.arrive(picture); agent.shown?.(); game.flow(); if (sorry) game.harness.say("warn", sorry); page.changing = false; await cross.over;
+    agent.shown?.(); game.harness.shown?.(); if (game.harness.waiting) await new Promise((r) => setTimeout(r, SETTLE)); await guard.open(); busy = false; // a request can be answered once it has been seen
   };
 
   setTimeout(warmCrossing, 9000);

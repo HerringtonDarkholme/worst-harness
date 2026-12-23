@@ -12,6 +12,7 @@ import { langOf } from "../../engine/script.js";
 import { loudness } from "../../engine/sound.js";
 import { createPlates } from "./plates.js";
 import places from "../../../assets/tower/world.json";
+import { yesNo } from "../../engine/front.js";
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), cap = (t = "") => (t ? t[0].toUpperCase() + t.slice(1) : t);
 export const HAND = "'Alegreya', 'Iowan Old Style', Georgia, serif";
@@ -38,7 +39,7 @@ export function createDesk({ study, root, knights, say }) {
   // ---------------------------------------------------------------- what they do
   const value = (k) => ({ mode: () => [offer.modes.map((m) => ({ value: m, label: cap(m) })), cap(state.loadout.mode ?? "")], model: () => [offer.models, short(state.loadout.model ?? "")], effort: () => [offer.efforts.map((e) => ({ value: e, label: cap(e) })), cap(state.loadout.effort ?? "")] })[k](), index = (k) => { const [l, v] = value(k); return Math.max(0, l.findIndex((x) => x.label === v)); };
   const tool = (name, hint, k, grip) => { const [values, v] = value(k), at = index(k); return { name: k === "haste" ? k : name, over: k, hint: `${hint}: ${v || "not reported"}${values.length > 1 ? ". Drag, or click for the next" : ""}`, ...(values.length > 1 && { grip: { ...grip, values, at } }) }; };
-  const ray = new THREE.Raycaster(), point = new THREE.Vector2(); const answers = () => state.gate || state.plan || state.link, sure = () => (state.plan ? ["Approve the plan", "Keep planning"] : state.link ? ["Open the page", "Refuse"] : ["Allow", "Deny"]);
+  const ray = new THREE.Raycaster(), point = new THREE.Vector2(); const answers = () => yesNo(state), sure = () => ({ plan: ["Approve the plan", "Keep planning"], offer: ["Accept", "Decline"], link: ["Open the page", "Refuse"] })[yesNo(state)] ?? ["Allow", "Deny"];
   const DO = {
     btn_stop: () => ({ name: "interrupt", hint: state.working ? "Stop" : "Stop: nothing is running" }), seal_allow: () => (answers() ? { name: "answer", payload: { choice: "allow" }, hint: sure()[0] } : { name: null, cursor: "off", hint: "Allow: nothing to answer now" }), seal_deny: () => (answers() ? { name: "answer", payload: { choice: "deny" }, hint: sure()[1] } : { name: null, cursor: "off", hint: "Deny: nothing to answer now" }),
     ring_mode: () => tool("mode", "Permission mode", "mode", { kind: "turn", center: project(P.copy(boxes.get("ring_mode").getCenter(V()))), step: (72 * Math.PI) / 180 }), staff: () => { const [x, y] = project(boxes.get("gem").getCenter(V())), r = height * 0.055; return tool("model", "Model", "model", { kind: "slide", from: [x, y + r], to: [x, y - r] }); }, effort: () => { const b = rect(boxes.get("effort")), x = (b[0] + b[2]) / 2; return tool("effort", "Effort", "effort", { kind: "slide", from: [x, b[3]], to: [x, b[1] - height * 0.02] }); },

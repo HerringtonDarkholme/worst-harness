@@ -12,6 +12,7 @@ import seaUrl from "../../../assets/abyss/bridge/sea.webp";
 import amberUrl from "../../../assets/abyss/bridge/amber.webp";
 import litUrl from "../../../assets/abyss/bridge/lit.webp";
 import envUrl from "../../../assets/abyss/bridge/env.webp";
+import { yesNo } from "../../engine/front.js";
 
 // The bridge. Its shapes and its light come from art/abyss/bridge (make.sh). The light was rendered from the pilot's seat in layers:
 // what the sea throws in, what the amber lamps throw, and what each lit control shows. The layers are projected back on to the
@@ -88,7 +89,7 @@ export function buildBridge(renderer, kit, gleam) { // gleam: lights outside tha
   // ---- the pointer: each control answers within a sphere a little larger than itself
   const hit = {}; { const b = new THREE.Box3(), s = new THREE.Vector3(); for (const n of [...Object.keys(CONTROLS), "key_deny", "key_allow", "sonar_dish"]) if (node[n]) { b.setFromObject(node[n]); hit[n] = { at: b.getCenter(new THREE.Vector3()), r: Math.max(0.013, b.getSize(s).length() * 0.42) }; } { const s = hit.btn_stop; if (s) hit.btn_help = { at: s.at.clone().set(-s.at.x - 0.026, s.at.y, s.at.z - 0.014), r: 0.056 }; /* the button and its label */ } hit.headset = { at: new THREE.Vector3(0.769, 1.203, -0.822), r: 0.072 }; /* it hangs on the hull and is no part of its own */ for (let i = 1; i <= 8; i++) if (node[`lamp_${i}`]) { b.setFromObject(node[`lamp_${i}`]); hit[`lamp_${i}`] = { at: b.getCenter(new THREE.Vector3()), r: 0.02 }; } }
   const offer = { ...DEFAULTS, models: DEFAULTS.models.map((m) => ({ value: m, label: m })) }, level = {}, tint = new THREE.Vector3(); let press = null, pressed = 0, servers = [], power = 0;
-  const waiting = (s) => !!(s.gate || s.plan || s.link);
+  const waiting = (s) => !!yesNo(s);
   return {
     scene, sonar, node, hit,
     /** What a hand holds: { over, pos, label }, pos a float between notches; pos null lets go. */ hold(h) { hand = h.pos === null ? null : h; },

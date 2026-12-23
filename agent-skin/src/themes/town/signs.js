@@ -7,12 +7,13 @@ import { fitted } from "../../engine/fit.js";
 import { short, titled } from "../../engine/names.js";
 import { airy, LAMP, letter, plate, setting, watch } from "./plates.js";
 import { C, clamp, damp, EDGE, enamel, FACE, inside, rowsOf } from "./sheets.js";
+import { yesNo } from "../../engine/front.js";
 
 const DEFAULTS = { modes: ["Manual", "Plan", "Accept edits", "Auto"], efforts: ["low", "medium", "high", "xhigh", "max"] }, SPAN = 2.2; // the knob turns so far to each side, in radians
 const NAMES = { xhigh: "Extra high" }, cap = (t = "") => NAMES[t] ?? (t ? t[0].toUpperCase() + t.slice(1) : ""), pct = (v) => `${Math.round(v * 100)}%`, same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
 const when = (ms) => { if (!ms) return ""; const d = new Date(ms), today = d.toDateString() === new Date().toDateString(); return `, resets ${today ? "" : `${d.toLocaleDateString("en", { weekday: "short" })} `}${d.toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" })}`; };
 /** What the two small levers are called now. The board says the same in full, as lines that can be pressed. */
-export const answers = (s) => (s.gate ? { deny: "Deny", allow: "Allow" } : s.plan ? { deny: "Not yet", allow: "Approve" } : s.link ? { deny: "Refuse", allow: "Open" } : null);
+export const answers = (s) => ({ gate: { deny: "Deny", allow: "Allow" }, plan: { deny: "Not yet", allow: "Approve" }, offer: { deny: "Decline", allow: "Accept" }, link: { deny: "Refuse", allow: "Open" } })[yesNo(s)] ?? null;
 export const COLORS = ["#2c6fb7", "#d99a10", "#2f8b57", "#b5482f", "#7a53a6", "#16868d"]; // one for each small train
 const SPOTS = ["stop", "knob", "fast", "mode", "deny", "allow", "model", "clock", "week", "globes"], PANEL = new Set(["stop", "knob", "fast", "mode", "deny", "allow"]), FRAME = ["folder", "branch", "cost", "status", "help", "menu"];
 

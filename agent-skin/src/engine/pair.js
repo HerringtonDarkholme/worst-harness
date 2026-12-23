@@ -13,7 +13,7 @@ export function createPair({ own, guest: make, add }) {
       if (on && !guest) { guest = make(); add(guest.mesh); if (said) guest.menu(...said); if (noted !== null) guest.note(noted); } const to = on ? guest : own; if (to === front) return; const [at, from] = front.caret; to.write(front.prompt, from, at); const a = front.mesh, b = to.mesh; b.position.copy(a.position); b.quaternion.copy(a.quaternion); a.visible = false; b.visible = true; front = to;
     },
     /** The whole story at once: it is there, and is not typed out. */ fill(tell) { guest.clear(); tell(); guest.typed = 1e9; },
-    dispose() { own.dispose(); guest?.dispose(); },
+    update(...a) { front.update(...a); }, /* a method of its own, so that the guard sees it (guard.js) */ dispose() { own.dispose(); guest?.dispose(); },
   };
   return new Proxy(pair, {
     get(p, k) {

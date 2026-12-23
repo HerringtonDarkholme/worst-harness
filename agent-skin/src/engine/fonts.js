@@ -42,7 +42,7 @@ const withEast = (font, lang) => { const even = /monospace$/.test(font), weight 
 /** Teaches a canvas to write every language: the right shapes for the message, and in an even face two columns for every wide letter, so that code lines up.
  *  tongue(): the language of the whole message, where the caller knows it. */
 export function polyglot(c, tongue = () => null) {
-  const own = { fillText: c.fillText.bind(c), strokeText: c.strokeText.bind(c), measureText: c.measureText.bind(c) }, within = (t, run) => { const was = c.font, lang = tongue() || langOf(t); if (lang) c.font = withEast(was, lang); const out = run(/monospace$/.test(was)); if (lang) c.font = was; return out; };
+  const own = { fillText: c.fillText.bind(c), strokeText: c.strokeText.bind(c), measureText: c.measureText.bind(c) }, within = (t, run) => { const was = c.font, lang = tongue() || langOf(t); c.direction = "ltr"; if (lang) c.font = withEast(was, lang); const out = run(/monospace$/.test(was)); if (lang) c.font = was; return out; };
   const step = () => own.measureText("m").width, wide = (t, even) => (even ? columns(t) * step() : own.measureText(t).width);
   for (const name of ["fillText", "strokeText"]) c[name] = (text, x, y, ...more) => {
     const t = String(text); if (plain(t)) return own[name](t, x, y, ...more);

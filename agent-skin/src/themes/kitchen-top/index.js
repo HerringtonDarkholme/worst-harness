@@ -7,7 +7,7 @@ import { createCursor } from "../../engine/cursor.js";
 import { createDoor } from "../../engine/door.js";
 import { createDrag } from "../../engine/drag.js";
 import { createPace } from "../../engine/film.js";
-import { createHarness } from "../../engine/harness.js";
+import { createHarness, under } from "../../engine/harness.js";
 import { fitted } from "../../engine/fit.js";
 import { short, titled } from "../../engine/names.js";
 import { createSound } from "../../engine/sound.js";
@@ -24,6 +24,7 @@ import { createVisit } from "../../engine/visit.js";
 import { createWork, stationOf } from "./work.js";
 import { clamp, createBoard, createOptions, createPad, createPaper, CRIMSON, damp, FACE, FADED, fit, INKED, inside, LEAF, wholeOf, WASH } from "./words.js";
 import { TEXT } from "../../engine/fonts.js";
+import { yesNo } from "../../engine/front.js";
 
 const TEXT_KEY = "kitchen: text", SIZES = { normal: 91, small: 106 }, GUARD = 0.35; // letters in a line; seconds in which nothing answers what has just appeared
 const pct = (v) => `${Math.round(v * 100)}%`, kilo = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : `${Math.round(n / 1000)}k`), ago = (at) => { const m = Math.round((Date.now() - at) / 60000); return m < 60 ? `${Math.max(1, m)} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
@@ -48,7 +49,7 @@ export function mount({ root, game }) {
   // The list that the arrow keys walk through is not written where the picture shows it: the line itself and the small bells light up instead.
   glass.menus = (items, i) => {
     keyed = null; const s = game.state; if (!items.length || !items.every((t) => /^\d+\. /.test(t))) return false; const n = parseInt(items[i], 10) - 1;
-    if (s.gate) { keyed = { card: /, always/.test(items[i]) ? "always" : /^\d+\. No/.test(items[i]) ? "deny" : "allow" }; return true; } if (s.plan || s.link) { keyed = { card: i ? "deny" : "allow" }; return true; }
+    if (s.gate) { keyed = { card: /, always/.test(items[i]) ? "always" : /^\d+\. No/.test(items[i]) ? "deny" : "allow" }; return true; } if (yesNo(s)) { keyed = { card: i ? "deny" : "allow" }; return true; }
     if (s.ask && options.high && s.ask.options[n]?.slice(0, 16) === items[i].replace(/^\d+\. /, "").replace(/…$/, "").slice(0, 16)) { keyed = { bar: n }; return true; } return false;
   };
   const spot = glass.spot; glass.spot = () => { const s = onPad && pad.spot; return s ? { x: (s.x / W) * 2 - 1, y: 1 - ((s.top + s.high / 2) / H) * 2, high: (s.high / H) * 2 } : spot(); };
@@ -130,9 +131,9 @@ export function mount({ root, game }) {
       if (visit.id && !harness.waiting && !harness.listed && !e.repeat && !e.altKey && !e.metaKey && !e.shiftKey) { // these two keys stop the main one, who is not on the board now
         if (e.key === "Escape" && !e.ctrlKey) { e.preventDefault(); return void home(); } if (e.ctrlKey && e.key.toLowerCase() === "c" && input.selectionStart === input.selectionEnd && (stopOne() || game.state.working || game.state.resting)) { e.preventDefault(); if (visit.story?.over) glass.note("It is done. To stop Claude, go back first (Esc)"); return; }
       }
-      if (!e.repeat) down.set(e.code, now); if (e.key !== "Escape" && bare && (e.key === "Enter" || !input.value) && tooSoon(e.repeat ? down.get(e.code) ?? now : now)) { e.preventDefault(); return; }
+      if (!e.repeat) down.set(e.code, now); if (e.key !== "Escape" && bare && (e.key === "Enter" || !input.value && (e.key.length > 1 || e.key === " ")) && /* letters are written, see src/engine/keys.js */ tooSoon(e.repeat ? down.get(e.code) ?? now : now)) { e.preventDefault(); return; }
     }
-    if (e.key === "Enter" && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && !e.repeat && !input.value && !harness.listed && game.state.gate && hover?.over === "always" && !hover.lying) { e.preventDefault(); fresh(); return use(hover); } // the rule is lit, so Enter takes it. Deny, Allow and nothing lit: src/engine/keys.js
+    if (e.key === "Enter" && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && !e.repeat && !input.value && !harness.listed && harness.ready && harness.decide === "gate" && hover?.over === "always" && !hover.lying) { e.preventDefault(); fresh(); return use(hover); } // the rule is lit, so Enter takes it. Deny, Allow and nothing lit: src/engine/keys.js
     fresh(); if (harness.key(e)) e.preventDefault(); passOn(false);
   };
   for (const n of ["pointerdown", "pointerup", "click"]) root.addEventListener(n, onOther, true); const pairs = [[root, "contextmenu", onMenu], [root, "pointerdown", onDown, true], [window, "keydown", onKey], [input, "input", onInput], [input, "compositionend", onWord], [root, "pointermove", onMove], [root, "pointerleave", onLeave], [root, "wheel", onWheel, { passive: true }]]; for (const [o, n, f, x] of pairs) o.addEventListener(n, f, x);
@@ -171,12 +172,12 @@ export function mount({ root, game }) {
     now += dt; step += dt; const s = game.state, on = started !== null, waiting = !!harness.waiting, busy = s.working || s.spells.size || s.minions.size; if (on) started += dt; harness.update(dt); drag.update(dt); depth.update(dt); visit.update(); if (waiting) stale ||= 0.2; /* the answers take a press only after the first moment */ if (stale && (stale -= dt) <= 0) see(); if (step > 0.25) { step = 0; rate = Math.round(s.rate / 5) * 5; }
     shown = still ? (on && ready ? 1 : 0) : clamp(shown + (on && ready ? dt / 0.5 : -dt / 0.3)); if (rest) rest += dt; if (s.working) round.time += dt; L = stage.layout; controls.lay(L);
     // ---- the paper: what waits for an answer stands there whole, with its answers right under it; everything else is the conversation
-    const B = L.rect(L.P.TEXT), side = 30 * L.k, only = s.gate || s.plan || s.link, ask = !only && !s.form ? s.ask : null, base = 14, top = drawStrip(B, s); let R = [B[0] - side, B[1] + top, B[2] + side, B[3]], exact = 0, whole = false; const u = L.k * 2;
-    glass.lay(R, SIZES[size], base); if (s.gate) { const g = s.gate, high = R[3] - R[1]; whole = false; for (let px = glass.size; px >= Math.max(12.2, 17 * u * 0.8); px -= 0.5) { exact = px; const lines = (t, mono) => glass.rows(t, mono ? px * 0.86 : px, mono), body = lines(g.detail, true) * 1.18 + (g.lines?.length ?? 0) + (g.more ? 1 : 0); if ((lines(g.title ?? "Allow") + lines(g.reason) + lines("x".repeat(60 + String(g.always ?? "").length)) + body + 7) * px * 1.42 + 30 < high && high / (px * 1.42) - 11 > body) { whole = true; break; } } }
+    const B = L.rect(L.P.TEXT), side = 30 * L.k, only = yesNo(s), ask = !only && !s.form ? s.ask : null, base = 14, top = drawStrip(B, s); let R = [B[0] - side, B[1] + top, B[2] + side, B[3]], exact = 0, whole = false; const u = L.k * 2;
+    glass.lay(R, SIZES[size], base); if (s.gate) { const g = s.gate, high = R[3] - R[1]; whole = false; for (let px = glass.size; px >= Math.max(12.2, 17 * u * 0.8); px -= 0.5) { exact = px; const lines = (t, mono) => glass.rows(t, mono ? px * 0.86 : px, mono), body = lines(g.detail, true) * 1.18 + under(g) + (g.more ? 1 : 0); if ((lines(g.title ?? "Allow") + lines(g.reason) + lines("x".repeat(60 + String(g.always ?? "").length)) + body + 7) * px * 1.42 + 30 < high && high / (px * 1.42) - 11 > body) { whole = true; break; } } }
     const question = ask?.options.length ? { ...ask, options: ask.multi ? [...ask.options, harness.chosen.size ? `Send: ${[...harness.chosen].sort((a, b) => a - b).map((i) => ask.options[i]).join(", ")}` : "Send: nothing chosen yet"] : ask.options, send: ask.multi ? ask.options.length : -1 } : null, cards = options.lay(question, R, glass.size); if (cards) R = [R[0], R[1], R[2], R[3] - cards - 10 * u]; glass.foot = onPad && !cards; glass.lay(R, SIZES[size], base, exact); if (question && cards) question.top = Math.min(R[3], glass.end) + 10 * u; glass.only = only ? (whole ? "" : "all") /* the last lines of the conversation stay above a request that has room for them */ : ask ? (cards ? ((glass.rows(ask.question, glass.size) + 3) * glass.size * 1.42 < R[3] - R[1] ? "asking" : "question") : "all") : ""; lay = { R: [B[0] - side, B[1] + top, B[2] + side, B[3]], exact, cards };
     // ---- the prompt: on the pad, or on the paper when it is longer than three lines
     const text = glass.prompt; onPad = pad.fits(text); glass.away = onPad; glass.fold = onPad ? pad.cols : undefined;
-    const idle = !on ? "Press Enter to start" : s.gate ? "Allow or deny? What you write goes along with Deny" : s.plan ? "Approve the plan, or write what to change" : s.link ? "Open the page, or not?" : s.form ? "Type your answer" : ask ? (ask.options.length ? (ask.multi ? "Choose answers, then Enter, or type your own" : "Choose an answer, or type your own") : "Type your answer") : visit.id ? `Message Claude, to pass on to ${visit.name}` : busy ? "Message Claude: it is read at the next step" : harness.idle("Message Claude");
+    const idle = !on ? "Press Enter to start" : s.gate ? "Allow or deny? What you write goes along with Deny" : s.plan ? "Approve the plan, or write what to change" : yesNo(s) === "link" ? "Open the page, or not?" : yesNo(s) ? "Accept or decline?" : s.form ? "Type your answer" : ask ? (ask.options.length ? (ask.multi ? "Choose answers, then Enter, or type your own" : "Choose an answer, or type your own") : "Type your answer") : visit.id ? `Message Claude, to pass on to ${visit.name}` : busy ? "Message Claude: it is read at the next step" : harness.idle("Message Claude");
     const hint = (glass.hint === "thinking" ? "" : glass.hint) || glass.advice; // the foot of the paper says it already
     glass.update(dt, { idle, shown, still }); { const y = waiting && s.gate ? glass.span("allow")?.[0] ?? null : null; if (y !== null && stood !== null && Math.abs(y - stood) > 4) seenAt = now; stood = y; /* words that came above it moved the answers: a press counts again only after a moment */ } pad.update(dt, { text: onPad ? text : "", caret: onPad ? glass.caret : [0, 0], compose: glass.composed, hint: onPad ? hint || idle : "The whole prompt is on the paper", note: hint, on: on && document.hasFocus(), rect: L.rect(L.P.PADTEXT), shown: Math.max(shown, on ? 0 : 1), still }); options.update(dt, { on: !!cards, hot: hover?.over === "send" && hover.name ? question?.send ?? null : keyed?.bar ?? null, chosen: harness.chosen, still, shown }); drawSlip(); drawFoot(s);
     door.update(dt); { const [x, y] = L.P.LAMP; door.place(on && shown > 0.5 && !menu.open ? L.rect([Math.max(-L.x0 / L.k, x - 90), Math.max(-L.y0 / L.k, y - 70), x + 130, y + 133]) : null, "under"); }

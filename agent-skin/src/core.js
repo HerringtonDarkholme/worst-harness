@@ -104,6 +104,7 @@
 // For the shortcuts (src/engine/keys.js):
 //   keys {bindings}           the blocks of the person's own keybindings.json, whenever it changes
 //   history {list}            the answer to act("history"): earlier prompts of this folder, oldest first
+//   notice {level, text, unsent, waited}   unsent: words that did not reach the agent. waited: so many messages were still queued when the session ended, all of them in unsent
 //   queue.back {list, images, page}   the answer to act("recall", {page}): what was still queued, taken back. act("recall", {page, text}): only that one
 //   spell.out {id, out}       the answer to act("output", {id}): the end of what a background command wrote. act("stopShell", {id}) stops one
 //   editor {text, note, page} the prompt as it was just saved in the person's editor, after act("editor", {text, page})

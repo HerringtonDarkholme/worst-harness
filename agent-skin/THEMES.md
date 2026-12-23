@@ -28,6 +28,7 @@
 - [ ] Allow and Deny are rare, most people use auto approve: at rest they are among the smallest things, unlit, never in the best place. When a request waits, it stands in the conversation with its answers under it, and the small controls light up; that is enough. The room goes to the words, the prompt, subagents and Stop
 - [ ] Each thing about a request is said once: that it waits, how to answer, what Always allows (a theme that shows the rule itself passes `words.always: false`). Answers stand right under their question and do not move while the person chooses
 - [ ] The engine writes the lines Allow, Always and Deny itself (`src/engine/harness.js`, `answers`), and "Send" under a question with several choices. Words in the prompt go along with Deny; nothing but Allow, Always, Y, A and an empty Enter may allow
+- [ ] What Allow and Deny of a theme answer now comes from `yesNo(state)` (`src/engine/front.js`) or `harness.decide`: "gate", "plan", "offer" (a form that is only accepted or declined), "link" or null. Never ask `state.gate || state.plan || state.link`: several can be open, and only the one on top is answered. Answer through `harness.act("answer", { choice })` only, never through `game.act`
 - [ ] What lay under the pointer when the button went down counts: `tap(e, on)` in `src/engine/drag.js`. A view that follows the hand uses `src/engine/gaze.js` and stands still over the controls and over lines that can be pressed; a near miss of a control may count for it, but never for Allow or Deny
 - [ ] Words can be marked and copied, "Copy" and "Newer text" can be pressed (`src/engine/marking.js`). A text drawn on a board tells where it stands: `text.frame`
 - [ ] Nothing that comes or goes by itself (a note, a hint) may move the lines while the hand is on them
@@ -91,6 +92,8 @@
 - [ ] Japanese, Chinese, Korean and emoji: in a reply, in code, in a choice, and typed with an input method (`src/engine/script.js`)
 - [ ] A real session with Claude and with Codex, including a permission: Always shows the exact rule, or is not offered
 - [ ] A key or click meant for "next" never answers what has just appeared: nothing answers in the first 0.35 s, and nothing that began before it
+- [ ] Plain keys answer only when the request has been in sight for 0.8 s and nobody typed in the last 0.8 s; a held key never does; A only marks the rule. `harness.key` does this for every theme, so a theme passes its keys there and answers nothing by itself
+- [ ] `game.act` returns false when nothing was sent, and the words then stay in the prompt. A theme that sends words by itself does the same
 - [ ] What is lit is what Enter takes: with the pointer on Deny, Enter denies. Every control goes through `cursor.show()`, the keys ask `src/engine/pointed.js`; between pointer and arrow keys the last one counts
 - [ ] It can be left and entered at any moment (`/theme`, `src/next.js`): `dispose()` ends every listener, timer and sound, `prepare()` reads again what a visit uses up, and nothing begins anew
 - [ ] Fonts and art: licences and credits

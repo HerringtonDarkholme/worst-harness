@@ -6,7 +6,7 @@ import { createCursor } from "../../engine/cursor.js";
 import { createDoor } from "../../engine/door.js";
 import { createDrag } from "../../engine/drag.js";
 import { createPace } from "../../engine/film.js";
-import { createHarness } from "../../engine/harness.js";
+import { createHarness, under } from "../../engine/harness.js";
 import { short, titled } from "../../engine/names.js";
 import { createSound } from "../../engine/sound.js";
 import { createVisit } from "../../engine/visit.js";
@@ -23,12 +23,13 @@ import { score } from "./score.js";
 import { createStage } from "./stage.js";
 import { small, wide } from "./tex.js";
 import { madeOf } from "./things.js";
+import { yesNo } from "../../engine/front.js";
 
 const TEXT_KEY = "pixel: text", SIZES = { normal: [56, 11.15], small: [90, 16.2] }, GUARD = 0.35, SHADE = [[0, 0.5], [0.15, 0.6], [0.32, 0.62], [0.5, 0.6], [0.63, 0.55], [0.78, 0.55], [1.2, 0.55], [1.38, 0.52], [1.45, 0.5]], groundOf = (t) => { const i = SHADE.findIndex((s) => s[0] >= t); if (i < 1) return SHADE[i < 0 ? SHADE.length - 1 : 0][1]; const [a, u] = SHADE[i - 1], [b, v] = SHADE[i]; return u + ((v - u) * (t - a)) / (b - a); }; // how dark the ground of the strip is at an hour
 // letters in a line and lines on the rock; seconds in which nothing answers what has just appeared
 const pct = (v) => `${Math.round(v * 100)}%`, kilo = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : `${Math.round(n / 1000)}k`), one = (t) => `${t ?? ""}`.replace(/\s+/g, " ").trim(), ago = (at) => { const m = Math.round((Date.now() - at) / 60000); return m < 60 ? `${Math.max(1, m)} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
 /** What the two answers are called now. */
-const answers = (s) => (s.gate ? ["Deny", "Allow"] : s.plan ? ["Not yet", "Start"] : s.link ? ["Not now", "Open"] : null), canAlways = (g) => !!g && !!(g.always || (!g.id && !("always" in g)));
+const answers = (s) => ({ gate: ["Deny", "Allow"], plan: ["Not yet", "Start"], offer: ["Decline", "Accept"], link: ["Not now", "Open"] })[yesNo(s)] ?? null, canAlways = (g) => !!g && !!(g.always || (!g.id && !("always" in g)));
 /** Everything that is on, as Markdown, for the rock. */
 const wholeOf = (s) => {
   const line = (t) => one(t).slice(0, 1000), all = s.tasks ?? [], at = all.findIndex((t) => t.active && !t.done), now = at < 0 ? all.findIndex((t) => !t.done) : at, part = (name, list) => (list?.length ? `### ${name}\n\n${list.map((t) => `- ${line(t)}`).join("\n")}` : "");
@@ -56,7 +57,7 @@ export function mount({ root, game }) {
   // The answers stand in the rock already. The arrow keys light them up there.
   glass.menus = (items, i) => {
     keyed = null; const s = game.state; if (!items.length || !items.every((t) => /^\d+\. /.test(t))) return false; const n = parseInt(items[i], 10) - 1;
-    if (s.gate) { keyed = { card: /, always/.test(items[i]) ? "always" : /^\d+\. No/.test(items[i]) ? "deny" : "allow" }; return true; } if (s.plan || s.link) { keyed = { card: i ? "deny" : "allow" }; return true; }
+    if (s.gate) { keyed = { card: /, always/.test(items[i]) ? "always" : /^\d+\. No/.test(items[i]) ? "deny" : "allow" }; return true; } if (yesNo(s)) { keyed = { card: i ? "deny" : "allow" }; return true; }
     if (s.ask && s.ask.options[n]?.slice(0, 16) === items[i].replace(/^\d+\. /, "").replace(/…$/, "").slice(0, 16)) { keyed = { bar: n }; return true; } return false;
   };
   const spot = glass.spot; glass.spot = () => { const s = onChat && chat.spot; return s ? { x: (s.x / W) * 2 - 1, y: 1 - ((s.top + s.high / 2) / H) * 2, high: (s.high / H) * 2 } : spot(); };
@@ -137,9 +138,9 @@ export function mount({ root, game }) {
       if (visit.id && !harness.waiting && !harness.listed && !e.repeat && !e.altKey && !e.metaKey && !e.shiftKey) { // these two keys stop the main one, who is not on the rock now
         if (e.key === "Escape" && !e.ctrlKey) { e.preventDefault(); return void home(); } if (e.ctrlKey && e.key.toLowerCase() === "c" && input.selectionStart === input.selectionEnd && (stopOne() || game.state.working || game.state.resting)) { e.preventDefault(); if (visit.story?.over) glass.note("This one is done. To stop the main agent, go back first (Esc)"); return; }
       }
-      if (!e.repeat) down.set(e.code, now); if (e.key !== "Escape" && bare && (e.key === "Enter" || !input.value) && tooSoon(e.repeat ? down.get(e.code) ?? now : now)) { e.preventDefault(); return; }
+      if (!e.repeat) down.set(e.code, now); if (e.key !== "Escape" && bare && (e.key === "Enter" || !input.value && (e.key.length > 1 || e.key === " ")) && /* letters are written, see src/engine/keys.js */ tooSoon(e.repeat ? down.get(e.code) ?? now : now)) { e.preventDefault(); return; }
     }
-    if (e.key === "Enter" && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && !e.repeat && !input.value && !harness.listed && game.state.gate && hover?.over === "always" && hover.name && !hover.lying) { e.preventDefault(); fresh(); return use(hover); } // the rule is lit, so Enter takes it. Deny, Allow and nothing lit: src/engine/keys.js
+    if (e.key === "Enter" && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && !e.repeat && !input.value && !harness.listed && harness.ready && harness.decide === "gate" && hover?.over === "always" && hover.name && !hover.lying) { e.preventDefault(); fresh(); return use(hover); } // the rule is lit, so Enter takes it. Deny, Allow and nothing lit: src/engine/keys.js
     fresh(); if (harness.key(e)) e.preventDefault(); passOn(false);
   };
   for (const n of ["pointerdown", "pointerup", "click"]) root.addEventListener(n, onOther, true); const pairs = [[root, "contextmenu", onMenu], [root, "pointerdown", onDown, true], [window, "keydown", onKey], [input, "input", onInput], [input, "compositionend", onWord], [root, "pointermove", onMove], [root, "pointerleave", onLeave], [root, "wheel", onWheel, { passive: true }]]; for (const [o, n, f, x] of pairs) o.addEventListener(n, f, x);
@@ -168,11 +169,11 @@ export function mount({ root, game }) {
     const made = madeOf(short(s.loadout.modelId ?? s.loadout.model ?? "")), runs = [...s.tools.values()].some((e) => !e.by); if (tool && !runs && now - toolAt > 2.2) tool = null; props.hold(tool && tool !== "edit" ? tool : made);
     // ---- the rock: what waits for an answer stands there alone and whole, with its answers right under it; everything else is the conversation
     const x1 = stage.spot(POST - 0.8, 0, 0)[0], y0 = stage.spot(0, 5.74, 0)[1], y1 = stage.spot(0, 0.87, 0)[1], B = [Math.max(16, W * 0.03), y0, x1, y1], top = drawStrip(B, s), R = [B[0], B[1] + top, B[2], B[3]], only = s.gate || s.plan || s.link || s.ask || s.form, [want, lines] = SIZES[size], base = Math.max(14, 0), fair = clamp((R[3] - R[1]) / (lines * 1.42), base, 40); let exact = 0;
-    const wantOf = () => Math.max(want, (R[2] - R[0]) / (fair * glass.letter)); glass.foot = onChat; glass.lay(R, wantOf(), base); if (s.gate) { const g = s.gate, high = R[3] - R[1]; for (let px = glass.size; px >= 12.4; px -= 0.5) { exact = px; const lines = (t, mono) => glass.rows(t, mono ? px * 0.86 : px, mono), body = lines(g.detail, true) * 1.18 + (g.lines?.length ?? 0) + (g.more ? 1 : 0); if ((lines(g.title ?? "Allow") + lines(g.reason) + lines("x".repeat(60 + String(g.always ?? "").length)) + body + 5) * px * 1.42 + 30 < high && high / (px * 1.42) - 11 > body) break; } glass.lay(R, wantOf(), base, exact); }
+    const wantOf = () => Math.max(want, (R[2] - R[0]) / (fair * glass.letter)); glass.foot = onChat; glass.lay(R, wantOf(), base); if (s.gate) { const g = s.gate, high = R[3] - R[1]; for (let px = glass.size; px >= 12.4; px -= 0.5) { exact = px; const lines = (t, mono) => glass.rows(t, mono ? px * 0.86 : px, mono), body = lines(g.detail, true) * 1.18 + under(g) + (g.more ? 1 : 0); if ((lines(g.title ?? "Allow") + lines(g.reason) + lines("x".repeat(60 + String(g.always ?? "").length)) + body + 5) * px * 1.42 + 30 < high && high / (px * 1.42) - 11 > body) break; } glass.lay(R, wantOf(), base, exact); }
     glass.only = ""; void only; glass.column = R[2] - R[0] - Math.max(0, x1 - stage.spot(POST - 1.5, 0, 0)[0]); /* the words end before the ore, planks go on */ lay = { R: B, text: R };
     // ---- the prompt: in the line at the lower left, or in the rock when it is longer than three rows
     const text = glass.prompt; onChat = chat.fits(text); glass.away = onChat; glass.fold = onChat ? chat.cols : undefined;
-    const idle = !on ? "Press Enter to start" : s.gate ? "Allow or deny?" : s.plan ? "Start, or say what to change" : s.link ? "Open the page, or not?" : s.form ? "Type your answer" : s.ask ? (s.ask.options.length ? (s.ask.multi ? "Choose answers, then Enter, or type your own" : "Choose an answer, or type your own") : "Type your answer") : visit.id ? `For the main agent, about ${visit.name}` : s.working || s.resting ? "Write on: it is read at the next step" : harness.idle("Message Claude"), hint = (glass.hint === "thinking" ? "" : glass.hint) || glass.advice;
+    const idle = !on ? "Press Enter to start" : s.gate ? "Allow or deny?" : s.plan ? "Start, or say what to change" : yesNo(s) === "link" ? "Open the page, or not?" : yesNo(s) ? "Accept or decline?" : s.form ? "Type your answer" : s.ask ? (s.ask.options.length ? (s.ask.multi ? "Choose answers, then Enter, or type your own" : "Choose an answer, or type your own") : "Type your answer") : visit.id ? `For the main agent, about ${visit.name}` : s.working || s.resting ? "Write on: it is read at the next step" : harness.idle("Message Claude"), hint = (glass.hint === "thinking" ? "" : glass.hint) || glass.advice;
     const hot = !waiting ? null : keyed?.card ?? (hover && !hover.lying && hover.name && /^(deny|allow|always)$/.test(hover.over ?? "") ? hover.over : null), bar = keyed?.bar ?? (s.ask ? /^bar (\d+)$/.exec(hover?.over ?? "")?.[1] : undefined), lit = shown < 0.5 ? null : hot ? glass.span((c) => c?.line && c.name === "answer" && c.payload?.choice === hot) : bar !== undefined ? glass.span((c) => c?.line && c.name === "pick" && c.payload?.index === +bar) : null;
     glass.update(dt, { idle, shown, still, lit }); const cw = Math.round(paper.w * 0.6), chatShown = Math.max(shown, on ? 0 : 1); chat.update(dt, { text: onChat ? text : "", caret: onChat ? glass.caret : [0, 0], compose: glass.composed, hint: onChat ? hint || idle : "The whole prompt is on the rock", note: hint, on: on && document.hasFocus(), x: 10, y: paper.h - 45 - 7, w: cw, mode: `${s.loadout.mode ?? "Manual"}`, hot: hover?.over, shown: chatShown, still });
     // ---- the strip, the names, the menu

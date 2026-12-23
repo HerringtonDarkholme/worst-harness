@@ -25,6 +25,7 @@ import { createVisit } from "./visit.js";
 import { createVoice } from "./voice.js";
 import { createWardrobe, GLASSES } from "./wardrobe.js";
 import { createWords, LOW, TALL, WIDE } from "./words.js";
+import { frontOf, yesNo } from "../../engine/front.js";
 
 // Season One: the conversation is a visual novel that you play. The picture comes first and the words stand in the mist at its foot; one key makes them
 // tall. The moon shows what is left of it, and the day outside goes with it. This file directs.
@@ -64,7 +65,7 @@ export function mount({ root, game }) {
   // The list that the arrow keys walk through is not written: the bars and the cards show where it is.
   glass.menus = (items, i) => {
     keyed = null; const s = game.state; if (!items.length || !items.every((t) => /^\d+\. /.test(t))) return false; const n = parseInt(items[i], 10) - 1;
-    if (s.gate) { keyed = { card: /, always/.test(items[i]) ? "always" : /^\d+\. No/.test(items[i]) ? "deny" : "allow" }; return true; } if (s.plan || s.link) { keyed = { bar: i }; return true; }
+    if (s.gate) { keyed = { card: /, always/.test(items[i]) ? "always" : /^\d+\. No/.test(items[i]) ? "deny" : "allow" }; return true; } if (yesNo(s)) { keyed = { bar: i }; return true; }
     if (s.ask && s.ask.options[n]?.slice(0, 16) === items[i].replace(/^\d+\. /, "").replace(/…$/, "").slice(0, 16)) { keyed = { bar: n }; return true; } return false;
   };
   const sound = createSound(score), voice = createVoice({ sound }), speak = (type, more) => sound.event({ type, ...more }), cg = (name, o) => { if (visit.id || !events.show(name, o)) return false; speak("cg"); return true; };
@@ -146,7 +147,7 @@ export function mount({ root, game }) {
       if (visit.id && !harness.waiting && !harness.listed && !e.repeat && !e.altKey && !e.metaKey && !e.shiftKey) { // these two keys stop the main one, who is not in sight now
         if (e.key === "Escape" && !e.ctrlKey) { e.preventDefault(); return void home(); } if (e.ctrlKey && e.key.toLowerCase() === "c" && input.selectionStart === input.selectionEnd && (stopHer() || game.state.working || game.state.resting)) { e.preventDefault(); if (visit.story?.over) glass.note("She is done. To stop Claude, go back first (Esc)"); return; } }
       if (hud.open && harness.waiting && !e.ctrlKey && !e.metaKey && !input.value) { hud.toggle(false); e.preventDefault(); return; } // the menu lies over a request: the first key only puts it away
-      if (!e.repeat) down.set(e.code, now); if (e.key !== "Escape" && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key === "Enter" || !input.value) && tooSoon(e.repeat ? down.get(e.code) ?? now : now)) { e.preventDefault(); return; }
+      if (!e.repeat) down.set(e.code, now); if (e.key !== "Escape" && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key === "Enter" || !input.value && (e.key.length > 1 || e.key === " ")) && /* letters are written, see src/engine/keys.js */ tooSoon(e.repeat ? down.get(e.code) ?? now : now)) { e.preventDefault(); return; }
       const to = !(e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) && !input.value && paged() && harness.free ? { Enter: 1, " ": 1, ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1, End: 2 }[e.key] : 0; // an empty prompt: these keys turn the pages
       if (to) { fresh(); if (had || e.repeat && to === 1 && e.key !== "ArrowDown" && e.key !== "PageDown" || turn(to) || e.key === " ") { e.preventDefault(); if (!had) speak("click"); return; } } } fresh(); if (harness.key(e)) e.preventDefault(); passOn(false); };
   for (const n of ["pointerdown", "pointerup", "click"]) root.addEventListener(n, onOther, true); root.addEventListener("contextmenu", onMenu); root.addEventListener("pointerdown", onDown, true); addEventListener("pointerup", onUp); addEventListener("pointercancel", onUp); root.addEventListener("mousedown", onHold); addEventListener("keydown", onKey); input.addEventListener("input", onInput); drag = createDrag({ root, pick: (e) => (grabbed = started ? pick(e) : null), tap: (e) => { onClick(e); stale = 0.01; }, act: (name, payload) => { speak("set"); if (name === "text") { setText(payload.value); drag.settled("text"); } else harness.act(name, payload); }, notch: (name, index) => speak("notch", { index }), move: (h) => { if (h.name === "text") pulled = h.pos; else hud.hold(h); if (!drag.held) { said = null; stale = 0.01; return; } cursor.show(grabbed, true); glass.note(h.name === "text" ? "Drag up for more text" : `Drag to set ${h.name === "haste" ? "fast mode" : h.name}: ${h.label?.toLowerCase() ?? ""}`); }, scroll: (y) => { if (tap.held) return; wake(); if (paged()) leaf(-y * 2, performance.now()); else glass.scroll(y / 26); } }); root.addEventListener("pointermove", onMove); root.addEventListener("wheel", onWheel, { passive: true });
@@ -162,9 +163,9 @@ export function mount({ root, game }) {
     const left = s.known.health ? s.health : null, day = left === null ? 0.35 : clamp(1 - left), to = day < 0.22 ? (day / 0.22) * 0.8 : day < 0.5 ? 0.8 + ((day - 0.22) / 0.28) * 0.7 : day < 0.68 ? 1.5 + ((day - 0.5) / 0.18) * 0.6 : day < 0.84 ? 2.1 + ((day - 0.68) / 0.16) * 0.9 : 3 + ((day - 0.84) / 0.12); hour = clamp(to, 0, 4); wind = damp(wind, clamp(s.rate / 150), 1.2, dt); world.update(dt, { want: hour, wind, mouse }); shown = damp(shown, started ? 1 : 0, 4, dt);
 
     // ---- what is on: a permission with its cards, a plan or a page to open with two bars, a question with its bars, or just the words
-    const gate = started && !!s.gate, plan = started && !gate && !!(s.plan || s.link), form = started && !gate && !plan && !!s.form, ask = started && !gate && !plan && !form ? s.ask : null, inked = gate || plan || form;
+    const gate = started && !!s.gate, plan = started && !gate && !!yesNo(s), form = started && !gate && !plan && !!s.form, ask = started && !gate && !plan && !form ? s.ask : null, inked = gate || plan || form;
     if (ask?.options.length) { const id = `ask ${idOf(ask)}`; choices.set(id, [...ask.options.map((o, i) => ({ label: bare(o), good: /\(recommended\)/i.test(o), detail: ask.details?.[i], index: i, act: { name: "pick", payload: { index: i } } })), ...(ask.multi ? [{ label: "That's all", small: true, act: { name: "pick", payload: {} } }] : []), ...(ask.id ? [{ label: "Say something else…", small: true, own: true, act: { name: "own" } }] : [])], { w: Math.min(980 * u, W * 0.62), u, ratio: box.ratio }); }
-    else if (plan) choices.set(`plan ${idOf(s.plan || s.link)}`, (s.plan ? ["Start the work", "Keep planning"] : ["Open the page", "Not now"]).map((label, i) => ({ label, act: { name: "answer", payload: { choice: i ? "deny" : "allow" } } })), { w: 620 * u, u, ratio: box.ratio }); else choices.close();
+    else if (plan) choices.set(`plan ${idOf(frontOf(s).of)}`, ({ plan: ["Start the work", "Keep planning"], offer: ["Accept", "Decline"], link: ["Open the page", "Not now"] })[yesNo(s)].map((label, i) => ({ label, act: { name: "answer", payload: { choice: i ? "deny" : "allow" } } })), { w: 620 * u, u, ratio: box.ratio }); else choices.close();
     if (keyed?.bar !== undefined) choices.hot = keyed.bar;
     const chin = H * 0.40, crowd = ask && choices.up && choices.total > lowY - 60 * u - chin, target = pulled !== null ? pulled : inked ? 1 : ask ? 0 : want ? 1 : 0; ink = pulled !== null ? damp(ink, pulled, 24, dt) : toward(ink, target, dt); aside = toward(aside, pulled !== null ? smooth(pulled) : plan || crowd || want ? 1 : 0, dt); const k = smooth(ink), T = smooth(aside);
 
