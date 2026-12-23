@@ -54,7 +54,7 @@ Not in the pictures: background commands, attached files, skill in use (its piec
 - **Idle:** nothing moves. In B the sun moves on, too slowly to see.
 
 ## Sound
-Every landing is one soft note of struck glass: the kind of tool gives the pitch, the column gives left or right, from a scale in which all notes fit together. So the work makes the music. Quiet when idle, off with one key. Not the melody of the game, nor anything like it.
+The folk tune Korobeiniki in a remix of our own, one slow and one fast version. Another agent makes it, with real instruments. The struck glass is gone: it did not work for the user. Quiet when idle, off with one key.
 
 ## What could tire, and how it is avoided
 - **Always something falling beside the text:** the piece sinks smoothly, without steps or flashes, far from the lines being read. More than about one call a second: the quick ones land together.
@@ -76,19 +76,18 @@ Three of our eight pieces (L, T and the square) are also among its seven. That i
 
 Layout A, "The dark table". The user: "A. the tetris is quite good and the 3D crystal feel is great". The glass of the blocks stays as it is in the picture. Drawing code: `falling-blocks/source/`.
 
-## State on 2026-12-23, evening
+## State on 2026-12-23, night
 
-**Film, done:** `falling-blocks/play.mp4` (23.5 s, 60 pictures a second). Live glass against the approved still: 0.64% average difference.
+**Chosen by the user:** one thin sheet of smoked glass for the conversation, a second one for the prompt. The glass of the sheet and of the blocks is approved: `falling-blocks/crystal-sheet-4.jpg`, moving in `crystal-sheet-4.mp4` (6 s: a piece falls and lands, a highlight runs along the left edge, the reflections follow the pointer).
 
-**Changed after the film, by the user's wish:**
-- "can next block be more variant?": every waiting message has its own piece. Seven shapes from a shuffled bag, any turn, five pale tints (amber, rose, ice, mint, violet). The piece under Next is the one that will fall. Each kind of tool keeps its colour and has two or three shapes. Picture: `falling-blocks/crystal-next.jpg`.
-- "can the main chat thread also look like crystal": the slate is replaced by one thick block of crystal. **A** dark and smoked, `crystal-a.jpg`. **B** clearer, more of the room, `crystal-b.jpg`. The difference is a few numbers (`SMOKE` in `a.js`). **To be chosen.**
-- Tool rows are bars of glass in the colour of the tool. Prompt, Stop, Allow and Deny are glass. The bottom row is a bar of the same glass between two rails of bronze.
+**To be chosen:** everything round the glass, because "tetris' other UI doesn't look good". Two stills with the same content:
+- `falling-blocks/ui-a.jpg`: brushed dark bronze, black lacquer plates, warm light.
+- `falling-blocks/ui-b.jpg`: rods and plates of glass, small clamps of steel, cool light.
 
-Contrast, measured in the pictures: body text at least 12 in A and 7.5 in B; Edit 6.1, Allow and Deny 5.7, −3 6.9.
+There is no bottom bar any more. On a ledge stand: the model on a plate, effort as a tower of five cubes, the mode as a knob, tasks as cubes on a tray, Allow and Deny as two small keys, the limits as light in two tubes, Menu and ? as tabs. Letters: Saira Semi Condensed. The conversation keeps M PLUS Rounded.
 
-**Not done:** the crystal and the new shapes exist only in the still. In the moving version the block has not been built or timed. The bag is written but does not drive the column yet. The film's own code is in `source-a2/film-version/` (with `live.js`, `glasslive.js`, `play.js` beside it).
-**Times:** last measured before the film's last changes: 95% of pictures below 5.2 ms with one piece, 6.7 with two, 10.5 in compaction. To be measured again.
-**Sound:** ready from another agent, not plugged in.
+Contrast, measured in the pictures: lowest in both −3 6.3; lowest label Manual 7.4 in A, High 6.6 in B.
 
-**Next:** 1. The choice, A or B. 2. Crystal baked into the live room, moving light on its edges. 3. The real theme: all controls, small windows, reduced motion, contrast, tools test. 4. Times, 95% below 10 ms including compaction.
+**Not done:** the new cabinet exists only as a still. The real theme is not written: true Next and Hold, all controls, small windows, reduced motion, tools test, and times (95% below 10 ms including compaction) with the sheet and the cabinet.
+
+Code: `source-ui/` (cabinet, `c.js` and `metal.js`), `source-a2/` (approved sheet), `source-a2/film-version/` (first film).
