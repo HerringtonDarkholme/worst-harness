@@ -3,6 +3,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 
 const project = resolve(import.meta.dirname, ".."), root = resolve(project, process.env.OUT ?? "dist"), page = join(root, "index.html");
@@ -31,7 +32,9 @@ if (!options["no-build"] && existsSync(src) && existsSync(join(project, "node_mo
 if (!existsSync(page)) fail(`There is no page at ${page}. Run npm install and npm run build in ${project}.`);
 
 const names = { car: ["Night shift", ""], abyss: ["Abyss", "#abyss"], season: ["Season One", "#season"], tower: ["The Tower", "#tower"], tree: ["The Tree", "#tree"], kitchen: ["The Kitchen", "#kitchen"], town: ["Tiny Town", "#town"], pixel: ["Pixel Quest", "#pixel"] }, [title, hash] = names[options.theme];
-const { start } = await import("../server/index.js");
+// An installed page has the server that was installed with it, so that work on the source does not reach it.
+const installed = join(root, "server", "index.js");
+const { start } = await import(options["no-build"] && existsSync(installed) ? pathToFileURL(installed) : "../server/index.js");
 let app, stopping = false;
 const stop = () => { if (stopping) process.exit(1); stopping = true; app?.close(); setTimeout(() => process.exit(0), 500); };
 try { app = await start({ cwd: process.cwd(), root, port: Number(options.port), agent: options.agent, model: options.model, language: options.language?.trim() || undefined, addition: options["append-system-prompt"]?.trim() || undefined, theme: options["plain-voice"] ? undefined : options.theme, onExit: stop }); } catch (error) { fail(`Could not start: ${error.message}`); }
