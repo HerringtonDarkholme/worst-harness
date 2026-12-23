@@ -21,7 +21,7 @@ import { createMenu } from "./menu.js";
 import { score } from "./score.js";
 import { createStage } from "./stage.js";
 import { createVisit } from "../../engine/visit.js";
-import { createWork } from "./work.js";
+import { createWork, stationOf } from "./work.js";
 import { clamp, createBoard, createOptions, createPad, createPaper, CRIMSON, damp, FACE, FADED, fit, INKED, inside, LEAF, wholeOf, WASH } from "./words.js";
 import { TEXT } from "../../engine/fonts.js";
 
@@ -53,13 +53,14 @@ export function mount({ root, game }) {
   };
   const spot = glass.spot; glass.spot = () => { const s = onPad && pad.spot; return s ? { x: (s.x / W) * 2 - 1, y: 1 - ((s.top + s.high / 2) / H) * 2, high: (s.high / H) * 2 } : spot(); };
   const answered = (ok) => { keyed = null; again = false; if (ok) controls.ding(); else controls.clang(); };
+  const trace = (e) => { const at = e.by || e.kind === "skill" || e.kind === "agent" ? "" : stationOf(e); if (at === "board" || at === "jar") stage.traces.leave(at); };
   const effects = {
-    reset() { work.clear(); rest = 0; keyed = null; told = null; round.time = round.calls = 0; }, choices(e, s) { controls.offer(s.choices, s.loadout); }, loadout(e, s) { controls.offer(s.choices, s.loadout); for (const n of ["mode", "effort"]) if (e[n] !== undefined) drag?.settled(n); if (e.haste !== undefined && !e.replay) say("clamp"); },
-    prompt(e) { if (!e.replay) pad.tear(); round.time = round.calls = 0; }, queue() { pad.tear(); }, 
-    tool(e) { work.start(e); round.calls++; }, scry(e) { work.start(e); }, "tool.end"(e) { work.done(e, !e.stopped); }, "tool.error"(e) { work.done(e, false); }, denied(e) { work.done(e, false); }, diff(e) { if (!e.id && !e.replay) { const id = `edit ${now}`; work.start({ ...e, id, kind: "edit" }); work.done({ ...e, id }, true); } else work.done(e, true); },
+    reset() { work.clear(); stage.traces.clear(); rest = 0; keyed = null; told = null; round.time = round.calls = 0; }, choices(e, s) { controls.offer(s.choices, s.loadout); }, loadout(e, s) { controls.offer(s.choices, s.loadout); for (const n of ["mode", "effort"]) if (e[n] !== undefined) drag?.settled(n); if (e.haste !== undefined && !e.replay) say("clamp"); },
+    prompt(e) { stage.traces.leave("leaf"); if (!e.replay) pad.tear(); round.time = round.calls = 0; }, queue() { pad.tear(); }, 
+    tool(e) { work.start(e); round.calls++; trace(e); }, scry(e) { work.start(e); trace(e); }, "tool.end"(e) { work.done(e, !e.stopped); }, "tool.error"(e) { work.done(e, false); }, denied(e) { work.done(e, false); }, diff(e) { if (!e.id && !e.replay) { const id = `edit ${now}`; work.start({ ...e, id, kind: "edit" }); work.done({ ...e, id }, true); } else work.done(e, true); },
     "minion.start"(e) { if (!e.replay) work.join(e); }, "minion.end"(e) { work.part(e); },
     "gate.answer"(e) { answered(e.choice !== "deny"); }, "plan.end"(e) { answered(e.ok); }, "form.end"(e) { answered(e.ok); }, withdraw() { keyed = null; again = false; }, "plan.show"() { glass.bring("question"); }, ask() { glass.bring("question"); },
-    "rest.start"(e) { if (!e.replay) rest = 0.001; }, "rest.end"() { rest = 0; }, interrupt(e, s) { rest = 0; keyed = null; work.halt(); },
+    "rest.start"(e) { if (!e.replay) rest = 0.001; }, "rest.end"() { rest = 0; stage.traces.wipe(); }, interrupt(e, s) { rest = 0; keyed = null; work.halt(); },
   };
   const toggleText = () => { size = size === "normal" ? "small" : "normal"; try { localStorage.setItem(TEXT_KEY, size); } catch { /* same */ } fresh(); }, nothing = () => {};
   const harness = createHarness({ game, input, glass, live, sound, effects, local: { "/menu": () => menu.toggle(), "/text": toggleText },
