@@ -31,3 +31,5 @@ agent-skin/concepts/**/log.txt
 agent-skin/concepts/**/*.jsonl
 
 agent-skin/concepts/**/*.m4a
+
+agent-skin/concepts/falling-blocks/source-ui/index.html
