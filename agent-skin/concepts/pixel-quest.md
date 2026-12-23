@@ -2,11 +2,11 @@
 
 **In one sentence:** you stand in a world of blocks, tool in hand, and your work is written on the wall before you.
 A bow to Minecraft that a player recognises in one second (user, 2026-12-23, on the first pictures: "does not look like minecraft at all, please redesign").
-Status: **the user chose layout D, the shore** ("i love" it, 2026-12-23). Corrected still: `pixel-quest/layout-d2.jpg`. The live version is being built. C, at home, was not chosen; it can be a second place later. `layout-a.jpg` and `layout-b.jpg` are **rejected** (small bricks, fur, a storybook side view).
+Status: **the user chose layout D, the shore** ("i love" it, 2026-12-23). Corrected still: `pixel-quest/layout-d2.jpg` ("good, the vibe of pixel quest is very correct"). **The live theme is in `src/themes/pixel/` as a draft:** it comes only by name (`/theme pixel`, `--theme pixel`), not with Option+N and not by chance. C, at home, was not chosen; it can be a second place later. `layout-a.jpg` and `layout-b.jpg` are **rejected** (small bricks, fur, a storybook side view).
 
 **Look:** one block size, textures of 16 x 16 hard pixels, seen through your own eyes, arm and pickaxe at the lower right. Grass, planks, logs, torches, chest, bed, square sun, flat clouds, box-shaped animals. Simple blocks, beautiful light: low sun, soft shadows, torch glow, reflections.
 **Own work:** every texture, animal, icon and letter is drawn in our code. No files, logo, name or characters of the game.
-**Fonts:** labels in a pixel face (own 5 x 7 letters in the pictures; for Chinese and Japanese propose DotGothic16 or Fusion Pixel, open licences, to be checked). Text and code never in pixels: National Park and Sometype Mono, with the fonts for Chinese and Japanese that Season has.
+**Fonts:** labels in a pixel face, drawn by the theme (`paper.js`). Text and code never in pixels: National Park and Sometype Mono, with the fonts for Chinese and Japanese that Season has.
 
 ## Two layouts, both drawn by three.js in real blocks
 | | C: At home (`pixel-quest/layout-c.jpg`) | D: The shore (`pixel-quest/layout-d.jpg`) |
@@ -66,7 +66,8 @@ Read: the book opens. Search: the spyglass comes up, a lamp runs along the land.
 - **Easter eggs, by a hidden growing chance:** Clawd as a box-shaped animal; a pig with a saddle passes; a square moon with a face; the submarine of Abyss far out.
 
 ## Light and speed
-The light of sky, sun and torches is worked out once on the graphics card for each place (about a second); then only the sun's shadow, water and torches move. The pictures use 64 passes for soft edges; the theme has to do with one, so edges and shadows will be a little harder. The code of the pictures is in `pixel-quest/source/`, a study to build from, not yet a theme.
+The light of sky, sun and torches is worked out on the graphics card for each place, hour by hour, and kept; then only the sun's shadow, water and torches move. An hour that is needed at once (a long session is opened) is worked out first.
+Measured once at 3456 x 2234, before the last small changes: median 3.6 to 4.9 ms a frame, worst 9.7; the limit is 10. The code of the still pictures is in `pixel-quest/source/`.
 
 ## Time of day = context
 | Context used | Hour | Light |
@@ -79,5 +80,16 @@ The light of sky, sun and torches is worked out once on the graphics card for ea
 
 The sun moves on softly and never jumps. Compaction = the bed: the screen dims, then a new morning on a coast composed anew from parts (rocks, arch, lighthouse, jetty, house, sandbank, boat).
 
-## Order of work
-1. Done: the user chose D; still d2. 2. The shore live, 10 ms a frame, all of level 1 clickable, all hours at 7:1. 3. Tools test, small and large windows, Chinese and Japanese, reduced motion. 4. Into `src/themes/pixel/`, entries in the shared files. 5. The user looks. 6. `THEMES.md`.
+## The live theme
+The tables above are the plan. What follows is built and measured.
+
+| Part | How it is |
+|---|---|
+| Text | About 8 % smaller than in the still. Half a line between paragraphs, tool rows 1.6 lines high, the question bold and 1.2 times as large: options `heights`, `bold`, `large` of `src/engine/text.js` |
+| Strip | One light ground behind 5 h, 7 d, Tasks, slots and Menu, 50 to 62 % dark depending on the hour |
+| Answers | On the rock with an empty row between them; on the post three small buttons with a strip between them that does nothing. Pressed and let go on the same one, or nothing happens |
+| Portal | Only the violet part can be pressed, so that an animal before it is not missed |
+| Voice | Friendly, plain, practical: `server/voices.js` |
+| Contrast | Text on the rock 7.5 and more at 12 of 13 hours; at the golden hour one of 630 places (code on its grey ground) has 6.9. White on the strip 5.3 and more. On wood, worked out from the colours: names 8.6, text 7.1, notes 5.5, the red of a failure 4.8 |
+
+**Open:** the user looks. With Codex the prompt still says "Message Claude". In a window 700 wide the model card is not shown and most animals are outside the picture. Then the rules for `THEMES.md`, and Option+N when the user agrees.
