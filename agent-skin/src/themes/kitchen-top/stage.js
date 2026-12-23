@@ -40,7 +40,7 @@ export function createStage({ renderer, still, ink }) {
   pass(`${NOW} void main(){ vec2 p=view.xy+v*view.zw,s=(p+M)/(size+2.*M); gl_FragColor=vec4(texture2D(plate,vec2(s.x,1.-s.y)).rgb,1.); }`, table);
   pass(`${NOW} ${GL}
     void main(){ vec2 p=view.xy+v*view.zw; vec3 c=texture2D(table,vec2(v.x,1.-v.y)).rgb; vec2 at=v,q=(p-paper.xy)/(paper.zw-paper.xy);
-      if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){ float z=texture2D(relief,vec2(q.x,1.-q.y)).r*.08; at+=(p-eye)*(-z/9.)/view.zw; } // where this spot of the sheet would lie if the sheet were flat
+      if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){ float z=(texture2D(relief,vec2(q.x,1.-q.y)).r-.208)*.08; at+=(p-eye)*(-z/9.)/view.zw; } // where this spot of the sheet would lie if the sheet were flat, at its middle height (.208): with the whole height all words stood 5 px above the place that takes the press
       vec2 px=1./vec2(textureSize(ink,0)),wob=(vec2(grain(p*.42),grain(p*.42+37.))-.5)*.5*px; vec2 k=vec2(at.x,1.-at.y)+wob; vec4 t=texture2D(ink,k); if(t.a>.003){
         float fib=grain(p*vec2(.22,1.1))*.5+grain(p*vec2(1.2,.25)+9.)*.5,press=grain(p*.018+3.),rim=(texture2D(ink,k+vec2(px.x*1.3,0.)).a+texture2D(ink,k-vec2(px.x*1.3,0.)).a+texture2D(ink,k+vec2(0.,px.y*1.3)).a+texture2D(ink,k-vec2(0.,px.y*1.3)).a)*.25;
         float a=smoothstep(.10,.90,t.a)*(1.-.075*smoothstep(.55,.95,fib)-.025*(1.-press)-.02*smoothstep(.7,1.,rim)); vec3 tint=t.rgb/t.a; c=code(real(c)*mix(vec3(1.),tint,clamp(a,0.,1.))); } // more ink gathers at the edge of a letter, a little less in its middle and on the ridges of the fibres
