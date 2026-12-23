@@ -1,0 +1,106 @@
+// Holds the one session that is open, and changes it for another of the same folder.
+import { changed, nameOf, voiceOf } from "./voices.js";
+import { oneLine } from "./describe.js";
+import { createEditors } from "./editor.js";
+import { createFiles } from "./files.js";
+import { earlierPrompts, followKeys } from "./keys.js";
+import { readOrder } from "./orders.js";
+
+const MOST = 12, AGENTS = { claude: () => import("./claude.js"), codex: () => import("./codex.js") };
+
+export async function createDesk({ cwd, agent = "claude", model, language, addition, theme, broadcast, onExit = () => {} }) {
+  // The voice belongs to the theme that is on. A session is told at its start, and once more after the theme has changed. One that is reopened keeps its old system prompt, so it is told with the next message.
+  let look = nameOf(theme), told = look;
+  const voice = theme && { start(again) { told = again ? null : look; return voiceOf(look); }, news() { if (told === look) return null; told = look; return changed(look); } };
+  const adapter = (await AGENTS[agent]()).connect({ cwd, model, language, addition, voice }), findFiles = createFiles(cwd), editors = createEditors(), keys = followKeys((bindings) => broadcast([{ type: "keys", bindings }]));
+
+  let current, list = [], switching = false, leaving = false, closed = false, reading = 0;
+
+  const start = (options = {}) => {
+    let session; // still empty while createSession sends its first events
+    session = adapter.start({
+      ...options,
+      // Until it is the open one, a session keeps quiet.
+      broadcast: (events) => session === current && !leaving && broadcast(events),
+      onTurnEnd: () => session === current && refresh(),
+      onReset: () => { if (session === current) { broadcast(snapshot()); refresh(); } },
+    });
+    return session;
+  };
+  const sessions = () => ({ type: "sessions", list: list.map((x) => ({ ...x, current: x.id === current.id })) });
+  const snapshot = () => [...current.snapshot(), sessions(), ...(keys.blocks.length ? [{ type: "keys", bindings: keys.blocks }] : [])];
+  const notice = (level, text, more) => broadcast([{ type: "notice", level, text, ...more }]);
+
+  const refresh = async () => {
+    const turn = ++reading;
+    try {
+      const found = await adapter.list();
+      if (closed || turn !== reading) return;
+      list = found.slice(0, MOST).map(({ id, title, at, branch }) => ({ id, title: oneLine(title, 80), at, ...(branch && { branch }) }));
+      broadcast([sessions()]);
+    } catch { /* the list stays as it was */ }
+  };
+
+  const change = async (confirm, sure, prepare) => {
+    if (switching) return notice("info", "Another session is already being opened.");
+    const blocked = () => {
+      if (!current.busy || sure === true) return false;
+      notice("warn", `This would stop ${current.busy}. Choose it again to go ahead.`, { confirm });
+      return true;
+    };
+    if (blocked()) return;
+    switching = true;
+    let next;
+    try {
+      await current.ready; // only then are the model and mode of the launch known
+      const { options, text } = await prepare();
+      next = start({ ...current.launch, ...options });
+      const ready = await Promise.race([next.ready, new Promise((resolve) => setTimeout(resolve, 30_000, "late"))]);
+      if (ready !== true) throw new Error(ready === "late" ? "It did not answer in time." : next.problem);
+      // The agent can start working by itself while the other session opens.
+      if (closed || blocked()) return void (await next.finish());
+      leaving = true;
+      await current.finish();
+      if (closed) return void next.close();
+      current = next; leaving = false;
+      broadcast(snapshot());
+      if (text) notice("info", text);
+      refresh();
+    } catch (error) {
+      next?.close();
+      if (!closed) notice("error", `Could not open that session. ${oneLine(error.message, 300)}`);
+    } finally { switching = leaving = false; }
+  };
+
+  const actions = {
+    resume({ id, sure }) {
+      if (!list.some((x) => x.id === id)) return notice("error", "That session is not in this folder's list.");
+      if (id === current.id) return notice("info", "That session is already open.");
+      return change({ act: "resume", id }, sure, () => adapter.reopen(id));
+    },
+    fresh({ sure }) { return change({ act: "fresh" }, sure, async () => ({ options: {} })); },
+  };
+
+  current = start();
+  refresh();
+  return {
+    snapshot, refresh,
+    act(name, payload, reply) {
+      if (name === "files") return void findFiles(payload.query).then((found) => reply([{ type: "files", query: String(payload.query ?? ""), list: found }]), () => {});
+      if (name === "history") return void (agent === "claude" ? earlierPrompts(cwd) : Promise.resolve([])).then((found) => reply([{ type: "history", list: found }]), () => {});
+      if (name === "editor") { const back = (e) => reply([{ type: "editor", page: payload.page, ...e }]); return editors.edit(payload.text, { view: payload.view === true, onSave: (text) => back({ text }), onProblem: (note) => back({ note }) }); }
+      if (name === "look") { look = nameOf(payload.theme) ?? look; return; }
+      if (name === "visit") return void reply(current.story?.(payload.id) ?? []);
+      if (name === "exit") return void current.finish().finally(onExit);
+      if (Object.hasOwn(actions, name)) return void actions[name](payload);
+      // What is sent now would go to a session that is about to close.
+      if (switching && name === "order") return notice("warn", "Another session is opening. Send your message again in a moment.");
+      if (leaving) return;
+      if (name !== "order" && name !== "now") return current.act(name, payload);
+      const { problem, order } = readOrder(payload);
+      if (problem) notice("error", `${problem} Nothing was sent.`);
+      else if (order || name === "now") current.act(name, order);
+    },
+    close() { closed = true; keys.close(); editors.close(); current.close(); },
+  };
+}

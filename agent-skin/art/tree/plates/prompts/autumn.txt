@@ -1,0 +1,6 @@
+Use your built-in image generation tool to EDIT the attached picture into ONE new image, highest quality, same landscape 16:9 size. Then copy the finished file to ./concept.png in the current directory. Do not draw it with code, do not search the web, do not write other files.
+
+The attached picture is a photograph. Keep exactly the same camera, framing, scale, light and colours. Everything that is not named below stays in precisely the same place, pixel for pixel, nothing moved, nothing added. No text, no logo. It must still look like a real photograph.
+
+The change:
+It is autumn: all leaves have turned to gold, amber, copper and rust brown, a little thinner than in summer, some twigs already bare; all branches stay exactly where they are. A few fallen oak leaves lie on the bough and on the moss. The fern is yellowish. The woods in the valley are brownish gold in the same mist, light a little warmer.

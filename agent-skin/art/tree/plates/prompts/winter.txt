@@ -1,0 +1,6 @@
+Use your built-in image generation tool to EDIT the attached picture into ONE new image, highest quality, same landscape 16:9 size. Then copy the finished file to ./concept.png in the current directory. Do not draw it with code, do not search the web, do not write other files.
+
+The attached picture is a photograph. Keep exactly the same camera, framing, scale, light and colours. Everything that is not named below stays in precisely the same place, pixel for pixel, nothing moved, nothing added. No text, no logo. It must still look like a real photograph.
+
+The change:
+It is deep winter: no leaves at all, all branches and fine twigs bare and exactly where they are. Fresh soft snow lies on the upper side of every limb, on the bough, on the rim of the knot hole and in the bark cracks, a few centimetres thick, following the shapes; frost on the twigs; bark, some moss and lichen still visible on the sides. The fern is frosted. The valley woods are white and grey-blue in cold mist, pale cold sky, soft bluish shadows.

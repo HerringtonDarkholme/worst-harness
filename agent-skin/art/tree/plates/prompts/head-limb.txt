@@ -1,0 +1,3 @@
+Use your built-in image generation tool to EDIT the attached picture into ONE new image, highest quality, same square size and shape. Then copy the finished file to ./concept.png in the current directory. Do not draw it with code, do not search the web, do not write other files.
+The attached picture shows a broken old oak limb with a large pale split wood face, standing before a plain grey background. Every splinter, bark ridge, moss cushion, lichen and edge keeps precisely its place, outline and size, pixel for pixel. The large pale wood face in the middle stays completely unchanged: same light cream colour, same fine calm grain, no marks, no shade, no snow. The grey background stays plain and even. No text. Real photograph, razor-sharp.
+The change:

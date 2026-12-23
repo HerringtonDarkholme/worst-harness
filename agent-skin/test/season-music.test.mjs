@@ -1,0 +1,11 @@
+// When the trouble music plays in Season One. Run: node test/season-music.test.mjs
+import assert from "node:assert/strict"; import test from "node:test";
+import { createGame } from "../src/core.js"; import { story, score } from "../src/themes/season/score.js";
+const start = () => { const game = createGame(); let now = 1000, id = 0; const state = story(game, { clock: () => now }), send = (e) => game.send(e), call = (end, more = {}) => { const i = `t${id++}`; send({ type: "tool", id: i, name: "Bash", detail: "x", ...more }); send({ type: end, id: i, name: "Bash", ...more }); }; send({ type: "prompt", text: "go" }); send({ type: "turn.start" }); return { game, send, call, state, on: () => !!state().trouble, pass: (s) => (now += s) }; };
+const fail = (g, n = 3, more) => { for (let i = 0; i < n; i++) g.call("tool.error", more); };
+test("three failures in a row start it, the next success ends it", () => { const g = start(); fail(g, 2); assert(!g.on()); fail(g, 1); assert(g.on()); g.call("tool.end"); assert(!g.on()); });
+test("a success in between starts the count again", () => { const g = start(); fail(g, 2); g.call("tool.end"); fail(g, 2); assert(!g.on()); });
+test("no more than once in ten minutes", () => { const g = start(); fail(g); g.call("tool.end"); g.pass(599); fail(g); assert(!g.on()); g.call("tool.end"); g.pass(2); fail(g); assert(g.on()); });
+test("not from subagents, a replay, or a call that was only stopped", () => { const g = start(); fail(g, 5, { by: "a" }); assert(!g.on()); fail(g, 5, { replay: true }); assert(!g.on()); g.call("tool.end", { stopped: true }); assert(!g.on()); });
+test("a subagent's success does not end it; the end of the work does", () => { const g = start(); fail(g); g.call("tool.end", { by: "a" }); assert(g.on()); g.call("tool.end", { stopped: true }); assert(g.on()); g.send({ type: "turn.end" }); assert(!g.on()); });
+test("every sound the theme asks for is there", async () => { const { readFileSync, readdirSync } = await import("node:fs"), dir = new URL("../src/themes/season/", import.meta.url), missing = new Set(); for (const f of readdirSync(dir).filter((n) => n.endsWith(".js"))) for (const m of readFileSync(new URL(f, dir), "utf8").matchAll(/(?:speak|tell)\("([a-z.]+)"/g)) if (!score.sfx[m[1]]) missing.add(`${f}: ${m[1]}`); assert.deepEqual([...missing], []); });

@@ -1,0 +1,6 @@
+Use your built-in image generation tool to EDIT the attached picture into ONE new image, highest quality, same landscape 16:9 size. Then copy the finished file to ./concept.png in the current directory. Do not draw it with code, do not search the web, do not write other files.
+
+The attached picture is a photograph. Keep exactly the same camera, framing, scale, light and colours. Everything that is not named below stays in precisely the same place, pixel for pixel, nothing moved, nothing added. No text, no logo. It must still look like a real photograph.
+
+The change:
+Remove the whole tree: all branches, leaves, twigs, the trunk at the right and the big mossy bough along the bottom. Only the pale misty sky and the hazy valley with its soft wooded hills in their present season colours remain, continued naturally to the right edge and down to the bottom edge, where the nearer woods get slightly clearer. The left part of the valley and the sky stay exactly as they are. No tree in the foreground, no clouds.

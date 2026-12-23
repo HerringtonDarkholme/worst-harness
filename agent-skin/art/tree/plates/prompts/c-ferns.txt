@@ -1,0 +1,6 @@
+Use your built-in image generation tool to generate ONE new image, highest quality, landscape 3:2. Then copy the finished file to ./concept.png in the current directory. Do not draw it with code, do not search the web, do not write other files.
+
+Studio photographs of cut plant parts for a nature film, true to botany, razor-sharp, natural colours, soft light from the upper left as in misty morning sun with a little light shining through the leaves. All parts lie well apart from each other with much empty space, complete, nothing cut off at the edge, nothing touching, on ONE completely plain, even, flat magenta-free mid grey background (#8a8a8a) without shadow, gradient, table or texture. No text, no numbers, no frames, no logo.
+
+The sheet:
+Six fronds of a small polypody fern in a row, each upright with the stalk end at the bottom, slightly arching, three bending to the left and three to the right, different in size, fresh green with light shining through.

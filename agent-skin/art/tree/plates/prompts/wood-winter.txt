@@ -1,0 +1,6 @@
+Use your built-in image generation tool to EDIT the attached picture into ONE new image, highest quality, same landscape 16:9 size. Then copy the finished file to ./concept.png in the current directory. Do not draw it with code, do not search the web, do not write other files.
+
+The attached picture is a photograph. Keep exactly the same camera, framing, scale, light and colours. Everything that is not named below stays in precisely the same place, pixel for pixel, nothing moved, nothing added. No text, no logo. It must still look like a real photograph.
+
+The change:
+Remove all leaves and all the slender branches that grow to the left into the open sky, and the leafy twigs at the top. Keep only the massive trunk at the right with its big upper limb stubs that belong to the trunk mass, and the big mossy bough along the bottom with knot hole, snow, moss, lichen and frosted ferns, exactly as they are. Where branches were attached the bark of the trunk simply continues. Behind it everything (sky and valley) is one completely plain flat strong green (#40a040) without any structure.

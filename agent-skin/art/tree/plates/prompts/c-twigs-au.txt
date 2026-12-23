@@ -1,0 +1,4 @@
+Use your built-in image generation tool to EDIT the attached picture into ONE new image, highest quality, same size and shape. Then copy the finished file to ./concept.png in the current directory. Do not draw it with code, do not search the web, do not write other files.
+The attached picture shows cut plant parts on a plain grey background. Every part keeps precisely its place, outline and size, the grey background stays plain and even, no shadows, no text. Real photograph, razor-sharp.
+The change:
+All leaves have turned to autumn colours, each a little different: gold, amber, copper, rust brown, some with green rests along the veins or small brown spots. Acorns are brown.

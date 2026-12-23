@@ -1,0 +1,17 @@
+// Drawing tools: smooth curves, ink lines that swell and thin out, and cel shapes.
+const r = (n) => Math.round(n * 10) / 10;
+export const spline = (pts, closed = false, k = 0.5) => { // Catmull-Rom as cubic curves; a point [x, y, 1] is a sharp corner
+  const n = pts.length, at = (i) => (closed ? pts[(i + n) % n] : pts[Math.max(0, Math.min(n - 1, i))]); let d = `M${r(pts[0][0])} ${r(pts[0][1])}`;
+  for (let i = 0; i < (closed ? n : n - 1); i++) { const [p0, p1, p2, p3] = [at(i - 1), at(i), at(i + 1), at(i + 2)], t = k / 3 * 2; const a = p1[2] ? [p1[0] + (p2[0] - p1[0]) * 0.3, p1[1] + (p2[1] - p1[1]) * 0.3] : [p1[0] + (p2[0] - p0[0]) * t / 2 * 1, p1[1] + (p2[1] - p0[1]) * t / 2]; const b = p2[2] ? [p2[0] - (p2[0] - p1[0]) * 0.3, p2[1] - (p2[1] - p1[1]) * 0.3] : [p2[0] - (p3[0] - p1[0]) * t / 2, p2[1] - (p3[1] - p1[1]) * t / 2]; d += `C${r(a[0])} ${r(a[1])} ${r(b[0])} ${r(b[1])} ${r(p2[0])} ${r(p2[1])}`; }
+  return d + (closed ? "Z" : "");
+};
+const walk = (pts, steps = 14, closed = false) => { const out = [], n = pts.length, at = (i) => (closed ? pts[(i + n) % n] : pts[Math.max(0, Math.min(n - 1, i))]); for (let i = 0; i < (closed ? n : n - 1); i++) { const [p0, p1, p2, p3] = [at(i - 1), at(i), at(i + 1), at(i + 2)], m1 = p1[2] ? [p2[0] - p1[0], p2[1] - p1[1]] : [(p2[0] - p0[0]) / 2, (p2[1] - p0[1]) / 2], m2 = p2[2] ? [p2[0] - p1[0], p2[1] - p1[1]] : [(p3[0] - p1[0]) / 2, (p3[1] - p1[1]) / 2]; for (let s = 0; s < steps; s++) { const t = s / steps, t2 = t * t, t3 = t2 * t; out.push([0, 1].map((c) => (2 * t3 - 3 * t2 + 1) * p1[c] + (t3 - 2 * t2 + t) * m1[c] + (-2 * t3 + 3 * t2) * p2[c] + (t3 - t2) * m2[c])); } } out.push(closed ? out[0] : pts[n - 1].slice(0, 2)); return out; };
+export const trace = (pts, closed) => { const w = walk(pts, 14, closed); return `M${w.map(([x, y]) => `${r(x)} ${r(y)}`).join("L")}${closed ? "Z" : ""}`; };
+// An ink line. swell(t) gives the width along the way; the default is thin, full, thin.
+export const line = (pts, width = 4, color = "#2b2433", swell = (t) => 0.25 + 0.75 * Math.sin(Math.PI * Math.min(1, t * 1.02)) ** 0.7, extra = "") => { const w = walk(pts), n = w.length, L = [], R = []; for (let i = 0; i < n; i++) { const a = w[Math.max(0, i - 1)], b = w[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], q = Math.hypot(dx, dy) || 1, h = (width * swell(i / (n - 1))) / 2; L.push([w[i][0] - (dy / q) * h, w[i][1] + (dx / q) * h]); R.push([w[i][0] + (dy / q) * h, w[i][1] - (dx / q) * h]); } return `<path fill="${color}" ${extra} d="M${[...L, ...R.reverse()].map(([x, y]) => `${r(x)} ${r(y)}`).join("L")}Z"/>`; };
+export const fill = (pts, color, extra = "") => `<path fill="${color}" ${extra} d="${trace(pts, true)}"/>`;
+// A cel shape: flat colour, things drawn inside it (clipped), and an ink outline around.
+let ids = 0;
+export const cel = (pts, color, inside = "", { width = 4, ink = "#2b2433", extra = "" } = {}) => { const id = `c${ids++}`, d = trace(pts, true); return `<clipPath id="${id}"><path d="${d}"/></clipPath><path d="${d}" fill="${color}" stroke="${ink}" stroke-width="${width}" stroke-linejoin="round" ${extra}/><g clip-path="url(#${id})">${inside}</g>`; };
+export const mirror = (pts, x = 0) => pts.map(([a, ...b]) => [2 * x - a, ...b]);
+export const group = (inside, { x = 0, y = 0, turn = 0, scale = 1, id, extra = "" } = {}) => `<g ${id ? `id="${id}"` : ""} ${extra} transform="translate(${x} ${y}) rotate(${turn}) scale(${scale})">${inside}</g>`;

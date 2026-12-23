@@ -1,0 +1,1 @@
+import { defs, figure } from "./sonnet.mjs"; import { group } from "./ink.mjs"; process.stdout.write(`<defs>${defs}</defs>` + group(figure(process.argv[2] ?? "calm"), { x: 360, y: 260, scale: 0.92 }) + group(figure(process.argv[3] ?? "calm"), { x: 1000, y: 480, scale: 1.75 }));

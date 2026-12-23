@@ -1,0 +1,22 @@
+<!doctype html><meta charset=utf-8><title>Tiny Town, words</title>
+<style>
+FONTS
+*{box-sizing:border-box;margin:0}body{width:3456px;height:2234px;position:relative;overflow:hidden;font-family:"National Park";font-weight:500;-webkit-font-smoothing:antialiased}
+#pic{position:absolute;inset:0;width:100%;height:100%}.b{position:absolute;display:flex;align-items:center;white-space:pre}
+.row{position:absolute;white-space:pre;font-size:52px}.h{font-weight:700}code{font-family:"B612 Mono";font-size:.84em;color:#ffd58a}
+.cell{position:absolute;text-align:center;font-family:"B612 Mono";font-size:55px}.s{justify-content:center;font-weight:700;font-size:31px;color:#fbf6e6}.k{color:#17242c}
+</style><body><img id=pic><script>
+const q=new URLSearchParams(location.search),S=SPOTS_JSON,ink="#fdf6e2",mut="#c8cfcd",hot="#ffd25e",PROSE=2220;
+const add=(c,x,y,w,h,html,st="")=>{const d=document.createElement("div");d.className=c;d.style.cssText=`left:${x}px;top:${y}px;width:${w}px;height:${h}px;${st}`;d.innerHTML=html;document.body.append(d);return d};
+const [rx,ry,rw]=S.reply,H=74,L=(i,html,c="")=>add("row "+c,rx+20,ry+i*H,PROSE,H,html,`line-height:${H-5}px;color:${c=="h"?hot:c=="m"?mut:ink}`);
+["You: The checkout test fails now and then. Find out why and fix it.|m","","Found it: two timers race in the retry|h","The test waits 200 ms, but the retry can start later than that. The payment is then sent","twice, and the test sees the second one. I made three changes:","   1.  <code>src/payments/retry.ts</code> stops the old timer first","   2.  <code>retry.test.ts</code> uses a fake clock, so it no longer waits","   3.  A new test covers the double payment","","The other 47 tests pass. I am moving the last one to the fake clock now, and then I run","all of them once more.","","When they pass, I can commit this for you."].forEach((t,i)=>{const [a,b]=t.split("|");L(i,a,b)});
+const [tx,ty,tw,th]=S.tool,[n,pw]=S.cells,line="Edit  src/payments/retry.test.ts".padEnd(47)+"+14 −3".padStart(9);
+[...line].forEach((c,i)=>c!=" "&&add("cell",tx+i*pw,ty,pw,th,c,`line-height:${th+2}px;color:${i<4?hot:i>52?"#ffb9ad":i>45?"#a5efab":ink}`));
+const sign=(k,t,c="",st="")=>S[k]&&add("b s "+c,...S[k],t,st);
+sign("folder","checkout");sign("branch","fix/retry");sign("cost","$1.42");sign("menu","☰  Menu");sign("clock","5 h: 60% left");sign("week","7 d: 80% left");sign("sessions","Sessions");sign("context","Context 63%");
+for(const [k,t] of[["knob","Effort: High"],["fast","Fast"],["stop","Stop"],["mode","Accept edits"],["deny","Deny"],["allow","Allow"]])sign(k,t,"","font-size:29px");sign("model","Opus 5.6","","font-size:48px;letter-spacing:1px");
+for(const k of["Explore","Review","Tests"])sign(k,k,"k","font-size:33px");
+const [ax,ay,aw]=S.tasks,[m,rh]=S.taskrows;["Tasks","✓  Find the cause","✓  Stop the timer","▸  Use a fake clock","     Test for double pay","     Run all tests",""].forEach((t,i)=>add("b t",ax+4,ay+i*rh,aw-6,rh-5,t,`color:${i?(t[0]=="▸"?hot:t[0]=="✓"?mut:ink):hot};font-weight:${i==0||t[0]=="▸"?700:500};font-size:${i?31:34}px`));
+const [px,py,pw2,ph]=S.prompt;add("b",px+44,py+28,pw2-80,66,'<span style="color:#a3211a;font-weight:700">›</span>  Yes, and open a pull request<span style="display:inline-block;width:4px;height:48px;background:#a3211a;margin-left:6px"></span>',"font-size:46px;color:#17242c");add("b",px+72,py+98,pw2-120,54,"Enter sends it. Claude reads it at the next step.","font-size:31px;color:#363b3b");
+pic.src=q.get("pic");pic.onload=()=>document.title="ready";
+</script>

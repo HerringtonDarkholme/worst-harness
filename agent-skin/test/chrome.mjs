@@ -1,0 +1,20 @@
+// One page in the Chrome of this computer, without a window and without any package. CHROME names another one.
+//   const page = await open(url, {width, height});  await page.run(fn, ...args);  page.errors;  await page.close();
+//   In the page, doing(text) says what comes next. page.doing is the last one, also when the page is stuck in it. page.limit: seconds that one run may take
+import { spawn } from "node:child_process"; import { existsSync } from "node:fs"; import { mkdtemp, readFile, rm } from "node:fs/promises"; import { tmpdir } from "node:os"; import { join } from "node:path";
+const PLACES = [process.env.CHROME, "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/Applications/Chromium.app/Contents/MacOS/Chromium", "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"], wait = (ms) => new Promise((r) => setTimeout(r, ms));
+export async function open(url, { width = 900, height = 600 } = {}) {
+  const chrome = PLACES.find((p) => p && existsSync(p)); if (!chrome) throw new Error("No Chrome found. Set CHROME to its path."); const home = await mkdtemp(join(tmpdir(), "skin-chrome-"));
+  const child = spawn(chrome, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${home}`, "--no-first-run", "--no-default-browser-check", "--mute-audio", "--enable-gpu", ...(process.platform === "darwin" ? ["--use-angle=metal"] : []), "about:blank"], { stdio: "ignore" }), end = async () => { const gone = new Promise((r) => child.once("exit", r)); child.kill(); await Promise.race([gone, wait(4000)]); await rm(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }).catch(() => {}); };
+  let ended = ""; child.once("exit", (code, signal) => { ended = signal ? `ended by ${signal}` : `exit code ${code}`; }); const kill = () => child.kill(); process.on("exit", kill); for (const n of ["SIGINT", "SIGTERM"]) process.once(n, () => process.exit(130));
+  try {
+    let port = ""; for (let i = 0; i < 100 && !port; i++) { await wait(100); port = (await readFile(join(home, "DevToolsActivePort"), "utf8").catch(() => "")).split("\n")[0]; } if (!port) throw new Error("Chrome did not start.");
+    const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json(), socket = new WebSocket(list.find((t) => t.type === "page").webSocketDebuggerUrl); await new Promise((r, no) => { socket.onopen = r; socket.onerror = no; });
+    let n = 0; const open = new Map(), errors = [], out = { errors, doing: "", limit: 240, close: end }, ask = (method, params = {}) => new Promise((yes, no) => { open.set(++n, { yes, no }); socket.send(JSON.stringify({ id: n, method, params })); });
+    socket.onmessage = ({ data }) => { const m = JSON.parse(data), o = open.get(m.id); if (o) { open.delete(m.id); if (m.error) o.no(new Error(m.error.message)); else o.yes(m.result); } else if (m.method === "Runtime.bindingCalled") out.doing = m.params.payload; else if (m.method === "Runtime.exceptionThrown") errors.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text); };
+    socket.onclose = () => setTimeout(() => { for (const o of open.values()) o.no(new Error(`Chrome is gone (${ended || "still running, connection closed"}).`)); open.clear(); }, 300); // Chrome tells how it ended a moment later
+    out.run = async (fn, ...args) => { let clock; const late = new Promise((_, no) => { clock = setTimeout(() => no(new Error(`stuck for ${out.limit} s, last: ${out.doing}`)), out.limit * 1000); }), r = await Promise.race([late, ask("Runtime.evaluate", { expression: `(${fn})(...${JSON.stringify(args)})`, awaitPromise: true, returnByValue: true, userGesture: true })]).finally(() => clearTimeout(clock)); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text); return r.result.value; };
+    await ask("Runtime.enable"); await ask("Runtime.addBinding", { name: "doing" }); await ask("Page.enable"); await ask("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false }); await ask("Page.navigate", { url });
+    return out;
+  } catch (error) { await end(); throw error; }
+}

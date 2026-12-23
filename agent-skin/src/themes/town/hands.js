@@ -1,0 +1,2 @@
+// Made by art/town/poses.py. For every control: x, y, width, height in points of the picture, how many poses, and where its row begins in hands.webp
+export const HANDS = {"knob": [404, 1898, 132, 130, 25, 0], "fast": [660, 1900, 110, 124, 7, 130], "stop": [120, 1886, 190, 146, 9, 254], "mode": [884, 1898, 128, 130, 13, 400], "deny": [2597, 1900, 110, 124, 7, 530], "allow": [2745, 1900, 110, 124, 7, 654]}, SHEET = [3300, 778];

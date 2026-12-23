@@ -1,0 +1,70 @@
+// What burns, glows and flows in the study, drawn by shaders: candle flames, the brazier and its sparks, the gem, the elixir, the scrying water.
+import * as THREE from "three";
+
+// Noise without a texture, for things a few hundred pixels across
+export const NOISE = `float h3(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33); return fract((p.x+p.y)*p.z); }
+  float n3(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }
+  float f3(vec3 p){ return n3(p)*.5+n3(p*2.03+7.)*.27+n3(p*4.1+3.)*.15+n3(p*8.3+5.)*.08; }`;
+const ENV = `uniform sampler2D tEnv; vec3 env(vec3 d){ vec3 c=texture2D(tEnv,vec2(atan(d.x,-d.z)*.1591549+.5,.5-asin(clamp(d.y,-1.,1.))*.3183099)).rgb; return c*c*c*8.; }`;
+const ADD = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, premultipliedAlpha: true };
+const quads = (n, attrs) => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(new Float32Array([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = n; for (const [k, s] of Object.entries(attrs)) { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * s), s); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); } return g; };
+
+/** Flames on wicks. Each is { at, power, tall, wide, lean }: move it and it burns there. */
+export function createFlames(list) {
+  const g = quads(list.length, { aAt: 4, aShape: 4 }), m = new THREE.ShaderMaterial({ ...ADD, uniforms: { uTime: { value: 0 } },
+    vertexShader: "attribute vec4 aAt,aShape; varying vec2 vQ; varying vec4 vS; varying float vP; void main(){ vQ=vec2(position.x*2.,position.y); vS=aShape; vP=aAt.w; vec3 side=normalize(cross(vec3(0.,1.,0.),cameraPosition-aAt.xyz)); vec3 p=aAt.xyz+side*position.x*aShape.y*3.6+vec3(0.,(position.y*1.25-.06)*aShape.x,0.); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }",
+    // blue and thin at the wick, white in the heart, orange at the tip, with a rim that melts into the air
+    fragmentShader: `varying vec2 vQ; varying vec4 vS; varying float vP; uniform float uTime; ${NOISE} void main(){ if(vP<.004) discard; float t=(vQ.y*1.25-.06), s=vS.w; float sway=(n3(vec3(t*1.7-uTime*1.9,s,uTime*.7))-.5)*1.3*t*t+vS.z*t*t*1.6; float x=vQ.x*1.8-sway; float w=1.42*(t<.56?pow(sin(1.5708*clamp(t/.56,0.,1.)),.8):1.)*pow(1.-smoothstep(.24,1.04,t),1.1)*1.06; float r=abs(x)/max(w,.02);
+      float body=smoothstep(1.05,.45,r)*smoothstep(-.02,.05,t)*step(0.,1.02-t); float heart=smoothstep(.85,.1,r)*smoothstep(.12,.36,t)*smoothstep(1.,.55,t); vec3 c=mix(vec3(.05,.10,.5),vec3(.9,.24,.04),smoothstep(0.,.17,t)); c=mix(c,vec3(1.,.47,.14),smoothstep(.15,.42,t)); c=mix(c,vec3(1.,.36,.07),smoothstep(.62,1.,t));
+      float e=mix(.10,1.,smoothstep(.06,.38,t))*mix(1.,.45,smoothstep(.75,1.,t)); vec3 light=c*e*body*(1.6+9.*heart)*vP; float air=exp(-dot(vec2(vQ.x*1.9,(t-.42)*1.5),vec2(vQ.x*1.9,(t-.42)*1.5))*3.2)*.05*vP; gl_FragColor=vec4(light+vec3(1.,.42,.12)*air*(1.-vQ.x*vQ.x)*smoothstep(1.19,.9,t)*smoothstep(-.06,.1,t),body*.55*min(vP,1.)); }` });
+  const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 6;
+  return { mesh, list, update(time) { m.uniforms.uTime.value = time; list.forEach((f, i) => { const p = f.at.isObject3D ? f.at.getWorldPosition(TMP) : f.at; g.attributes.aAt.setXYZW(i, p.x + (f.dx ?? 0), p.y + (f.dy ?? 0), p.z, f.power); g.attributes.aShape.setXYZW(i, f.tall * (0.72 + 0.28 * Math.min(1.35, f.power)), f.wide, f.lean ?? 0, i * 7.3 + 1); }); g.attributes.aAt.needsUpdate = g.attributes.aShape.needsUpdate = true; } };
+}
+const TMP = new THREE.Vector3();
+
+/** The fire in the brazier: tongues that split and tear, over glowing coals, and the sparks that leave it. */
+export function createBrazier(at) {
+  const u = { uTime: { value: 0 }, uPower: { value: 1 }, uTone: { value: new THREE.Color(1, 0.32, 0.05) } }, fire = new THREE.Mesh(new THREE.PlaneGeometry(0.19, 0.17), new THREE.ShaderMaterial({ ...ADD, uniforms: u,
+    vertexShader: "varying vec2 vQ; void main(){ vQ=uv; vec4 o=modelMatrix*vec4(0.,0.,0.,1.); vec3 f=normalize(cameraPosition-o.xyz),s=normalize(cross(vec3(0.,1.,0.),f)); vec3 p=o.xyz+s*position.x+vec3(0.,1.,0.)*(position.y+.068)+f*.01; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }",
+    fragmentShader: `varying vec2 vQ; uniform float uTime,uPower; uniform vec3 uTone; ${NOISE} void main(){ vec2 p=vec2((vQ.x-.5)*2.,vQ.y); float tall=.18+.38*clamp(uPower,0.,2.), t=p.y/tall; vec3 sum=vec3(0.); float hide=0.;
+      for(int i=0;i<2;i++){ float k=float(i), up=uTime*(1.25+.35*k); vec2 q=p; q.x+=(f3(vec3(p.x*2.1+k*9.,p.y*2.6-up,uTime*.35+k*4.))-.5)*.62*smoothstep(.0,.5,p.y)*(1.+k*.3); float tongues=.16+1.12*n3(vec3(q.x*5.6+k*5.,uTime*.55+k*3.,k)); float ragged=f3(vec3(q.x*5.5,p.y*3.4-up*1.5,uTime*.5+k*7.)); float edge=1.-smoothstep(.30,.74,abs(q.x)); float top=t/max(tongues*edge,.05); float d=1.-top-(ragged-.40)*1.25*smoothstep(.05,.8,p.y); float a=smoothstep(.0,.17,d)*smoothstep(.0,.07,p.y)*edge; float hot=smoothstep(.22,.95,d);
+        vec3 c=mix(uTone*vec3(.75,.42,.35),uTone*vec3(1.,1.35,1.5),smoothstep(.05,.5,hot)); c=mix(c,vec3(1.,.70,.32),smoothstep(.55,1.,hot)*.75); sum+=c*a*(.30+1.7*hot)*(1.-.45*k); hide=max(hide,a*.45); }
+      gl_FragColor=vec4(sum*(.25+.55*uPower),hide*min(1.,uPower*1.5)); }` })); fire.position.copy(at); fire.renderOrder = 5; fire.frustumCulled = false;
+  const N = 70, g = quads(N, { aSeed: 4 }); for (let i = 0; i < N; i++) g.attributes.aSeed.setXYZW(i, Math.random(), Math.random(), Math.random(), Math.random()); const s = { uTime: u.uTime, uAt: { value: at.clone() }, uMany: { value: 0.3 } };
+  const sparks = new THREE.Mesh(g, new THREE.ShaderMaterial({ ...ADD, uniforms: s, vertexShader: "attribute vec4 aSeed; uniform float uTime,uMany; uniform vec3 uAt; varying vec2 vQ; varying float vA; void main(){ float life=1.6+2.2*aSeed.x, a=fract(uTime/life+aSeed.y), on=step(aSeed.w,uMany); vQ=vec2(position.x*2.,position.y*2.-1.); vA=on*smoothstep(0.,.08,a)*pow(1.-a,1.4); float n=floor(uTime/life+aSeed.y)*1.7; vec3 p=uAt+vec3((fract(aSeed.z*7.3+n*.37)-.5)*.075,.01,(fract(aSeed.z*3.1+n*.71)-.5)*.06); p+=vec3(sin(a*7.+aSeed.x*20.)*.018*a+.03*a*(aSeed.z-.35),a*(.10+.20*aSeed.x),sin(a*5.+aSeed.z*9.)*.014*a); vec3 f=normalize(cameraPosition-p),r=normalize(cross(vec3(0.,1.,0.),f)),up=cross(f,r); p+=(r*position.x+up*(position.y-.5))*.0017*(.6+aSeed.z)*on; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }", fragmentShader: "varying vec2 vQ; varying float vA; void main(){ float d=max(0.,1.-dot(vQ,vQ)); gl_FragColor=vec4(vec3(1.,.36,.06)*d*d*vA*9.,0.); }" })); sparks.frustumCulled = false; sparks.renderOrder = 6;
+  return { group: new THREE.Group().add(fire, sparks), tone: u.uTone.value, update(time, power) { u.uTime.value = time; u.uPower.value = power; s.uMany.value = Math.min(1, 0.12 + power * 0.42); } };
+}
+
+/** Cut stone with a fire asleep inside. Each facet bends the room behind it its own way, and mirrors the room before it. */
+export function gemMaterial(env) {
+  return new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { tEnv: { value: env }, uTime: { value: 0 }, uTone: { value: new THREE.Color(1, 0.30, 0.06) }, uPower: { value: 1 }, uCentre: { value: new THREE.Vector3() }, uRoom: { value: 1 } },
+    vertexShader: "varying vec3 vW,vL; void main(){ vL=position; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }",
+    fragmentShader: `varying vec3 vW,vL; uniform vec3 uTone,uCentre; uniform float uTime,uPower,uRoom; ${ENV} ${NOISE}
+      void main(){ vec3 n=normalize(cross(dFdx(vW),dFdy(vW))),v=normalize(vW-cameraPosition); if(dot(n,v)>0.) n=-n; vec3 deep=uTone*uTone*vec3(1.,.75,1.)+uTone*.02; float f=.05+.95*pow(1.-max(dot(n,-v),0.),5.); vec3 c=vec3(0.); vec3 facet=floor(n*4.+.5);
+        for(int i=0;i<3;i++){ float eta=1./(1.50+.05*float(i)); vec3 t=refract(v,n,eta); vec3 in2=normalize(vec3(h3(facet+1.),h3(facet+5.),h3(facet+9.))-.5+.55*normalize(vW-uCentre)); vec3 o=reflect(t,-normalize(in2+t*.4)); vec3 e=env(o); if(i==0) c.r=e.r; else if(i==1) c.g=e.g; else c.b=e.b; }
+        float glow=0.,veil=0.; vec3 t=refract(v,n,1./1.55); for(int i=0;i<5;i++){ vec3 p=vL+t*(.0035+.0065*float(i)); float a=n3(p*95.+vec3(0.,-uTime*.22,uTime*.09)); glow+=pow(a,3.5); veil+=smoothstep(.62,.78,n3(p*230.+9.)); }
+        float core=exp(-dot((vW-uCentre)*vec3(1.,.55,1.),(vW-uCentre)*vec3(1.,.55,1.))*1500.); float side=.45+.9*h3(facet+3.);
+        c=(.10+min(c,vec3(2.)))*deep*.9*uRoom*(.15+.75*side*side)+deep*(glow*.22+core*.95*side*side*side+veil*.05)*uPower; c+=mix(uTone,vec3(1.),.55)*pow(core,3.)*uPower*.12; c+=min(env(reflect(v,n)),vec3(3.))*f*uRoom; vec3 k=normalize(vec3(-.62,.35,.70)); c+=vec3(1.,.62,.38)*pow(max(dot(reflect(v,n),k),0.),60.)*.7*uRoom; gl_FragColor=vec4(c,1.); }` });
+}
+
+/** The elixir in a flask, from the profile of its glass: level(0..1). It sways when it is told to, and its light swirls slowly. */
+export function createMana(spec, env) {
+  const R = 40, H = 18, s = spec, prof = s.r.map(([r, z]) => [r - 0.0034 * (s.full / 0.092), z]), wide = (z) => { let i = 0; while (i < prof.length - 2 && prof[i + 1][1] < z) i++; const [a, b] = [prof[i], prof[i + 1]], k = Math.min(1, Math.max(0, (z - a[1]) / (b[1] - a[1]))); return Math.max(0.0005, a[0] + (b[0] - a[0]) * k); }, low = prof[0][1] + 0.0028 * (s.full / 0.092);
+  const count = (R + 1) * (H + 3), pos = new Float32Array(count * 3), kind = new Float32Array(count), idx = []; for (let j = 0; j < H + 2; j++) for (let i = 0; i < R; i++) { const a = j * (R + 1) + i, b = a + R + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+  const g = new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(pos, 3)).setAttribute("aTop", new THREE.BufferAttribute(kind, 1)); g.setIndex(idx);
+  const u = { tEnv: { value: env }, uTime: { value: 0 }, uLevel: { value: 1 }, uTilt: { value: new THREE.Vector2() }, uPower: { value: 1 }, uFizz: { value: 0 }, uRoom: { value: 1 }, uSeed: { value: s.wobble * 11 } };
+  const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, side: THREE.DoubleSide,
+    vertexShader: "attribute float aTop; uniform vec2 uTilt; uniform float uLevel; varying vec3 vW,vL,vN; varying float vT; void main(){ vec3 p=position; float k=smoothstep(.55,1.,p.y/max(uLevel,.001)); p.y+=dot(uTilt,p.xz)*k; vL=p; vT=aTop; vN=normalize(mat3(modelMatrix)*vec3(p.x,0.,p.z)+1e-6); vec4 w=modelMatrix*vec4(p,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }",
+    fragmentShader: `varying vec3 vW,vL,vN; varying float vT; uniform float uTime,uLevel,uPower,uFizz,uRoom,uSeed; ${ENV} ${NOISE} void main(){ vec3 v=normalize(cameraPosition-vW), q=vL*vec3(1.,.55,1.); float a=uTime*.10+uSeed; q.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*q.xz; vec3 w=vec3(n3(q*40.+uTime*.10),n3(q*40.+9.-uTime*.07),uSeed)*1.7; float s=f3(q*46.+w), swirl=smoothstep(.36,.64,s), face=vT>.5?1.:max(dot(vN,v),0.); float up=clamp(vL.y/max(uLevel,.001),0.,1.);
+        vec3 c=mix(vec3(.002,.009,.060),vec3(.018,.125,.52),swirl)*(mix(.35,.85,up)+.7*smoothstep(.93,1.,up))*mix(.35,1.3,smoothstep(.05,.8,face)); vec3 cell=floor(vL*420.+vec3(0.,-uTime*(.6+uFizz*9.),0.)); float dot_=step(.985-.05*uFizz,h3(cell))*(.4+.6*sin(uTime*1.7+h3(cell+3.)*40.)); c+=vec3(.55,.85,1.)*max(dot_,0.)*.75; if(vT>.5) c+=vec3(.02,.10,.32)*(.5+n3(vec3(vL.xz*90.,uTime*.4)));
+        vec3 n=vT>.5?vec3(0.,1.,0.):vN; float f=.03+.6*pow(1.-max(dot(n,v),0.),4.); gl_FragColor=vec4(c*uPower+env(reflect(-v,n))*f*uRoom,1.); }` }));
+  let now = -1; const set = (k) => { k = Math.min(1, Math.max(0.03, k)); if (Math.abs(k - now) < 0.0005) return; now = k; const top = low + (s.full - low) * k; u.uLevel.value = top - low; let o = 0; for (let j = 0; j < H + 3; j++) { const z = j <= H ? low + (top - low) * (j / H) ** 0.8 : top, r = j < H ? wide(z) : j === H ? wide(top) - 0.0004 : j === H + 1 ? wide(top) * 0.6 : 0.0003; for (let i = 0; i <= R; i++, o++) { const a = (i / R) * Math.PI * 2; pos[o * 3] = Math.cos(a) * r; pos[o * 3 + 1] = z - low; pos[o * 3 + 2] = Math.sin(a) * r; kind[o] = j > H ? 1 : 0; } } g.attributes.position.needsUpdate = g.attributes.aTop.needsUpdate = true; };
+  mesh.position.set(s.at[0], s.at[2] + low, -s.at[1]); mesh.frustumCulled = false; set(s.rest);
+  return { mesh, uniforms: u, set, get level() { return now; } };
+}
+
+/** The water in the scrying bowl: black, a few stars. uGlow wakes it: light turns in it and rings run over it. */
+export const waterMaterial = (env) => new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { tEnv: { value: env }, uTime: { value: 0 }, uGlow: { value: 0 }, uTone: { value: new THREE.Color(0.35, 0.72, 1) }, uCentre: { value: new THREE.Vector3() }, uRoom: { value: 1 } },
+  vertexShader: "varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }",
+  fragmentShader: `varying vec3 vW; uniform vec3 uTone,uCentre; uniform float uTime,uGlow,uRoom; ${ENV} ${NOISE} void main(){ vec2 d=(vW-uCentre).xz/.058; float r=length(d),a=atan(d.y,d.x); vec3 v=normalize(cameraPosition-vW); float turn=uTime*(.07+.35*uGlow); vec2 q=vec2(cos(a+turn+r*2.2),sin(a+turn+r*2.2))*r; float s=f3(vec3(q*2.4,uTime*.06)),ring=sin(r*17.-uTime*5.)*uGlow*smoothstep(1.,.2,r); vec3 n=normalize(vec3((n3(vec3(q*4.,uTime*.3))-.5)*.10+d.x*ring*.10,1.,(n3(vec3(q*4.+9.,uTime*.3))-.5)*.10+d.y*ring*.10));
+    vec3 c=mix(vec3(.0006,.002,.005),vec3(.10,.26,.46),smoothstep(.50,.78,s))*.9; vec2 g=floor(q*26.); c+=vec3(.7,.85,1.)*step(.965,h3(vec3(g,3.)))*smoothstep(.45,.1,length(fract(q*26.)-.5))*(.6+.4*sin(uTime+g.x)); float arms=pow(.5+.5*sin(a*2.+r*5.5-uTime*1.3+s*4.),3.); c+=uTone*uGlow*(arms*smoothstep(1.,.25,r)*.8+exp(-r*r*7.)*2.2+max(ring,0.)*.25); gl_FragColor=vec4(c+env(reflect(-v,n))*(.03+.75*pow(1.-max(dot(n,v),0.),4.))*uRoom,1.); }` });

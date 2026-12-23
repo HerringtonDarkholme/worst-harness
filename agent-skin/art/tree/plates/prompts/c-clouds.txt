@@ -1,0 +1,4 @@
+Use your built-in image generation tool to generate ONE new image, highest quality, landscape 3:2. Then copy the finished file to ./concept.png in the current directory. Do not draw it with code, do not search the web, do not write other files.
+Real photographs of single clouds, cut out and placed on ONE completely plain black background (#000000), well apart, nothing cut off at the edge, soft natural translucent rims fading into the black, lit by a low misty morning sun from the left, white to pale warm grey, no blue, no text.
+The sheet:
+Six clouds in two columns and three rows. Top row: two long, low, thin bands of autumn stratus, each about seven times as wide as high, wispy at the ends. Middle row: two torn, half-dissolved small clouds with fine shreds. Bottom row: one flat wide fair-weather cloud with soft rounded top, one feathery high cirrus veil.

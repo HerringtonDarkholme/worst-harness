@@ -1,0 +1,27 @@
+node_modules/
+
+# builds and leftovers
+agent-skin/dist/
+__pycache__/
+*.pyc
+*.blend1
+*.log
+.DS_Store
+.env*
+
+# concept pictures, films and clickable copies are large: only the notes and their sources are tracked
+agent-skin/concepts/**/play/
+agent-skin/concepts/**/*.png
+agent-skin/concepts/**/*.jpg
+agent-skin/concepts/**/*.jpeg
+agent-skin/concepts/**/*.gif
+agent-skin/concepts/**/*.webp
+agent-skin/concepts/**/*.mp4
+agent-skin/concepts/**/*.mp3
+agent-skin/concepts/**/*.wav
+agent-skin/concepts/**/*.woff
+agent-skin/concepts/**/*.woff2
+
+# pictures by other people, used only as references
+agent-skin/concepts/season/ref/
+agent-skin/art/abyss/bridge/refs/

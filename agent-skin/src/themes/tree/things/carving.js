@@ -1,0 +1,48 @@
+// The name of the git branch, cut with a knife straight into the bark of the bough: pale wood inside the strokes, torn bark around them, moss at the rim.
+// The line follows the bough and no two letters stand alike. A new name: the bark closes over the old cuts, then the letters are cut one after the other.
+import * as THREE from "three";
+import { polyglot } from "../../../engine/fonts.js";
+import { graphemes } from "../../../engine/script.js";
+import { at, clamp, damp, picture, release, smooth } from "./print.js";
+import { FACE } from "./words.js";
+import bareUrl from "./pictures/bare.webp";
+import url from "./pictures/blaze.webp";
+const SPOT = [0.489, 0.900], TURN = 0.03, SIZE = 0.44, MOST = 3.5, PX = 240, EDGE = 0.50;
+/** Long names lose their middle: the beginning says what kind it is, the end which one. */
+export const middle = (name, wide, room) => { const all = graphemes(`${name}`); if (wide(name) <= room) return `${name}`; const make = (k) => `${all.slice(0, Math.ceil(k * 0.5)).join("")}…${all.slice(all.length - Math.floor(k * 0.5)).join("")}`; let lo = 2, hi = all.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (wide(make(m)) <= room) lo = m; else hi = m - 1; } return make(lo); };
+const VERT = /* glsl */ `uniform vec2 uBig; varying vec2 vUv; varying vec2 vP; void main() { vUv = uv; vec2 p = (uv - 0.5) * uBig; vP = p; p.y += 0.035 * p.x * p.x + 0.018 * sin(p.x * 2.7 + 0.6); gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 0.0, 1.0); }`;
+const FRAG = /* glsl */ `uniform sampler2D map, cuts, bare; uniform vec2 uBig; uniform vec3 uTint; uniform float uWrite, uClose, uQuiet, uGlow; varying vec2 vUv, vP;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
+float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+void main() { vec2 px = 1.0 / vec2(textureSize(cuts, 0)); float n1 = noise(vP * 15.0), n2 = noise(vP * 52.0 + 9.0), fibre = noise(vP * vec2(18.0, 130.0));
+  // The knife does not run straight: edges are torn a little, more across the grain than along it.
+  vec2 q = vUv + px * ((vec2(n1, noise(vP * 13.0 + 5.0)) - 0.5) * 4.0 + (n2 - 0.5) * 2.5); float front = uWrite * 1.05 - 0.02 + (n1 - 0.5) * 0.01, on = smoothstep(front, front - 0.010, vUv.x);
+  vec3 k = texture2D(cuts, q).rgb; float m0 = k.r, m2 = k.g, m4 = k.b, t = mix(0.42, 1.02, uClose), m = smoothstep(t - 0.10, t + 0.10, mix(m0, m2, 0.5 + 0.5 * uClose)) * on;
+  vec2 s = px * 6.0; float slope = (texture2D(cuts, q + vec2(-s.x, s.y)).g - texture2D(cuts, q + vec2(s.x, -s.y)).g) * on;
+  // Inside: a V-shaped cut. The wall under the upper left edge lies in shadow, the opposite wall takes the morning light; the edges have darkened with age.
+  vec3 wood = texture2D(map, vec2(0.22 + fract(vP.x * 0.13 + 0.3) * 0.5, 0.36 + fract(vP.y * 0.5 + 0.2) * 0.22)).rgb; wood = mix(wood, vec3(0.80, 0.63, 0.42), 0.50) * (0.72 + 0.34 * fibre); float deep = smoothstep(0.35, 0.95, m2);
+  vec3 col = wood * mix(vec3(0.20, 0.145, 0.10), vec3(1.16, 1.08, 0.92), smoothstep(-0.42, 0.10, slope)); float over = texture2D(cuts, q + px * vec2(-3.0, 4.0)).r; col *= mix(0.36, 1.0, smoothstep(0.10, 0.80, over)); col *= mix(1.0, 0.72, smoothstep(0.80, 1.0, m2) * (1.0 - fibre * 0.5)); col *= mix(0.62, 1.0, smoothstep(0.38, 0.62, mix(m0, m2, 0.6))); col *= 1.0 + 0.10 * uGlow;
+  // Around: bark lifted and torn, dark against the wood, with single light fibres; moss has begun to creep in from below.
+  float ring = smoothstep(0.03, 0.42, m4 + (n2 - 0.5) * 0.12) * on * (1.0 - uClose * 0.75), torn = smoothstep(0.30, 0.80, noise(vP * vec2(30.0, 38.0) + 3.0)); vec3 bark = mix(vec3(0.030, 0.022, 0.014), vec3(0.105, 0.070, 0.040), torn); bark += vec3(0.30, 0.20, 0.11) * smoothstep(0.80, 0.95, n2) * 0.35;
+  float moss = smoothstep(0.60, 0.78, noise(vP * 4.3 + 20.0)) * smoothstep(0.35, 0.65, n2 + 0.25 * n1) * smoothstep(0.02, 0.2, m4) * (1.0 - deep * 0.8) * on; float a = max(m, ring * (0.92 - 0.16 * torn)); vec3 c = mix(bark, col, m); c = mix(c, vec3(0.105, 0.125, 0.018) * (0.6 + 1.3 * n2), moss * 0.8); a = max(a, moss * 0.55);
+  // The moss was scraped away here and never came back: bare bark, lower than the moss and snow around it, so its upper edge lies in their shadow.
+  vec2 in_ = max(abs(vP) - uBig * 0.5 + vec2(0.62, 0.56), 0.0); float edge = 0.46 - length(in_ * vec2(0.85, 1.0)) - 0.26 * noise(vP * vec2(2.1, 3.0) + 4.0) - 0.10 * noise(vP * 9.0) - 0.05 * n2, open = smoothstep(0.0, 0.035, edge);
+  vec3 ground = texture2D(bare, vec2(0.5 + vP.x / 4.6, 0.5 + vP.y / 1.65)).rgb * vec3(0.98, 0.88, 0.78); ground *= mix(0.30, 1.0, smoothstep(0.0, 0.16, edge + 0.10 * smoothstep(0.1, -0.2, vP.y)));
+  c = mix(ground, c, a); a = max(a, open);
+  c = mix(c, vec3(dot(c, vec3(0.3))) * vec3(0.62, 0.54, 0.40), min(uQuiet, 1.0) * 0.55 * m); c = mix(c, ground, 0.6 * min(uQuiet, 1.0) * open); a *= 1.0 - max(0.0, uQuiet - 1.0); if (a < 0.004) discard; gl_FragColor = vec4(c * uTint, a);
+  #include <colorspace_fragment>
+}`;
+export function createCarving({ light, reduced = false }) {
+  const canvas = document.createElement("canvas"), g = polyglot(canvas.getContext("2d")), cuts = new THREE.CanvasTexture(canvas); cuts.generateMipmaps = false; cuts.minFilter = THREE.LinearFilter; const pic = picture(url), bare = picture(bareUrl), geo = new THREE.PlaneGeometry(1, 1, 48, 1), group = new THREE.Group();
+  const U = { map: { value: pic.t }, bare: { value: bare.t }, cuts: { value: cuts }, uTint: light.tint, uBig: { value: new THREE.Vector2(3, 0.8) }, uWrite: { value: 1 }, uClose: { value: 0 }, uQuiet: { value: 0 }, uGlow: { value: 0 } }, mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: U, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthTest: false, depthWrite: false })); mesh.renderOrder = 18; mesh.frustumCulled = false; group.add(mesh); group.position.set(...at(...SPOT)); group.rotation.z = TURN; group.visible = false;
+  let pull = null, name = "", shown = "", next = null, wide = 3, phase = "still", k = 0, quiet = false, hover = null;
+  const cut = (text) => { let px = SIZE * PX; const face = () => (g.font = `600 ${px}px ${FACE}`), long = (s) => g.measureText(s).width * 1.09; face(); const room = (MOST - 0.3) * PX; px *= clamp(room / Math.max(1, long(text)), 0.68, 1); face(); const s = middle(text, long, room), pad = EDGE * PX, w = Math.max(20, long(s)); canvas.width = Math.ceil(w + pad * 2); canvas.height = Math.ceil(px * 1.35 + pad * 2); g.fillStyle = "#000"; g.fillRect(0, 0, canvas.width, canvas.height); face(); g.textBaseline = "middle"; g.textAlign = "center"; g.fillStyle = g.strokeStyle = "#fff"; g.lineWidth = px * 0.022; g.lineJoin = "bevel";
+    // Letter by letter, each with its own small tilt and height, always the same for the same name.
+    // Red: the cut itself. Green and blue: the same, softer and softer, for walls and rim; drawn as shadows of letters that stand outside the canvas.
+    const pass = (color, blur) => { let x = pad, seed = 11; const r = () => (seed = (seed * 48271) % 2147483647) / 2147483647 - 0.5; for (const c of graphemes(s)) { seed += c.codePointAt(0) * 7; const cw = g.measureText(c).width; g.save(); g.fillStyle = g.strokeStyle = color; if (blur) { g.shadowColor = color; g.shadowBlur = blur; g.shadowOffsetX = canvas.width * 2; } g.translate(x + (cw * 1.09) / 2 - (blur ? canvas.width * 2 : 0), canvas.height / 2 + r() * px * 0.075); g.rotate(r() * 0.10); const z = 1 + r() * 0.07; g.scale(z, z * (1 + r() * 0.05)); g.fillText(c, 0, 0); g.strokeText(c, 0, 0); g.restore(); x += cw * 1.09; } }; g.globalCompositeOperation = "lighter"; pass("#f00", 0); pass("#0f0", 9); pass("#00f", 26); g.globalCompositeOperation = "source-over";
+    cuts.dispose(); cuts.needsUpdate = true; wide = canvas.width / PX; U.uBig.value.set(wide, canvas.height / PX); shown = text; group.visible = !!text; };
+  return { group, ready: Promise.all([pic.ready, bare.ready]), get name() { return name; }, get busy() { return phase !== "still"; },
+    set({ branch, pr, font, quiet: q, hover: h }) { if (pr !== undefined) pull = pr; if (h !== undefined) hover = h; if (q !== undefined) quiet = q; if (font && shown) cut(shown); if (branch === undefined || branch === name) return; const first = !shown; name = branch ?? ""; if (first || reduced) { cut(name); U.uWrite.value = 1; U.uClose.value = 0; phase = "still"; return; } next = name; if (phase !== "over") { phase = "over"; k = 0; } },
+    update(dt) { if (!group.visible && phase === "still") return; U.uQuiet.value = quiet > 1 && U.uQuiet.value > 1.9 ? 2 : damp(U.uQuiet.value, +quiet, quiet > 1 ? 16 : 6, dt); U.uGlow.value = damp(U.uGlow.value, hover === "branch" ? 1 : 0, 10, dt); if (phase === "still") return; k += dt; if (phase === "over") { U.uClose.value = smooth(k / 1.2); if (k > 1.2) { cut(next); U.uWrite.value = 0; U.uClose.value = 0; phase = next ? "cut" : "still"; k = 0; } } else { const long = clamp(0.5 + [...name].length * 0.05, 0.6, 2); U.uWrite.value = clamp(k / long); if (k > long) phase = "still"; } },
+    get box() { return [SPOT[0] - wide / 32, SPOT[1] - 0.035, SPOT[0] + wide / 32, SPOT[1] + 0.035]; }, hot() { return name ? [{ name: pull?.url ? "follow" : null, ...(pull?.url && { payload: { url: pull.url }, cursor: "press" }), over: "branch", hint: pull ? `Git branch, and pull request #${pull.number}, ${pull.state}` : `Git branch: ${name}`, box: this.box }] : []; }, dispose() { cuts.dispose(); geo.dispose(); mesh.material.dispose(); group.removeFromParent(); release(url); release(bareUrl); } };
+}

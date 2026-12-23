@@ -1,0 +1,6 @@
+Use your built-in image generation tool to EDIT the attached picture into ONE new image, highest quality, same landscape 16:9 size. Then copy the finished file to ./concept.png in the current directory. Do not draw it with code, do not search the web, do not write other files.
+
+The attached picture is a blurred enlargement of a part of a photograph. Give back exactly the same part, razor-sharp, as if photographed directly at this size with a macro-capable lens: real fine structure in bark cracks, moss cushions, lichen edges, leaf veins, small crumbs and fibres. Every crack, moss cushion, lichen, twig, leaf and edge stays in precisely the same place with the same size, shape, colour and light. Nothing moved, nothing added, nothing removed, no new objects, same soft pale background where it is pale. Not smoother, not more contrasty, no plastic look, no painted look, no text.
+
+What is seen:
+Slender crooked bare-ending oak branches before pale mist, a thick limb at the right. Bare, fresh soft snow with fine crystals on the upper sides, frost, dark wet bark, some moss and lichen, fine twigs white with hoarfrost; below them the misty white valley.

@@ -1,0 +1,46 @@
+// Talks to `codex app-server`: one JSON message a line, in both directions.
+import { spawn } from "node:child_process";
+import { createInterface } from "node:readline";
+
+export function createRpc({ cwd, onNotice, onRequest, onClose }) {
+  const child = spawn("codex", ["app-server"], { cwd, stdio: ["pipe", "pipe", "ignore"] }), calls = new Map();
+  let count = 0, over = "";
+  const send = (message) => { if (!over) child.stdin.write(`${JSON.stringify(message)}\n`); };
+  const stop = (why) => {
+    if (over) return;
+    over = why;
+    for (const { reject } of calls.values()) reject(new Error(why));
+    calls.clear();
+    onClose(why);
+  };
+  child.stdin.on("error", () => {});
+  child.on("error", (error) => stop(error.code === "ENOENT" ? "The codex program was not found." : error.message));
+  const gone = new Promise((resolve) => child.on("close", () => { stop("Codex ended."); resolve(); }));
+  createInterface({ input: child.stdout }).on("line", (line) => {
+    let m;
+    try { m = JSON.parse(line); } catch { return; }
+    if (m.method && m.id !== undefined) return onRequest(m);
+    if (m.method) return onNotice(m.method, m.params ?? {});
+    const call = calls.get(m.id);
+    calls.delete(m.id);
+    if (m.error) call?.reject(new Error(m.error.message)); else call?.resolve(m.result);
+  });
+  return {
+    ask: (method, params) => new Promise((resolve, reject) => {
+      if (over) return reject(new Error(over));
+      calls.set(++count, { resolve, reject });
+      send({ id: count, method, params });
+    }),
+    tell: (method) => send({ method }),
+    reply: (id, result) => send({ id, result }),
+    refuse: (id, message) => send({ id, error: { code: -32601, message } }),
+    // Codex leaves by itself when its input ends. It gets a moment for that.
+    async close() {
+      stop("Codex was stopped.");
+      child.stdin.end();
+      const force = setTimeout(() => child.kill("SIGTERM"), 2500);
+      await gone;
+      clearTimeout(force);
+    },
+  };
+}

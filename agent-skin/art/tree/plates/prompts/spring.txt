@@ -1,0 +1,6 @@
+Use your built-in image generation tool to EDIT the attached picture into ONE new image, highest quality, same landscape 16:9 size. Then copy the finished file to ./concept.png in the current directory. Do not draw it with code, do not search the web, do not write other files.
+
+The attached picture is a photograph. Keep exactly the same camera, framing, scale, light and colours. Everything that is not named below stays in precisely the same place, pixel for pixel, nothing moved, nothing added. No text, no logo. It must still look like a real photograph.
+
+The change:
+It is early spring: instead of the full leaves the twigs carry small, just unfolding, tender light yellow-green leaves and buds, more air between them; all branches stay exactly where they are. Moss is fresh and bright. A few tiny white wood anemones in the moss of the bough. Valley with a hint of fresh green in the same mist, same light.

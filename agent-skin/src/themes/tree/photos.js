@@ -1,0 +1,13 @@
+// The photographed surfaces: bark, moss, fur, and sprigs cut out of their ground. They are read after the first picture; until then the world is plain.
+import * as THREE from "three";
+import apple from "./textures/apple.webp"; import bark from "./textures/bark.webp"; import cherry from "./textures/cherry.webp"; import fur from "./textures/fur.webp"; import grass from "./textures/grass.webp"; import moss from "./textures/moss.webp"; import oak from "./textures/oak.webp"; import pine from "./textures/pine.webp";
+const FILES = { apple, bark, cherry, fur, grass, moss, oak, pine }, TILES = new Set(["bark", "moss", "fur"]);
+const pixels = async (url) => { const b = await createImageBitmap(await (await fetch(url)).blob(), { premultiplyAlpha: "none" }), c = new OffscreenCanvas(b.width, b.height), g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(b, 0, 0); return g.getImageData(0, 0, b.width, b.height); };
+export function createPhotos(anisotropy = 8) {
+  const all = {}, make = (name, flip) => { const t = new THREE.Texture(); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = anisotropy; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; if (TILES.has(name)) t.wrapS = t.wrapT = THREE.RepeatWrapping; return (all[name] = t); };
+  // The bark's height goes into its fourth value: dark cracks are deep. A light blur keeps single grains from becoming spikes.
+  const raise = (d) => { const { data: p, width: n } = d, h = new Float32Array(n * n), o = new Float32Array(n * n); for (let i = 0; i < n * n; i++) h[i] = (p[i * 4] * 0.3 + p[i * 4 + 1] * 0.6 + p[i * 4 + 2] * 0.1) / 255; const at = (x, y) => h[((y + n) % n) * n + ((x + n) % n)]; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) o[y * n + x] = (at(x, y) * 2 + at(x - 1, y) + at(x + 1, y) + at(x, y - 1) + at(x, y + 1) + at(x - 3, y) + at(x + 3, y)) / 8; for (let i = 0; i < n * n; i++) p[i * 4 + 3] = Math.min(255, Math.max(0, (o[i] - 0.1) * 470)); return d; };
+  for (const name of Object.keys(FILES)) make(name);
+  const ready = Promise.all(Object.entries(FILES).map(async ([name, url]) => { const t = all[name]; if (name === "bark") { const d = raise(await pixels(url)); t.image = { data: new Uint8Array(d.data.buffer), width: d.width, height: d.height }; t.isDataTexture = true; t.format = THREE.RGBAFormat; } else { t.image = await createImageBitmap(await (await fetch(url)).blob(), { premultiplyAlpha: "none", imageOrientation: "flipY", colorSpaceConversion: "none" }); t.flipY = false; } t.needsUpdate = true; }));
+  return { ...all, ready, dispose() { for (const t of Object.values(all)) t.dispose(); } };
+}
