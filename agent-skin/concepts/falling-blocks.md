@@ -63,7 +63,7 @@ Every landing is one soft note of struck glass: the kind of tool gives the pitch
 - **Strong colours:** only the piece at work is at full light, the stack is dimmer (in A the picture still shows it a little too bright).
 
 ## The owner of the game
-Tetris v. Xio (2012) protected its shapes, its board of 10 by 20 and its look. Here: own name, own board (8 by 18), pieces of 3, 4 and 5 squares, own colours, glass instead of flat blocks, no logo, no melody, no playing.
+Tetris v. Xio (2012) protected its shapes, its board of 10 by 20 and its look. Here: own name, own board (8 by 18), pieces of 3, 4 and 5 squares, own colours, glass instead of flat blocks, no logo, no playing. The tune is the folk song Korobeiniki in our own arrangement (user, 2026-12-23: "the melody must be tetris"); check trademarks on it before sharing publicly.
 Three of our eight pieces (L, T and the square) are also among its seven. That is the part to give up first if someone objects; a lawyer has not looked at this.
 
 ## What is weak
@@ -76,21 +76,19 @@ Three of our eight pieces (L, T and the square) are also among its seven. That i
 
 Layout A, "The dark table". The user: "A. the tetris is quite good and the 3D crystal feel is great". The glass of the blocks stays as it is in the picture. Drawing code: `falling-blocks/source/`.
 
-## State on 2026-12-23, paused
+## State on 2026-12-23, evening
 
-**Step 1, done:** `falling-blocks/layout-a2.jpg`. Same glass, resting blocks calmer, Stop half as large, the bottom row let into the stone edge, letters cut into the slate. Slate 64% of the width, well and rack 32%.
-**Step 2, the moving test, runs** on its own page (`falling-blocks/source-a2/`, start with `play.js` and `live.js`; nothing in `src/`). It shows one call falling, waiting and landing, two calls at once, a failed call that turns grey, a call in a subagent's small well, and compaction down to the summary.
+**Film, done:** `falling-blocks/play.mp4` (23.5 s, 60 pictures a second). Live glass against the approved still: 0.64% average difference.
 
-Time per picture at 3456 x 2234, measured alone, goal 10 ms:
+**Changed after the film, by the user's wish:**
+- "can next block be more variant?": every waiting message has its own piece. Seven shapes from a shuffled bag, any turn, five pale tints (amber, rose, ice, mint, violet). The piece under Next is the one that will fall. Each kind of tool keeps its colour and has two or three shapes. Picture: `falling-blocks/crystal-next.jpg`.
+- "can the main chat thread also look like crystal": the slate is replaced by one thick block of crystal. **A** dark and smoked, `crystal-a.jpg`. **B** clearer, more of the room, `crystal-b.jpg`. The difference is a few numbers (`SMOKE` in `a.js`). **To be chosen.**
+- Tool rows are bars of glass in the colour of the tool. Prompt, Stop, Allow and Deny are glass. The bottom row is a bar of the same glass between two rails of bronze.
 
-| | Middle | 95% below | Longest |
-|---|---|---|---|
-| Nothing falls | 2.5 ms | 13.5 ms | 73 ms (the first picture) |
-| One piece | 4.6 ms | 5.2 ms | 9.6 ms |
-| Two or more | 5.7 ms | 6.7 ms | 15.0 ms |
-| Compaction | 7.8 ms | 10.5 ms | 13.6 ms |
+Contrast, measured in the pictures: body text at least 12 in A and 7.5 in B; Edit 6.1, Allow and Deny 5.7, −3 6.9.
 
-After this measurement, changes were made to bring compaction and the first picture below 10 ms. **They have not been measured.** Getting ready takes about 4 to 10 s on the busy computer.
-**Live against still:** close by eye. What differed: the glow round the fixed lamps (now computed once, not checked yet), a redder left post, another haze pattern in the glass.
+**Not done:** the crystal and the new shapes exist only in the still. In the moving version the block has not been built or timed. The bag is written but does not drive the column yet. The film's own code is in `source-a2/film-version/` (with `live.js`, `glasslive.js`, `play.js` beside it).
+**Times:** last measured before the film's last changes: 95% of pictures below 5.2 ms with one piece, 6.7 with two, 10.5 in compaction. To be measured again.
+**Sound:** ready from another agent, not plugged in.
 
-**Next:** 1. Look at the 900 pictures of the 15 s film (drawn, not looked at, no film file made yet; in the scratchpad folder `falling/film`, can be drawn again). 2. Compare still and live side by side, also with a falling piece. 3. Measure the times once more, compaction under 10 ms. 4. Make the film file.
+**Next:** 1. The choice, A or B. 2. Crystal baked into the live room, moving light on its edges. 3. The real theme: all controls, small windows, reduced motion, contrast, tools test. 4. Times, 95% below 10 ms including compaction.

@@ -29,3 +29,5 @@ agent-skin/art/abyss/bridge/refs/
 # output of the tools that made pictures
 agent-skin/concepts/**/log.txt
 agent-skin/concepts/**/*.jsonl
+
+agent-skin/concepts/**/*.m4a

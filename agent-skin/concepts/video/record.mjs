@@ -1,0 +1,50 @@
+// Renders one place of the film, picture by picture, with its sound in step.
+//   node record.mjs <name> [--size 1280x720] [--view 1280x720] [--sharp 1.5] [--look 12.5,13.1]
+//     --size   of the film.   --view   the window the skin believes to have: a smaller one gives larger words
+//     --sharp  points of the scene for each point of the window: more than size/view leaves room for the camera to go near
+//     --warm   seconds unseen before the place begins, to find a good moment of its own movement
+//     (notes)  instead of a name: the sounds that no place makes, one after the other in one file (film.mjs, SLOT)
+//     --whole  the sound file begins with the unseen seconds, to find a good place in the music
+//     --look   only these seconds, as single pictures in WORK/look/
+// Environment: BUILD (folder of the page to film, else dist), WORK (everything it writes), PUPPET (a folder with puppeteer-core), CHROME. Pictures go straight into ffmpeg; no single frames are kept.
+import { createServer } from "node:http"; import { createReadStream, existsSync } from "node:fs"; import { mkdir, readFile, writeFile, rm } from "node:fs/promises"; import { spawn, execFileSync } from "node:child_process"; import { createRequire } from "node:module"; import { dirname, resolve, extname } from "node:path"; import { fileURLToPath } from "node:url"; import { tmpdir } from "node:os";
+import { ALL, FPS, HOLD, NEXT, SCENES, SLOT, WIND } from "./film.mjs"; import { BEFORE, PROMPT, STORY } from "./story.mjs";
+const HERE = dirname(fileURLToPath(import.meta.url)), { BUILD = resolve(HERE, "../../dist"), WORK = resolve(tmpdir(), "agent-skin-film"), PUPPET = HERE, CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" } = process.env;
+const [name, ...rest] = process.argv.slice(2), opt = (n, d) => { const i = rest.indexOf(`--${n}`); return i < 0 ? d : rest[i + 1]; }, pair = (s) => s.split("x").map(Number), size = pair(opt("size", "1280x720")), view = pair(opt("view", "1280x720")), sharp = +opt("sharp", 1.5), look = opt("look", "")?.split(",").filter(Boolean).map(Number), TAIL = 1.6;
+const s = name === "notes" ? { name, draw: "none", notes: true, from: 0, to: SLOT * (WIND.length + 2), warm: 0 } : ALL.find((x) => x.name === name); if (!s) { console.error(`No place called ${name} that can be filmed.`); process.exit(1); }
+const before = SCENES[SCENES.indexOf(s) - 1], old = before ? `${WORK}/${before.name}.last.png` : ""; await mkdir(`${WORK}/look`, { recursive: true });
+execFileSync(resolve(HERE, "../../node_modules/.bin/esbuild"), [`${HERE}/page.js`, "--bundle", "--format=iife", "--loader:.webp=binary", `--outfile=${WORK}/page.${name}.js`, "--log-level=error"]);
+
+// what is over is retold in silence; what still goes on is told as new, so that it is seen
+const split = s.roll ? SCENES.at(-1).to : s.from + .02, ends = new Set(STORY.filter(([t, e]) => t <= split && /\.end$|answer$/.test(e.type)).map(([, e]) => e.id)), told = STORY.filter(([t]) => t <= split);
+const late = (e) => s.fresh?.includes(e.id) && /^minion\.(start|update)$/.test(e.type);
+const past = told.filter(([, e]) => !late(e)).map(([, e]) => { if (e.type === "SAY") return { type: "text", id: e.id, text: e.text, ...e.more, replay: true }; const running = (e.type === "minion.start" || (e.type === "tool" && !e.by)) && !ends.has(e.id) && !told.some(([, x]) => x !== e && x.id === e.id && /^(diff|tool\.error|tool\.end|minion\.end)$/.test(x.type)); return running ? { ...e } : { ...e, replay: true }; });
+const now = [...told.filter(([, e]) => late(e)).map(([, e], i) => [s.from + .5 + i * .15, { ...e }]), ...STORY.filter(([t]) => t > split && t < s.to)];
+
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".png": "image/png", ".jpg": "image/jpeg", ".woff": "font/woff", ".woff2": "font/woff2" }; let film = null, last = null;
+const server = createServer(async (q, a) => {
+  const path = decodeURIComponent(q.url.split("?")[0]); if (q.method === "POST") { const parts = []; for await (const x of q) parts.push(x); const body = Buffer.concat(parts); if (path === "/frame") { last = body; if (film && !film.stdin.write(body)) await new Promise((r) => film.stdin.once("drain", r)); } else await writeFile(`${WORK}/${path.replace(/^\/save\//, "")}`, body); return a.end(); }
+  const file = path === "/old.png" ? old : path === "/still.jpg" ? resolve(HERE, "..", s.still) : path.startsWith("/clip/") ? `${WORK}${path}` : resolve(BUILD, `.${path}`); if (path.includes("..") || !existsSync(file)) { a.statusCode = 404; return a.end(); } a.setHeader("content-type", TYPES[extname(file)] ?? "application/octet-stream"); createReadStream(file).pipe(a);
+}); await new Promise((r) => server.listen(0, "127.0.0.1", r)); const base = `http://127.0.0.1:${server.address().port}`;
+const puppeteer = (await import(createRequire(resolve(PUPPET, "x.js")).resolve("puppeteer-core"))).default, browser = await puppeteer.launch({ executablePath: CHROME, headless: true, protocolTimeout: 200000, args: ["--use-angle=metal", "--enable-gpu", "--mute-audio", "--hide-scrollbars", "--autoplay-policy=no-user-gesture-required"] }); let bad = 0, code = 0;
+const quit = async () => { await Promise.race([browser.close(), new Promise((r) => setTimeout(r, 4000))]); browser.process()?.kill("SIGKILL"); process.exit(code || (bad ? 3 : 0)); };
+for (const sig of ["SIGTERM", "SIGINT"]) process.on(sig, () => { code = 124; film?.kill(); quit(); });
+try {
+  const p = await browser.newPage(), began = Date.now(), lap = () => ((Date.now() - began) / 1000).toFixed(0), warm = +opt("warm", s.warm ?? 10), seconds = warm + (s.to - s.from) + TAIL;
+  p.on("pageerror", (e) => { bad++; console.log("PAGE", e.message.slice(0, 400)); }); p.on("console", (m) => { if (/error|warn/.test(m.type()) && !/404|favicon/.test(m.text())) console.log(m.type(), m.text().slice(0, 300)); });
+  await p.setViewport({ width: view[0], height: view[1], deviceScaleFactor: sharp }); await p.evaluateOnNewDocument(`window.filmSeconds = ${seconds}; window.filmSeed = ${s.seed ?? 7}; window.pixelSeeds = [7, 11, 23, 41]; window.filmVoice = ${!!s.voice};`); await p.evaluateOnNewDocument(await readFile(`${HERE}/before.js`, "utf8"));
+  await p.goto(`${base}/index.html#${s.theme ?? "cockpit"}`); await p.waitForFunction("window.skin?.theme", { timeout: 90000 }); await p.addScriptTag({ path: `${WORK}/page.${name}.js` });
+  if (s.clip) { await mkdir(`${WORK}/clip`, { recursive: true }); execFileSync("nice", ["ffmpeg", "-y", "-loglevel", "error", "-threads", "4", "-ss", String(s.at), "-t", String(s.to - s.from + .1), "-i", resolve(HERE, "..", s.clip), "-q:v", "2", `${WORK}/clip/%04d.jpg`]); }
+  const next = SCENES[SCENES.indexOf(s) + 1], keys = [...(before && before.name !== "terminal" ? [[-NEXT, "\u2325 N"]] : []), ...(s.keys ?? []), ...(next && SCENES.includes(s) && s.name !== "terminal" ? [[s.long - NEXT, "\u2325 N"]] : [])];
+  await p.evaluate((o) => window.film.open(o), { ...s, size, prompt: PROMPT, before: BEFORE, past: s.bare ? [] : past, now: s.bare || s.roll ? [] : now, keys, hold: HOLD, place: s.title, last: `/save/${name}.last.png`, old: old && existsSync(old) ? "/old.png" : null, ...(s.still && { still: "/still.jpg" }) }); await p.evaluate((w) => window.film.run(w), warm); console.log(`${name}: ready after ${lap()} s, sound contexts ${await p.evaluate("sound.contexts")}`);
+  const count = Math.round((s.to - s.from) * FPS);
+  if (s.notes) await p.evaluate((t) => window.film.hear(t), s.to); else if (!look.length) film = spawn("nice", ["ffmpeg", "-y", "-loglevel", "error", "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", String(FPS), "-i", "-", "-threads", "4", "-c:v", "libx264", "-preset", "medium", "-crf", "12", "-pix_fmt", "yuv420p", "-r", String(FPS), `${WORK}/${name}.mp4`], { stdio: ["pipe", "inherit", "inherit"] });
+  // the pointer: it comes from the right, follows the name it goes to, and the page gets real movements of the mouse
+  let hand = null; const pointer = async (t) => { const q = (s.point ?? []).find(([a, b]) => t >= a && t < b); if (!q) { if (hand) { hand = null; await p.mouse.move(2, 2); } return null; } const to = await p.evaluate((id) => window.film.where(id), q[2]); if (!to) return hand && [...hand, 1]; const k = Math.min(1, (t - q[0]) / .6), e = k * k * (3 - 2 * k), from = [.8, .45]; hand = [0, 1].map((i) => from[i] + (to[i] - from[i]) * e); await p.mouse.move(hand[0] * view[0], hand[1] * view[1]); return [...hand, Math.min(1, (t - q[0]) / .2, (q[1] - t) / .2)]; };
+  const press = [...(s.press ?? [])], keyed = async (t) => { while (press.length && press[0][0] <= t) await p.keyboard.press(press.shift()[1]); }; await keyed(-.5);
+  let l = 0; for (let i = 0; i < (s.notes ? 0 : count); i++) { const t = s.from + i / FPS; await keyed(t - s.from); const at = await pointer(t - s.from); await p.evaluate((t, at) => window.film.save(t, "/frame", at), t, at); if (look.length && l < look.length && t >= look[l] - 1e-6) { await writeFile(`${WORK}/look/${name}-${opt("warm", "")}${opt("warm", "") && "-"}${look[l].toFixed(1)}.jpg`, last); if (++l >= look.length) break; } if (i % 120 === 119) console.log(`${name}: ${i + 1} of ${count}, ${lap()} s`); }
+  if (film) { film.stdin.end(); await new Promise((r) => film.on("close", r)); }
+  if (film || s.notes) {
+    const n = await p.evaluate((t) => window.film.sound(t, "/save/sound.f32"), TAIL); execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "f32le", "-ar", "48000", "-ac", "2", "-ss", String(rest.includes("--whole") ? 0 : warm), "-i", `${WORK}/sound.f32`, "-c:a", "pcm_s24le", `${WORK}/${name}.wav`]); await rm(`${WORK}/sound.f32`); if (s.clip) await rm(`${WORK}/clip`, { recursive: true }); console.log(`${name}: sound ${(n / 48000).toFixed(2)} s`); }
+  const faults = await p.evaluate(() => [...(window.skin.guard?.faults ?? [])].map(([k, f]) => `${k}: ${f.error?.message ?? f.error}`)); if (faults.length) { bad++; console.log("faults", faults); } console.log(`${name}: done in ${lap()} s, problems ${bad}`);
+} catch (e) { code = 1; console.log("FAILED", e.stack?.slice(0, 900)); } await quit();
