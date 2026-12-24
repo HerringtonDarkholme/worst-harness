@@ -1,7 +1,7 @@
 // The oscilloscope on the pile of sets: what the agent puts out, as lines. Every line is a second and a half of the real session: words raise it softly, a tool call makes one sharp point. The newest is in front.
 // Without work the lines are flat.
 import { damp, part } from "./kit.js";
-const LINES = 15, STEPS = 64, SPAN = 1.5, TUBE = [0.078, 0.085, 0.735, 0.835];
+const WORDS = ["Working", "Waiting", "Ready"], LINES = 15, STEPS = 64, SPAN = 1.5, TUBE = [0.078, 0.085, 0.735, 0.835];
 export const scope = ({ thing, shadow, sheet, strip, game, still }) => {
   const body = thing("scope", 3.95, { lit: { z: -100, thick: 0.5 } }), s = sheet("scope", 9); let L = null, r = null, top = null, line = new Float32Array(STEPS), at = 0, seen = 0, tick = 0, calm = 99, from = null, long = 0; const rows = Array.from({ length: LINES }, () => new Float32Array(STEPS));
   const bump = (high, wide) => { const c = (at / SPAN) * STEPS; for (let i = 0; i < STEPS; i++) line[i] += high * Math.exp(-(((i - c) / wide) ** 2)) * (0.7 + 0.6 * Math.random()); };
@@ -16,7 +16,7 @@ export const scope = ({ thing, shadow, sheet, strip, game, still }) => {
         const x0 = W * 0.10, x1 = W * 0.90, step = (H * 0.66) / (LINES - 1), lift = H * 0.20, shift = (at / SPAN) * step; g.beginPath(); g.roundRect(0, 0, W, H, H * 0.09); g.clip(); g.fillStyle = "rgba(210,225,235,.035)"; g.fillRect(0, 0, W, H); g.lineJoin = "round"; g.lineWidth = Math.max(0.8, 0.9 * u);
         for (let i = LINES - 1; i >= 0; i--) { const y = H * 0.89 - i * step - shift * 0.999, a = i === LINES - 1 ? 1 - at / SPAN : 1; g.beginPath(); for (let n = 0; n < STEPS; n++) { const v = Math.min(1.25, rows[i][n]), X = x0 + ((x1 - x0) * n) / (STEPS - 1), Y = y - v * lift; if (n) g.lineTo(X, Y); else g.moveTo(X, Y); } g.save(); g.lineTo(x1, y + step); g.lineTo(x0, y + step); g.closePath(); g.fillStyle = "#0a0c0c"; g.fill(); g.restore(); g.beginPath(); for (let n = 0; n < STEPS; n++) { const X = x0 + ((x1 - x0) * n) / (STEPS - 1), Y = y - Math.min(1.25, rows[i][n]) * lift; if (n) g.lineTo(X, Y); else g.moveTo(X, Y); } g.strokeStyle = `rgba(226,236,238,${(0.30 + 0.55 * Math.min(1, rows[i].high ?? 0)) * a})`; g.stroke(); }
       }); } s.alpha = shown;
-      strip("working", st.working || st.resting ? (works ? "Working" : "Waiting") : "Ready", [(r[0] + r[2]) / 2 - 14 * u, r[1] + (r[3] - r[1]) * 0.95], 15, { n: 4, most: w * 0.7, lit: over === "scope", shown, tilt: 0.012 });
+      const word = st.working || st.resting ? (works ? "Working" : "Waiting") : "Ready"; for (const t of [word, ...WORDS.filter((t) => t !== word)]) { const l = strip(`working ${t}`, t, [(r[0] + r[2]) / 2 - 14 * u, r[1] + (r[3] - r[1]) * 0.95], 15, { n: 4, most: w * 0.7, lit: t === word && over === "scope", shown, tilt: 0.012, like: "thing working" }); if (t !== word) l.show(false); } // all three lie ready, so that none has to be made at the moment of a request
     },
     pick(x, y, st) { return hit(r, x, y) ? { name: null, cursor: "look", over: "scope", at: r, hint: st.working ? `What the agent puts out${st.rate ? `, ${Math.round(st.rate)} tokens a second` : ""}` : "Quiet: nothing is put out now" } : null; }, dispose: off,
   };

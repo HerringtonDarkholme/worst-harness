@@ -24,10 +24,13 @@ export function createControls({ paper, ink, still }) {
   const sheet = (name, order = 14, on = paper) => (sheets[name] ??= on.sheet(order)), u = () => L.u, size = (px) => Math.max(LEAST, px * L.u);
   const indexOf = (l) => Math.max(0, offer.efforts.findIndex((e) => same(e, l))), effort = (s) => (held?.name === "effort" && held.pos !== null ? held.pos : indexOf(s.loadout.effort)) / Math.max(1, offer.efforts.length - 1);
   const shells = (s) => [...s.spells.values()];
+  // A strip of tape is worked out point by point, two to four thousandths of a second. So they take turns: one new one in a picture, none while a request is being written on the glass. Until its turn comes the old one stays.
+  let turns = Infinity, moved = true, calls = null, hold = 0;
+  const takeTurns = (free, id) => { if (id !== calls) { calls = id; hold = 2; } const all = free || moved; turns = all ? Infinity : hold ? 0 : 1; if (hold) hold--; moved = false; return !all && turns === 0; };
   /** A word on tape. at: its middle and its lower or upper edge; the strip is as long as the word. */
-  const strip = (name, text, [x, y], px, { n = 0, most = 999, lit = false, shown = 1, tilt = 0, color = MARKER, order = 14, align = 0, fold = null } = {}) => {
-    const s = sheet(name, order), g = s.g; s.mesh.userData.tape = true; if (!text || shown < 0.01) return s.show(false); g.font = `400 ${px}px ${HAND}`; const t = fit(g, text, most), w = g.measureText(t).width * 1.03 + px * 1.6, h = px * 1.5, cx = x - w * (align / 2), turn = tilt + TAPES[n % TAPES.length].tilt, room = h * MARGIN + 2, more = Math.abs(Math.sin(turn)), dx = w / 2 + room + more * h, dy = h / 2 + room + more * w * 0.5; s.at([cx - dx, y - dy, cx + dx, y + dy]);
-    s.draw(`${t}|${lit}|${color}|${fold}`, (g, W, H) => tape(g, W / 2, H / 2, w, h, { ...TAPES[n % TAPES.length], seed: TAPES[n % TAPES.length].seed + (seedOf(name) % 97), tilt: turn, fold, light: lit ? 1 : 0, color, write: (o) => ink_(o, t, 0, px * 0.33, px, "#000000") })).alpha = shown; return s;
+  const strip = (name, text, [x, y], px, { n = 0, most = 999, lit = false, shown = 1, tilt = 0, color = MARKER, order = 14, align = 0, fold = null, like = name } = {}) => {
+    const s = sheet(name, order), g = s.g; s.mesh.userData.tape = true; if (!text || shown < 0.01) return s.show(false); g.font = `400 ${px}px ${HAND}`; const t = fit(g, text, most), w = g.measureText(t).width * 1.03 + px * 1.6, h = px * 1.5, cx = x - w * (align / 2), turn = tilt + TAPES[n % TAPES.length].tilt, room = h * MARGIN + 2, more = Math.abs(Math.sin(turn)), dx = w / 2 + room + more * h, dy = h / 2 + room + more * w * 0.5, want = `${t}|${lit}|${color}|${fold}|${Math.round(dx * 8)}|${Math.round(dy * 8)}`; if (s.want !== want) { if (turns < 1) { s.alpha = s.mesh.visible ? shown : 0; return s; } turns--; s.want = want; } s.at([cx - dx, y - dy, cx + dx, y + dy]);
+    s.draw(`${t}|${lit}|${color}|${fold}`, (g, W, H) => tape(g, W / 2, H / 2, w, h, { ...TAPES[n % TAPES.length], seed: TAPES[n % TAPES.length].seed + (seedOf(like) % 97), tilt: turn, fold, light: lit ? 1 : 0, color, write: (o) => ink_(o, t, 0, px * 0.33, px, "#000000") })).alpha = shown; return s;
   };
   const ink_ = (g, t, x, y, px, color, align = "center") => scrawl(g, t, x, y, px, color, align);
   const glassWords = (name, r, key, fn, shown = 1) => { const s = sheet(name, 13); s.at(r).draw(key, fn).alpha = shown; return s; };
@@ -38,7 +41,7 @@ export function createControls({ paper, ink, still }) {
   const api = {
     use(st) { stage = st; }, tape() { there++; }, get hot() { return hot; }, get turn() { return FROM + (turn ?? 0) * SWEEP; }, get notches() { return offer.efforts.length; }, span: SWEEP, boxOf: (n) => (DIALS.includes(n) ? stage.dials.box(n) : S[n]) ?? null, get page() { return page; },
     offer(choices, l) { const all = (list, base, now) => { const x = [...new Set(list?.length ? list : base)]; if (now && !x.some((v) => same(v, now))) x.push(now); return x; }; offer.modes = all(choices?.modes, DEFAULTS.modes, l.mode); offer.efforts = all(choices?.efforts, DEFAULTS.efforts, l.effort); },
-    lay(layout) { L = layout; S = boxes(); }, hold(h) { if (h.name === "prism") return; held = h.pos === null ? null : h; }, next(s) { page = (page + 1) % Math.max(1, s.spells.size); }, shell: (s) => shells(s)[Math.min(page, s.spells.size - 1)] ?? null,
+    lay(layout) { if (layout !== L) moved = true; L = layout; S = boxes(); }, takeTurns, hold(h) { if (h.name === "prism") return; held = h.pos === null ? null : h; }, next(s) { page = (page + 1) % Math.max(1, s.spells.size); }, shell: (s) => shells(s)[Math.min(page, s.spells.size - 1)] ?? null,
     /** What lies under the pointer. Every thing says in its hint what it is and what a click does. crew: see index.js */
     pick(x, y, s, { crew, visiting, live, sound }) {
       const small = 12, hit = (n, by = 0) => { const r = DIALS.includes(n) ? stage.dials.box(n) : S[n]; if (!r) return false; const gx = Math.max(by, small - (r[2] - r[0]) / 2), gy = Math.max(by, small - (r[3] - r[1]) / 2); return x > r[0] - gx && x < r[2] + gx && y > r[1] - gy && y < r[3] + gy; }, wait = answers(s), l = s.loadout;
