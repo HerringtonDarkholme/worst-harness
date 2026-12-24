@@ -5,7 +5,7 @@ import { rng } from "./tex.js";
 import * as T from "./things.js";
 const { M } = T;
 export const WATER = -0.14, EYE = { y: 1.72, z: 9.2, range: [-1.5, 2.6] };
-export const POST = 4.5, BED = [5.3, 0, -3.1], CHEST = [3.32, 0, 0.6], FURNACE = [2.2, 0, 0.55], GATE = [20, 1, -20];
+export const POST = 4.5, BED = [5.3, 0, -3.1], CHEST = [3.32, 0, 0.6], FURNACE = [2.2, 0, 0.55], JUKE = [1.16, 0, 0.55], GATE = [20, 1, -20];
 /** Each animal has its own place, spread over the whole beach, so that none stands before another: x, y, z, where it looks, how it sits. Then the two of nobody, and where "+2 more" stands */
 export const SEATS = { dog: [5.9, 0, 1.0, -0.5, "sit"], hen: [7.45, 0, 0.2, -0.7, "stand"], pig: [12.4, -0.36, -4.6, -0.9, "stand"], sheep: [8.75, 1, -2.5, -0.7, "stand"], cat: [7, 0.56, -2.6, -0.45, "sit"], goat: [6.95, 5, -3.5, -0.35, "stand"] }, REST = [[9.2, 1, -7.2, 0.6], [10.7, 1, -8.4, -0.9]], MORE = [9.7, 1, -7.8], WADE = -0.36;
 /** Places where the light in the air is known, for all that moves: see stage.js */
@@ -51,14 +51,14 @@ export function* compose(seed, skin) {
   const bag = Object.keys(parts).map((k) => [R(), k]).sort((a, b) => a[0] - b[0]).map((v) => v[1]); for (const k of bag.slice(0, 2 + Math.floor(R() * 3))) parts[k](); yield null;
   for (let z = -30; z < 0; z++) for (let x = -20; x <= 11; x++) { const y = w.top(x, z); if (w.get(x, y, z) !== id.grass || w.get(x, y + 1, z)) continue; const v = R(); if (v < 0.06) w.set(x, y + 1, z, pick(blossoms)); else if (v < grown) w.set(x, y + 1, z, "tall"); }
   // ---- the furniture
-  T.bed(q, M(...BED)); T.chest.base(q, M(...CHEST)); T.furnace(q, M(...FURNACE, 0, 0.86)); T.lever.base(q, M(POST, 2.5, 0)); T.board(q, M(POST, 4.35, 0.07), 15.6, 11); T.board(q, M(POST, 3.32, 0.07), 13, 6.5);
+  T.bed(q, M(...BED)); T.chest.base(q, M(...CHEST)); T.furnace(q, M(...FURNACE, 0, 0.86)); T.juke.base(q, M(...JUKE, 0, 0.92)); T.lever.base(q, M(POST, 2.5, 0)); T.board(q, M(POST, 4.35, 0.07), 15.6, 11); T.board(q, M(POST, 3.32, 0.07), 13, 6.5);
   T.torch(q, M(5.06, 3.0, -0.5, 0, 1, 0, -0.38)); T.torch(q, M(7.6, 0, -3.55)); T.torch(q, M(10.2, 1, -9.6)); lamps.push({ at: [5.5, 3.7, -0.4], colour: [2.6, 1.5, 0.6] }, { at: [7.6, 0.85, -3.45], colour: [3.4, 1.9, 0.75] }, { at: [10.2, 1.85, -9.5], colour: [3.4, 1.9, 0.75] }, { at: [POST, 2.5, 0.35], colour: [0.55, 0.14, 0.08], always: true },
     { at: [-9, 3.4, 8.2], colour: [30, 20, 11.6] }, { at: [-1.5, 3.4, 8.6], colour: [30, 20, 11.6] }, { at: [6.5, 2.6, 8.4], colour: [13, 8, 4] }); // the fires on the beach behind you, which light the words at night
   yield null; const soups = yield* mesh(w, { eyes: EYE.range, y: EYE.y, z: EYE.z, water: WATER });
   // ---- points of light that belong to no face: on the wall, for the words; in the air, for the animals
   const wall = new Soup(); for (let j = 0; j <= WALL.ny; j++) for (let i = 0; i <= WALL.nx; i++) { const x = WALL.x0 + ((WALL.x1 - WALL.x0) * i) / WALL.nx, y = WALL.y0 + ((WALL.y1 - WALL.y0) * j) / WALL.ny; wall.p.push(x, y, 0); wall.bp.push(Math.min(3.9, x), Math.min(5.9, Math.max(0.06, y)), 0.02); wall.n.push(0, 0, 1); }
   const air = new Soup(); for (const p of PROBES) for (const d of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) { air.p.push(...p); air.bp.push(...p); air.n.push(...d); }
-  return { seed, world: w, ...soups, still: q.soup, wall, air, lamps, bodies: [[5.3, 0.2, -3.1, 7.3, 0.55, -2.1], [2.88, 0, 0.16, 3.76, 0.85, 1.04], [1.78, 0, 0.12, 2.62, 0.86, 0.98]] };
+  return { seed, world: w, ...soups, still: q.soup, wall, air, lamps, bodies: [[5.3, 0.2, -3.1, 7.3, 0.55, -2.1], [2.88, 0, 0.16, 3.76, 0.85, 1.04], [1.78, 0, 0.12, 2.62, 0.86, 0.98], [0.76, 0, 0.15, 1.56, 0.52, 0.95]] };
 }
 /** All at once, for the first place */
 export const composed = (seed, skin) => { const g = compose(seed, skin); for (;;) { const r = g.next(); if (r.done) return r.value; } };
