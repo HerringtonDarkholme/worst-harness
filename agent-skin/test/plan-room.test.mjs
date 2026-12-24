@@ -18,7 +18,11 @@ for (const [name, look] of Object.entries(LOOKS)) {
   });
 }
 
-test("a question whose choices are drawn elsewhere still begins at its start", () => { const t = glass(8, {}); t.add("ask", Array.from({ length: 30 }, (_, i) => `Line ${i}`).join("\n")); t.only = "question"; t.bring("question"); const all = see(t); assert.ok(all.some((l) => l === "Line 2"), all.join("\n")); assert.ok(!all.some((l) => l === "Line 29")); });
+test("a question whose choices are drawn elsewhere still begins at its start", () => { const t = glass(8, {}); t.add("ask", Array.from({ length: 30 }, (_, i) => `Line ${i}`).join("\n")); t.only = "question"; t.bring("question"); const all = see(t); assert.equal(all[0], "Line 0", all.join("\n")); assert.ok(!all.some((l) => l === "Line 29")); });
+test("a long reply that is brought to its start begins with its first line, also when \"Newer text\" takes a row", () => { for (let rows = 6; rows < 20; rows++) { const t = glass(rows, {}); t.add("you", "Tell me more"); t.add("say", Array.from({ length: 40 }, (_, i) => `Line ${i}`).join("\n")); t.bring("reply"); const all = see(t); assert.ok(all.includes("Newer text"), all.join("\n")); assert.equal(all[0], "Line 0", `${rows} rows:\n${all.join("\n")}`); } });
+test("some lines of a long plan stand beside its title and its answers, also in a small window", () => {
+  for (const look of [LOOKS.plain, LOOKS["other heights"]]) for (const rows of [8, 9, 10, 11, 12, 13, 16]) for (const n of [12, 40]) { const all = see(plan(rows, n, look)), said = all.join("\n"), some = all.filter((l) => /Step/.test(l)).length; assert.ok(some >= (rows < 10 ? 2 : 4), `${rows} rows, ${n} steps: ${some}\n${said}`); assert.ok(all.some((l) => l.startsWith("Plan, ready")) && PLAN.every((a) => said.includes(a)), said); }
+});
 test("the title of a question in the first row is as clear as the rest", () => {
   let some = 0; for (let rows = 6; rows < 20; rows++) { const t = ask(rows, 4, {}, false), all = see(t); if (!all[0].startsWith("Which of these") || /above/.test(all[1])) continue; some++; assert.ok(ink.every(([, , a]) => a === undefined || a === 1), `${rows} rows: ${JSON.stringify(ink.slice(0, 3))}`); } assert.ok(some);
 });
