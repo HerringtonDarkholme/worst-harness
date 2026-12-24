@@ -88,7 +88,7 @@ export function createStage({ renderer, still, ink }) {
     u.lamps.value[0].set(F.pilot[0], F.pilot[1], 13, 0); u.lamps.value[1].set(...F.allowdome.slice(0, 2), 46, 0); u.lamps.value[2].set(...F.denydome.slice(0, 2), 46, 0); [F.stock1, F.food0, F.food1, F.soup].forEach(([x, y, r], i) => u.pots.value[i].set(x, y, r, 0));
   };
   /** Brings the picture for a shape. The one that is there stays until the new one can be seen. */
-  const bring = async (shape) => { const n = ++seal, made = FILES[shape].map((f, i) => map(f, i === 2)); await Promise.all([...made.map((m) => m[1]), sheeted, loaded, berry.ready, wares.ready]); const [plate, sheet, relief] = made.map((m) => m[0]); if (n !== seal) return void [plate, sheet, relief].forEach((t) => t.dispose()); plate.anisotropy = 4; sheet.anisotropy = 2; kept.forEach((t) => t.dispose()); kept = [plate, sheet, relief]; u.plate.value = plate; u.relief.value = relief; cuts = sheet; now = shape; place(); L = null; wake = true; };
+  let gone = false; const bring = async (shape) => { const n = ++seal, made = FILES[shape].map((f, i) => map(f, i === 2)); await Promise.all([...made.map((m) => m[1]), sheeted, loaded, berry.ready, wares.ready]); const [plate, sheet, relief] = made.map((m) => m[0]); if (n !== seal) return void [plate, sheet, relief].forEach((t) => t.dispose()); plate.anisotropy = 4; sheet.anisotropy = 2; kept.forEach((t) => t.dispose()); kept = [plate, sheet, relief]; u.plate.value = plate; u.relief.value = relief; cuts = sheet; now = shape; place(); L = null; wake = true; };
   let asked = ""; const stage = {
     arms: arms.arms, traces, uniforms: u, parts, ready: null, get wake() { return wake; }, passes: { table: 0, print: 0 },
     /** Where everything is in this window. */ get layout() { return (L ??= layout(W, H, now || undefined)); },
@@ -110,13 +110,18 @@ export function createStage({ renderer, still, ink }) {
       const s0 = P.LABELS.stock0, s1 = P.LABELS.stock1, m = clamp(to); u.food.value[0].set(...s0.map((v, i) => v + (s1[i] - v) * m)); const turnTo = Math.round(clamp(k) * (KNOB - 1)); if (turnTo !== turned) { turned = turnTo; from(knob, "all", `knob${turnTo}`, P.KNOBBOX, [P.LABELS.knob[0], P.LABELS.knob[1] - 8 * P.K, P.LABELS.knob[2] * 1.02, P.LABELS.knob[3] * 1.2]); knob.u.on.value = 1; knob.m.visible = true; }
       boil.forEach((v, i) => { u.boil.value[i] = still ? 0 : v; }); u.spin.value = spin; steam.forEach((v, i) => { u.pots.value[i].w = v; }); lamps.forEach((v, i) => { u.lamps.value[i].w = i ? v * 0.3 : v; }); move?.(L);
     },
+    /** Once everything is loaded: hands the chip what is still out of sight, one picture at a time. Otherwise the first dish and the first arm would hold up the kitchen while we watch. */
+    async warm() {
+      if (gone) return; const all = new Set(); last.traverse((o) => { for (const { value } of Object.values(o.material?.uniforms ?? {})) if (value?.isTexture && value.image?.complete) all.add(value); });
+      renderer.setRenderTarget(null); renderer.compile(last, camera); for (const t of all) { if (gone) return; renderer.initTexture(t); await new Promise((r) => setTimeout(r, 0)); }
+    },
     render() {
       const before = renderer.autoClear; renderer.autoClear = false; let sum = 0; for (const m of ink.scene.children) if (m.visible) { const p = m.position, s = m.scale; sum = (sum * 31 + (m.material.map?.id ?? 0) * 7 + (m.material.map?.version ?? 0) + p.x * 3.1 + p.y * 5.3 + s.x * 1.7 + s.y * 2.9 + m.material.opacity * 11.3 + m.id) % 1e9; } const sign = `${sum}`, wet = sign !== was; was = sign;
       const go = (scene, cam, into) => { renderer.setRenderTarget(into); renderer.render(scene, cam); };
       if (wet) { renderer.setRenderTarget(inked); renderer.setClearColor(0, 0); renderer.clear(); go(ink.scene, ink.camera, inked); renderer.setClearColor(0, 1); } if (wake && now) { go(table, camera, laid); stage.passes.table++; } if ((wet || wake) && now) { go(print, camera, printed); stage.passes.print++; } wake = false;
       renderer.setRenderTarget(null); if (now) { renderer.clear(false, true, false); renderer.render(last, camera); } renderer.autoClear = before;
     },
-    dispose() { seal++; traces.dispose(); berry.dispose(); wares.dispose(); hours.dispose(); kept.forEach((t) => t.dispose()); both.dispose(); load.dispose(); arms.dispose(); for (const t of [inked, laid, printed]) t.dispose(); for (const s of [table, print, last]) s.traverse((m) => m.material?.dispose()); quad.dispose(); },
+    dispose() { gone = true; seal++; traces.dispose(); berry.dispose(); wares.dispose(); hours.dispose(); kept.forEach((t) => t.dispose()); both.dispose(); load.dispose(); arms.dispose(); for (const t of [inked, laid, printed]) t.dispose(); for (const s of [table, print, last]) s.traverse((m) => m.material?.dispose()); quad.dispose(); },
   };
   return stage;
 }
