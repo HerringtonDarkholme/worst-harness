@@ -19,10 +19,10 @@ export function merge(scene, cells = { paint: 0.016, other: 0.03 }) {
 }
 
 export function createToys(files, rig) {
-  const shapes = {};
-  return { car(kind) {
+  const shapes = {}, shape = (kind) => (shapes[kind] ??= merge(files[kind]));
+  return { shape, car(kind) {
     const uniforms = { uPaint: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() }, uStop: { value: 0.6 }, uMark: { value: 0 }, uAmber: { value: 0 } };
-    const mesh = new THREE.Mesh((shapes[kind] ??= merge(files[kind])), surface(rig, { uniforms, vert: `attribute float aKind; varying float vK; void main(){ vK=aKind; place(position,normal); }`, frag: `varying float vK; uniform vec3 uPaint,uGlow; uniform float uMark,uStop,uAmber;
+    const mesh = new THREE.Mesh(shape(kind), surface(rig, { uniforms, vert: `attribute float aKind; varying float vK; void main(){ vK=aKind; place(position,normal); }`, frag: `varying float vK; uniform vec3 uPaint,uGlow; uniform float uMark,uStop,uAmber;
       void main(){ vec3 d=cameraPosition-vB; float dist=length(d); vec3 v=d/dist, n=normalize(vN); if(!gl_FrontFacing) n=-n; float t=tube(vP.z), fr=pow(1.-max(dot(n,v),0.),5.);
         vec3 c; if(vK>2.5&&vK<3.5) c=mix(vec3(1.,.014,.006)*uStop*3.,vec3(9.,3.7,.30),smoothstep(.50,.56,abs(vO.x))*uAmber); else {
           bool paint=vK<.5, glass=vK<1.5&&!paint, metal=vK<2.5&&!paint&&!glass; vec3 alb=paint?uPaint:glass?vec3(.003):metal?vec3(.05):vec3(.010); float low=smoothstep(.08,.5,vO.y);

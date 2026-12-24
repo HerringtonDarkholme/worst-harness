@@ -54,7 +54,7 @@ function leaner(g, far) { const lean = new THREE.BufferGeometry(); for (const [k
 
 export async function parseVehicles(data) {
   await MeshoptDecoder.ready; const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), files = {};
-  await Promise.all(Object.entries(data).map(async ([k, d]) => { const { scene, parser } = await loader.parseAsync(await bytes(d), ""), all = []; files[k] = scene; scene.traverse((o) => { if (typeof o.geometry?.userData.far === "number") all.push(o.geometry); }); for (const g of all) if (typeof g.userData.far === "number") leaner(g, await parser.getDependency("accessor", g.userData.far)); })); await thin(Object.keys(files).filter((k) => k !== "truck").map((k) => files[k])); return files;
+  await Promise.all(Object.entries(data).map(async ([k, d]) => { const b = await bytes(d); await breath(); const { scene, parser } = await loader.parseAsync(b, ""), all = []; await breath(); files[k] = scene; scene.traverse((o) => { if (typeof o.geometry?.userData.far === "number") all.push(o.geometry); }); for (const g of all) if (typeof g.userData.far === "number") leaner(g, await parser.getDependency("accessor", g.userData.far)); })); await thin(Object.keys(files).filter((k) => k !== "truck").map((k) => files[k])); return files;
 }
 
 // The light rig adds its lamps and reflections after three.js has applied occlusion, so shade those by the baked map too.
@@ -134,7 +134,7 @@ export function createFleet(files, { patch = (m) => m, rain = true } = {}) {
   const sprung = (v) => { const body = new THREE.Group(); body.name = "sprung"; for (const [n, o] of Object.entries(v.nodes)) if (!n.startsWith("wheel_")) body.add(o); v.g.add(body); return body; };
 
   return {
-    files,
+    files, /** the dear part of the first car of a kind, on its own */ roll,
     /** A car: { g, body, glass, tail, wheels, tailZ, paint(hex), plate(text), brake(0..1), distance(metres), dispose() }. */
     car(kind, { paint = PAINTS[kind], plate = "NS 41 KV" } = {}) {
       const v = wheeled(spawn(kind, ["paint", "lamp_glow", "lamp_red", "lamp_housing"]), kind), tailZ = v.size.max.z, setPlate = v.sign("plate", 512, 112, plateArt, { color: 0x9a9a98, emissiveIntensity: 0.07 });

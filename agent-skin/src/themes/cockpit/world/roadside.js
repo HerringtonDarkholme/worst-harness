@@ -1,5 +1,6 @@
 // Everything between the kerb and the buildings: lamp posts, barriers, noise walls, bridges, trees, other traffic, and light in wet air.
 import * as THREE from "three";
+import { breath } from "../../../engine/breath.js";
 import { weave } from "../../../engine/weave.js";
 import { canvasTexture } from "../textures.js";
 import { createKit } from "./kit.js";
@@ -22,16 +23,16 @@ const TREES = 100, FAR = 840, clampTo = (x, a, b) => Math.min(b, Math.max(a, x))
 const along = (loop, step, z0 = 0) => Array.from({ length: Math.round(loop / step) }, (_, i) => [[0, 0, z0 - i * step]]);
 
 // 30 m of verge, the unit that repeats.
-const bay = () => {
+const bay = async () => {
   const k = createKit(), profile = new THREE.Shape(); [[-0.3, 0], [-0.3, 0.08], [-0.14, 0.34], [-0.09, 0.86], [0.09, 0.86], [0.14, 0.34], [0.3, 0.08], [0.3, 0]].forEach(([x, y], i) => (i ? profile.lineTo(x, y) : profile.moveTo(x, y)));
   const wall = new THREE.ExtrudeGeometry(profile, { depth: 5.96, bevelEnabled: false });
   for (const [x, arm] of [[-6.5, 1], [10.1, -1]]) {
     k.add(new THREE.CylinderGeometry(0.075, 0.13, 8.4, 12), STEEL, [x, 4.2, 0]); k.slab(0.42, 0.5, 0.42, 0.04, CONCRETE, [x, 0.25, 0]); k.box(0.2, 0.42, 0.03, DARK, [x, 1.3, 0.12]);
     const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(x, 8.3, 0), new THREE.Vector3(x, 9.05, 0), new THREE.Vector3(x + arm * 1.55, 9.0, 0)); k.add(new THREE.TubeGeometry(curve, 10, 0.05, 8), STEEL); k.slab(0.95, 0.15, 0.34, 0.05, DARK, [x + arm * 1.95, 8.98, 0], [0, 0, 0]);
   }
-  for (let i = 0; i < 5; i++) for (const x of [-6.1, 9.75]) k.add(wall, WET, [x, 0, -15 + i * 6]);
+  await breath(); for (let i = 0; i < 5; i++) for (const x of [-6.1, 9.75]) k.add(wall, WET, [x, 0, -15 + i * 6]);
   for (let i = 0; i < 3; i++) for (const [x, s] of [[-5.98, 1], [9.63, -1]]) { k.box(0.02, 0.09, 0.11, s > 0 ? WHITE : AMBER, [x, 0.7, -10 + i * 10]); k.box(0.04, 0.11, 0.02, s > 0 ? WHITE : AMBER, [x + s * 0.03, 0.93, -10 + i * 10]); }
-  // steel rail behind the right wall, and the median fence on the left
+  await breath(); // steel rail behind the right wall, and the median fence on the left
   for (const x of [11.2]) { for (let i = 0; i < 8; i++) k.box(0.1, 0.9, 0.14, STEEL, [x, 0.4, -13 + i * 3.75]); for (let i = 0; i < 5; i++) for (const [y, d] of [[0.62, 0.03], [0.72, 0.075], [0.82, 0.03]]) k.box(d, 0.08, 6, STEEL, [x - 0.08, y, -12 + i * 6]); }
   for (let i = 0; i < 16; i++) k.box(0.02, 0.62, 0.22, { color: 0x1d2a20, rough: 0.7 }, [-6.1, 1.16, -14 + i * 1.9], [0, 0.6, 0]);
   k.slab(0.5, 1.15, 0.8, 0.03, { color: 0x4a4f4c, rough: 0.6 }, [12.2, 0.5, 6.4]); k.box(0.35, 0.35, 0.01, { color: 0xc9b24a, rough: 0.4, retro: 0.4 }, [12.2, 0.7, 6.81]);
@@ -61,26 +62,26 @@ export const halos = (rig, list) => {
   const o = new THREE.Mesh(g, surface(rig, { ...HALO, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); o.frustumCulled = false; o.renderOrder = 4; return o;
 };
 
-export function buildRoadside(rig, scene, rnd, glows) {
-  const parts = partsMaterial(rig, { loop: L }), posts = along(L, 30); scene.add(instances(bay(), parts, posts)); const wall = crowd(noiseWall(), parts, L / 30); scene.add(wall.mesh);
-  const far = partsMaterial(rig, { loop: FAR }), over = { road: crowd(bridge(), far, 4), foot: crowd(footbridge(), far, 4), rail: crowd(railway(), far, 4), pipes: crowd(pipes(), far, 4) }; for (const k in over) scene.add(over[k].mesh);
-  const heads = createKit(); for (const x of [-4.55, 8.15]) heads.slab(0.62, 0.05, 0.24, 0.02, { color: 0xffb673, glow: 24 }, [x, 8.89, 0]); // Far away a lamp is thinner than a pixel and would come and go as we drive: there it stays about a pixel high, and shines less by the same measure.
+export async function buildRoadside(rig, scene, rnd, glows) { // in pieces: see engine/breath.js
+  const parts = partsMaterial(rig, { loop: L }), posts = along(L, 30); scene.add(instances(await bay(), parts, posts)); await breath(); const wall = crowd(noiseWall(), parts, L / 30); scene.add(wall.mesh);
+  await breath(); const far = partsMaterial(rig, { loop: FAR }), over = {}; for (const [k, shape] of Object.entries({ road: bridge, foot: footbridge, rail: railway, pipes })) { over[k] = crowd(shape(), far, 4); scene.add(over[k].mesh); await breath(); }
+  await breath(); const heads = createKit(); for (const x of [-4.55, 8.15]) heads.slab(0.62, 0.05, 0.24, 0.02, { color: 0xffb673, glow: 24 }, [x, 8.89, 0]); // Far away a lamp is thinner than a pixel and would come and go as we drive: there it stays about a pixel high, and shines less by the same measure.
   const pixel = { value: 0 }, thin = partsMaterial(rig, { loop: L, uniforms: { uPixel: pixel }, vert: `attribute vec3 aTint; attribute vec4 aMat; varying vec3 vTint; varying vec4 vMat; uniform float uPixel; void main(){ vTint=aTint; vMat=aMat; place(position,normal); float k=uPixel*length(cameraPosition-vB)/.06; if(k>1.){ vMat.z/=k; place(vec3(position.x,8.89+(position.y-8.89)*k,position.z),normal); } }` });
   const lamps = instances(heads.build(), thin, posts); scene.add(lamps);
   const beams = halos(rig, posts.flatMap(([[, , z]]) => [-4.55, 8.15].map((x) => ({ p: [x, 8.8, z], c: x < 0 ? [0.34, 0.19, 0.085] : [0.44, 0.245, 0.11], r: 9, k: 0.012, down: 1, loop: L })))); scene.add(beams);
 
   // bare trees on the verge, drawn once and lit by the same lamps
-  const card = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0); card.setAttribute("aPick", new THREE.InstancedBufferAttribute(new Float32Array(TREES * 2), 2));
+  await breath(); const card = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0); card.setAttribute("aPick", new THREE.InstancedBufferAttribute(new Float32Array(TREES * 2), 2));
   const trees = crowd(card, surface(rig, { defines: { LOOP: L.toFixed(1) }, uniforms: { tTree: { value: treeCard() } }, side: THREE.DoubleSide, alphaToCoverage: true, vert: `attribute vec2 aPick; varying vec2 vUv; void main(){ vUv=vec2((aPick.y>.5?1.-uv.x:uv.x)*.5+aPick.x,uv.y); place(position,normal); }`, frag: `varying vec2 vUv; uniform sampler2D tTree; void main(){ vec4 t=texture2D(tTree,vUv); float a=smoothstep(.10,.55,t.a*1.5); if(a<.05) discard; vec3 d=cameraPosition-vB; float dist=length(d); vec3 l=lampLight(vP,vec3(0.,1.,0.))*.45+lampLight(vP,normalize(vec3(-vP.x,.3,.4)))*.8; vec3 c=t.rgb/max(t.a,.2)*vec3(.060,.052,.044)*(l+ambient(vec3(0.,1.,0.),0.)+ownLight(vP,vec3(0.,0.,1.))*.5+blastLight(vP,vec3(0.,0.,1.))); gl_FragColor=vec4(air(c,dist),a); }` }), TREES), woods = trees.mesh; scene.add(woods);
 
   // traffic: oncoming on the far side, a few slow movers far ahead, and parked cars on the frontage road
-  const car = saloon(), H = [1, 0.93, 0.8], R = [1, 0.05, 0.02], mul = (c, k) => c.map((x) => x * k), oncoming = []; for (let i = 0; i < 13; i++) { const x = [-10.2, -13.8, -17.4][i % 3], z = -i * (L / 13) - rnd() * 14; oncoming.push([[x, -0.05, z], Math.PI]); for (const s of [-0.6, 0.6]) glows.push({ p: [x + s, 0.62, z + 2.3], base: z, loop: L, vel: 24, c: mul(H, 0.55), r: 0.5, k: 0.02, gleam: 0.008 }); }
+  await breath(); const car = saloon(), H = [1, 0.93, 0.8], R = [1, 0.05, 0.02], mul = (c, k) => c.map((x) => x * k), oncoming = []; for (let i = 0; i < 13; i++) { const x = [-10.2, -13.8, -17.4][i % 3], z = -i * (L / 13) - rnd() * 14; oncoming.push([[x, -0.05, z], Math.PI]); for (const s of [-0.6, 0.6]) glows.push({ p: [x + s, 0.62, z + 2.3], base: z, loop: L, vel: 24, c: mul(H, 0.55), r: 0.5, k: 0.02, gleam: 0.008 }); }
   scene.add(instances(car, partsMaterial(rig, { loop: L, vel: 24 }), oncoming)); const hidden = [woods]; const quiet = car.clone(), glow = quiet.attributes.aMat; for (let i = 0; i < glow.count; i++) if (glow.getZ(i)) glow.setZ(i, 0.015); const parked = crowd(quiet, parts, 60); scene.add(parked.mesh);
   for (let i = 0; i < 7; i++) { const x = [0, 3.6, 7.2][i % 3], z = -112 - i * 21, slow = 12 + rnd() * 14, ph = rnd() * 6; for (const s of [-0.62, 0.62]) glows.push({ p: [x + s, 0.8, z], base: z, loop: 0, vel: slow, blink: ph, c: mul(R, 0.9), r: 0.35, k: 0.05, gleam: 0.0035 }); }
   scene.add(halos(rig, glows));
 
   // The verge, 30 m at a time, from lamp to lamp. It follows the city: thick trees in quiet quarters, walls by the works, cars where people live.
-  const verge = weave.chain("verge", {
+  await breath(); const verge = weave.chain("verge", {
     avenue: { least: 2, most: 6, weight: (m) => 1.4 + m.hush }, groves: { least: 2, most: 5, weight: () => 1.2 }, wall: { least: 1, most: 5, weight: (m) => 0.8 + 1.2 * m.run }, bare: { least: 1, most: 4, weight: (m) => 0.7 + m.pace }, cars: { least: 2, most: 5, weight: (m) => 0.9 + m.crew },
   });
   const composeVerge = (n, d) => {

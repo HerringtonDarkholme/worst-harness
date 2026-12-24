@@ -7,6 +7,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { breath } from "../../engine/breath.js";
 
 const TILE = { leather: 0.045, brushed: 0.16, carbon: 0.0192, suede: 0.055 }; // metres covered by one repeat
 const rgb = (r, g, b) => new THREE.Color().setRGB(r, g, b), COPPER = [1, 0.323, 0.074];
@@ -35,19 +36,19 @@ export async function loadCabin(data) {
   const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes, ""), root = gltf.scene, { textures, uvSpan } = gltf.asset.extras, tex = {};
   await Promise.all(textures.map(async (name, i) => { const t = tex[name] = await gltf.parser.getDependency("texture", i); t.name = name; t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; }));
   tex.occlusion.channel = tex.glow.channel = 1; tex.glow.colorSpace = THREE.SRGBColorSpace;
-  const material = createMaterials(tex, uvSpan), node = {}, face = {}, light = {}, meshes = [];
+  await breath(); const material = createMaterials(tex, uvSpan), node = {}, face = {}, light = {}, meshes = [];
   root.traverse((o) => { node[o.name] = o; if (o.isMesh) meshes.push(o); });
   for (const o of meshes) {
     const role = o.material.name, basic = role.startsWith("face_") || !material[role].isMeshPhysicalMaterial, glass = role === "glass"; o.receiveShadow = !basic && !glass; o.castShadow = !basic && !glass && role !== "stitch" && role !== "paint";
     if (role.startsWith("face_")) { face[role.slice(5)] = o; o.material = material.screen; continue; }
     o.material = role === "glow" ? (light[o.parent.name.replace("glow_", "")] = material.glow.clone()) : material[role]; if (glass) o.renderOrder = 5;
   }
-  // The parts that never move throw their shadow as one: the same triangles, one draw instead of nine. It is never seen itself, see `shadowed`.
+  await breath(); // The parts that never move throw their shadow as one: the same triangles, one draw instead of nine. It is never seen itself, see `shadowed`.
   const fixed = meshes.filter((o) => o.castShadow && o.name.startsWith("static_")), shade = new THREE.MeshBasicMaterial(); shade.visible = false; root.updateMatrixWorld(true);
   { const pos = [], index = [], v = new THREE.Vector3(), out = root.matrixWorld.clone().invert(); for (const o of fixed) { const { position: P } = o.geometry.attributes, first = pos.length / 3; for (let i = 0; i < P.count; i++) pos.push(...v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld).applyMatrix4(out)); for (const i of o.geometry.index.array) index.push(first + i); o.castShadow = false; }
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(index); const o = new THREE.Mesh(g, shade); o.name = "shadow_of_fixed"; o.castShadow = true; root.add(o); }
   /** The material is there only while the shadow of this lamp is drawn. */ const shadowed = (lamp, scene) => { const was = lamp.shadow.updateMatrices; lamp.shadow.updateMatrices = function (...a) { shade.visible = true; return was.apply(this, a); }; scene.onBeforeRender = () => { shade.visible = false; }; };
-  // Width over height of each display, measured along its (curved) surface, for the canvas behind it.
+  await breath(); // Width over height of each display, measured along its (curved) surface, for the canvas behind it.
   const aspect = Object.fromEntries(Object.entries(face).map(([name, o]) => { const g = o.geometry, P = g.attributes.position, T = g.attributes.uv, I = g.index, p = [0, 1, 2].map(() => new THREE.Vector3()), e = new THREE.Vector3(), f = new THREE.Vector3(); let W = 0, H = 0, n = 0; // dP/du and dP/dv, weighted by triangle area in uv
     for (let i = 0; i < I.count; i += 3) { const [a, b, d] = [I.getX(i), I.getX(i + 1), I.getX(i + 2)]; [a, b, d].forEach((k, j) => p[j].fromBufferAttribute(P, k).multiply(o.scale)); const u1 = T.getX(b) - T.getX(a), v1 = T.getY(b) - T.getY(a), u2 = T.getX(d) - T.getX(a), v2 = T.getY(d) - T.getY(a), k = u1 * v2 - u2 * v1; if (Math.abs(k) < 1e-9) continue; p[1].sub(p[0]); p[2].sub(p[0]); W += e.copy(p[1]).multiplyScalar(v2).addScaledVector(p[2], -v1).length(); H += f.copy(p[2]).multiplyScalar(u1).addScaledVector(p[1], -u2).length(); n++; }
     return [name, n ? W / H : 1]; }));

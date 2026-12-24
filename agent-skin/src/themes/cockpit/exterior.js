@@ -6,6 +6,7 @@ import fastback from "../../../assets/vehicles/fastback.glb";
 import gt from "../../../assets/vehicles/gt.glb";
 import mid from "../../../assets/vehicles/mid.glb";
 import truckFile from "../../../assets/vehicles/truck.glb";
+import { breath } from "../../engine/breath.js";
 import { createParticles } from "../../engine/particles.js";
 import { castUniforms } from "./casts.js";
 import { createBadge } from "./plates.js";
@@ -34,18 +35,18 @@ function amberLamps(kind, v, rig, toy) {
 
 // The cars and the truck. Every standard or physical material goes through `bend`: it follows the road's curve and receives the street
 // lamps, their moving reflections and the other vehicles' tail light. No PointLights: adding one at run time recompiles every lit material.
-function buildVehicles(bend, rig) {
-  const fleet = createFleet(models, { patch: bend }), toys = createToys(models, rig), kinds = ["gt", "mid", "fastback"], garage = [];
+async function buildVehicles(bend, rig) {
+  const fleet = createFleet(models, { patch: bend }); await breath(); const toys = createToys(models, rig), kinds = ["gt", "mid", "fastback"], garage = [];
   const makeCar = (name, slot, paint) => { // a car that has left the scene is used again, with a new plate and its paint
     const kind = kinds[slot % kinds.length]; let c = garage.find((x) => x.kind === kind && !x.g.parent);
     if (!c) { const v = fleet.car(kind); c = { ...v, kind, tail: v.tailZ, badge: createBadge(kind, rig, bend), skins: v.all("paint"), house: v.all("lamp_housing"), toy: toys.car(kind) }; c.amber = amberLamps(kind, v, rig, c.toy); c.g.traverse((o) => { if (o.isMesh) o.layers.set(REAL); }); c.body.add(c.badge.g, c.toy.mesh, ...c.amber.flares); c.badge.body.layers.set(REAL); c.distance = (d) => { v.distance(d); c.badge.body.visible = d < 15; }; c.brake = (k) => { v.brake(k); c.toy.brake(k); }; garage.push(c); } c.amber.set(0); c.badge.off(); c.real = paint ?? PAINTS[kind]; c.plate(name); c.paint(paint ?? PAINTS[kind]); return c;
   };
   // The car that is ours, seen from outside: the paint of the bonnet in front of us.
   const own = () => { const g = new THREE.Group(), toy = toys.car("gt"); toy.paint(new THREE.Color(0x39404c).multiplyScalar(0.6), new THREE.Color(0x0b0d11)); toy.brake(0.15); toy.mesh.layers.set(OURS); g.add(toy.mesh); return { g, tailZ: new THREE.Box3().setFromObject(models.gt).max.z }; };
-  return { makeCar, own: own(), truck: fleet.truck() };
+  toys.shape("gt"); await breath(); return { makeCar, own: own(), truck: fleet.truck(), /** the first car of a kind, a piece at a time */ async ready(slot) { const kind = kinds[slot % kinds.length]; for (const f of [fleet.roll, toys.shape]) { await breath(); f(kind); } await breath(); } };
 }
 
-export function buildExterior(env) {
+export async function buildExterior(env) { // in pieces: see engine/breath.js
   const scene = new THREE.Scene(); scene.environment = env; scene.environmentIntensity = 0.22; scene.fog = new THREE.FogExp2(0x0d0908, 0.0085);
   const shared = { uScroll: { value: 0 }, uBend: { value: 0 }, uTime: { value: 0 }, uSpeed: { value: 0 }, uWet: { value: 1 } }, rig = Object.assign(createRig(shared), castUniforms()), bend = (m) => dress(m, rig);
   let seed = 1 + (weave.seed % 2147483000); const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, add = (o, parent = scene) => { o.frustumCulled = false; parent.add(o); return o; };
@@ -54,15 +55,15 @@ export function buildExterior(env) {
   const road = add(new Reflector(new THREE.PlaneGeometry(17, 700, 1, 175), { textureWidth: 800, textureHeight: 450, multisample: 0, clipBias: 0.002, shader: ROAD })); road.rotation.x = -Math.PI / 2; road.position.set(1.8, 0, -260); Object.assign(road.material.uniforms, rig); const wet = road.getRenderTarget().texture; wet.generateMipmaps = true; wet.minFilter = THREE.LinearMipmapLinearFilter; // blurred lookups, so small lamps smear and do not sparkle
   const ground = add(new THREE.Mesh(new THREE.PlaneGeometry(130, 700, 1, 100).rotateX(-Math.PI / 2), surface(rig, GROUND))); ground.position.set(0, -0.12, -260);
 
-  const { city, boards, glows } = buildCity(rig, rnd); city.renderOrder = 1; scene.add(city, boards); const { lamps, beams, hidden } = buildRoadside(rig, scene, rnd, glows);
+  await breath(); const { city, boards, glows } = buildCity(rig, rnd); city.renderOrder = 1; scene.add(city, boards); await breath(); const { lamps, beams, hidden } = await buildRoadside(rig, scene, rnd, glows); await breath();
 
   // overhead signs: the git branch, or the options of a question
   const parts = partsMaterial(rig), signs = [0, 1, 2, 3].map((i) => { const map = canvasTexture(1024, 512, () => {}), m = add(new THREE.Mesh(new THREE.PlaneGeometry(4.5, 2.25), surface(rig, { uniforms: { tMap: { value: map } }, vert: `varying vec2 vUv; void main(){ vUv=uv; place(position,normal); }`, frag: `varying vec2 vUv; uniform sampler2D tMap; void main(){ vec3 d=cameraPosition-vB,v=normalize(d); vec3 alb=texture2D(tMap,vUv).rgb; vec2 q=vUv*vec2(4.,2.); float seam=smoothstep(.0,.012,min(fract(q.x),1.-fract(q.x))); float dirt=.82+.28*fbm(vUv*vec2(7.,3.))-.22*noise(vec2(vUv.x*60.,vUv.y*2.)); float wash=.55+.45*exp(-vUv.y*1.3); vec3 c=alb*dirt*mix(.8,1.,seam)*(vec3(1.,.95,.86)*1.35*wash+ownLight(vP,v)*1.6)+alb*lampLight(vP,normalize(vN))*.4; gl_FragColor=vec4(air(c,length(d)),1.); }` })), scene); m.position.set([1.8, -3.2, 6.8, 8.8][i], 7, 0); m.userData.map = map; const back = add(new THREE.Mesh(new RoundedBoxGeometry(4.6, 2.35, 0.1, 2, 0.04), bend(new THREE.MeshStandardMaterial({ color: 0x3a3c3e, metalness: 0.6, roughness: 0.5 }))), m); back.position.z = -0.06; return m; });
-  const gantry = new THREE.Group(); add(new THREE.Mesh(gantryFrame(), parts), gantry); gantry.add(...signs); scene.add(gantry);
+  await breath(); const gantry = new THREE.Group(); add(new THREE.Mesh(gantryFrame(), parts), gantry); gantry.add(...signs); scene.add(gantry);
   const paintSign = (i, big, small) => signs[i].userData.map.redraw((g, w, h) => { g.fillStyle = "#0b5b3b"; g.fillRect(0, 0, w, h); g.strokeStyle = "#e9efe9"; g.lineWidth = 12; g.beginPath(); g.roundRect(20, 20, w - 40, h - 40, 34); g.stroke(); g.fillStyle = "#f1f4ef"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = SIGN.replace(" px", " 84px"); g.fillText(small, w / 2, h * 0.27); let size = 190; do { g.font = SIGN.replace(" px", ` ${size}px`); size -= 8; } while (g.measureText(big).width > w - 110 && size > 40); g.fillText(big, w / 2, h * 0.64); });
 
   // vehicles, and the light, shadow and spray around them
-  const vehicles = buildVehicles(bend, rig), sprayM = sprayMaterial(rig), carSpray = sprayGeometry(1.15, 1.0), truckSpray = sprayGeometry(1.75, 1.9), spray = (g, geometry, z) => { const s = add(new THREE.Mesh(geometry, sprayM), g); s.position.z = z; s.renderOrder = 3; };
+  await breath(); const vehicles = await buildVehicles(bend, rig); await breath(); const sprayM = sprayMaterial(rig), carSpray = sprayGeometry(1.15, 1.0), truckSpray = sprayGeometry(1.75, 1.9), spray = (g, geometry, z) => { const s = add(new THREE.Mesh(geometry, sprayM), g); s.position.z = z; s.renderOrder = 3; };
   const { truck } = vehicles; truck.g.visible = false; scene.add(truck.g); spray(truck.g, truckSpray, 3.3); const convoy = new Set();
   // Our own car as the world sees it: the seat, the bonnet and the headlamps move across the road together.
   const nose = new THREE.Group(); scene.add(nose);
@@ -71,14 +72,15 @@ export function buildExterior(env) {
   const headlight = new THREE.SpotLight(0xfff1dc, 900, 70, 0.42, 0.7, 1.7); headlight.position.set(0, 0.8, -2); headlight.target.position.set(2, 0.9, -20); nose.add(headlight, headlight.target);
   const blast = new THREE.PointLight(0xff8a3a, 0, 60, 1.6); blast.tint = (r, g, b) => { blast.color.setRGB(r, g, b); rig.uBlastTint.value.setRGB(r, g, b); }; scene.add(blast); scene.add(new THREE.HemisphereLight(0x5a4a44, 0x100c0b, 0.8));
 
-  const tunnel = add(new THREE.Mesh(new THREE.CylinderGeometry(8.7, 8.7, 330, 64, 90, true, -Math.PI / 2, Math.PI).rotateX(-Math.PI / 2), surface(rig, { ...TUNNEL, side: THREE.DoubleSide }))); tunnel.position.set(1.8, 0, -900); add(new THREE.Mesh(portal(), parts), tunnel).position.z = 165;
+  await breath(); const tunnel = add(new THREE.Mesh(new THREE.CylinderGeometry(8.7, 8.7, 330, 64, 90, true, -Math.PI / 2, Math.PI).rotateX(-Math.PI / 2), surface(rig, { ...TUNNEL, side: THREE.DoubleSide }))); tunnel.position.set(1.8, 0, -900); add(new THREE.Mesh(portal(), parts), tunnel).position.z = 165;
   const drops = 2200, pos = new Float32Array(drops * 6), end = new Float32Array(drops * 2); for (let i = 0; i < drops; i++) { const p = [(rnd() - 0.5) * 26, rnd() * 9, rnd() * 44]; pos.set([...p, ...p], i * 6); end[i * 2 + 1] = 1; }
   const rg = new THREE.BufferGeometry(); rg.setAttribute("position", new THREE.BufferAttribute(pos, 3)); rg.setAttribute("aEnd", new THREE.BufferAttribute(end, 1)); const rain = add(new THREE.LineSegments(rg, new THREE.ShaderMaterial({ vertexShader: RAIN.vert, fragmentShader: RAIN.frag, uniforms: rig, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
   const sparks = createParticles(scene); sparks.material.uniforms.uCore.value = 0;
 
   // Compile every vehicle shader on the first frames, behind the loading moment, so the chase starts without a hitch.
   const warm = new THREE.Group(), seen = new Set(), speck = (o, m) => { const s = new THREE.Mesh(o.geometry, m); s.scale.setScalar(1e-4); s.castShadow = o.castShadow; s.receiveShadow = o.receiveShadow; return s; }; /* with its own geometry: a shader also depends on what the geometry brings */ warm.position.y = -60; scene.add(warm); let views = 0;
-  for (const g of [truck.g, flare(rig, [[0, 0, 0]]), ...[0, 1, 2].map((i) => vehicles.makeCar("x", i).g)]) g.traverse((o) => { for (const m of [o.material ?? []].flat()) { const key = `${m.uuid} ${Object.keys(o.geometry.attributes)}`; if (!seen.has(key)) { seen.add(key); add(speck(o, m), warm); } } });
+  const all = [truck.g, flare(rig, [[0, 0, 0]])]; for (const i of [0, 1, 2]) { await vehicles.ready(i); all.push(vehicles.makeCar("x", i).g); } await breath();
+  for (const g of all) g.traverse((o) => { for (const m of [o.material ?? []].flat()) { const key = `${m.uuid} ${Object.keys(o.geometry.attributes)}`; if (!seen.has(key)) { seen.add(key); add(speck(o, m), warm); } } });
 
   // Hands the shaders where the tunnel, the blast and every vehicle are, just before each view is drawn.
   // On the screen in the dash the subagents' cars are plain bright things in their own colour, and everyone else is grey. In the wet road they keep their paint.
