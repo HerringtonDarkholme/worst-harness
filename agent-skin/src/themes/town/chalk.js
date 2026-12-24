@@ -38,7 +38,8 @@ const pen = (g, m, { at, top, low, lh, px, e, left, after }) => {
   if (m.rule) { const [a, b, strong, last] = m.rule; if (strong > 0.5) stroke(g, a - e * 0.1, low - firm, b + e * 0.2, low - firm, firm, YELLOW, id); else if (!last) { g.save(); g.globalAlpha *= 0.55; stroke(g, a, low - thin, b, low - thin, thin * 0.8, QUIET, id); g.restore(); } }
   if (m.mark && !m.mark.text) { const { x, box, dot } = m.mark, y = at - e * 0.27; if (box === undefined) { if (dot === 1) stroke(g, x - e * 0.16, y, x + e * 0.17, y - e * 0.02, firm, YELLOW, id); else dab(g, x, y, e * (dot === 2 ? 0.085 : 0.125), YELLOW, id); } else { const s = e * 0.58; frame(g, x - s * 0.35, y - s * 0.5, s, s, thin, QUIET, "box"); if (box) tick(g, x + s * 0.15, y - s * 0.04, s * 1.05, firm * 1.15, GREEN); } }
 };
-export const MARKS = { pen, ground: "rgba(248,247,241,.07)", chip: "rgba(0,0,0,0)", head: YELLOW, strong: WHITE, link: BLUE, quote: QUIET, line: QUIET, key: YELLOW, str: WHITE, num: BLUE, rem: QUIET, bold: 800 };
+/* On a slate a dark ground cannot be seen: what is marked gets a line of yellow chalk below it. */ const wash = (g, { at, x0, x1, px, lh }) => stroke(g, x0, at + lh * 0.17, x1, at + lh * 0.17, Math.max(2.5, px * 0.13), YELLOW, `mark${Math.round(at)}`, { bow: 0.4 });
+export const MARKS = { pen, wash, ground: "rgba(248,247,241,.07)", chip: "rgba(0,0,0,0)", head: YELLOW, strong: WHITE, link: BLUE, quote: QUIET, line: QUIET, key: YELLOW, str: WHITE, num: BLUE, rem: QUIET, bold: 800 };
 
 // ---- what text.js asks for: the name of a tool, in a frame, and the edge of its lines in the colour of how it went
 /** Returns where the text after it may begin. draw false: only that. */
