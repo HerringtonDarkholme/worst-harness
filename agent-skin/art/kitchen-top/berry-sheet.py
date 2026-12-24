@@ -14,6 +14,10 @@ def row(name):
         for r in(4,8,16,32,64): w=soft(known.astype(float),r); d=soft(dark*near,r)/np.maximum(soft(near.astype(float),r),1e-6); take=~known&(w>.03); fill[take]=d[take]; known|=take
         fill=soft(np.where(near,dark,np.minimum(.90,fill*1.12+.10*hid)),1); shade[...,c]=1-np.clip((fill-.02)/.98,0,1)*rim   # nothing of it at the edge of the cell
     q=np.ones((H,2*W+8,4)); q[:,:W]=me; q[:,W:W+8]=0; q[:,W+8:,:3]=shade; print(name,W,H,"deepest",shade.min((0,1)).round(2)); return q
-rows=[row("berry"),row("note")]; w=max(q.shape[1] for q in rows); h=sum(q.shape[0] for q in rows)+8; sheet=np.zeros((h,w,4)); y=0
+rows=[row("berry"),row("note")]; w=max(q.shape[1] for q in rows); LAST,SMALL,N=300,150,13   # beside the strawberry the finished knot, large; under all the leaves on their way, small: they are only seen while they move
+def cell(i,size): return np.frombuffer(S.check_output(["magick",O+"/way-%02d.png"%i,"-filter","Lanczos","-resize","%dx%d!"%(size,size),"-depth","8","rgba:-"]),np.uint8).reshape(size,size,4)/255.
+h=sum(q.shape[0]+8 for q in rows)+2*(SMALL+1); sheet=np.zeros((h,w,4)); y=0
 for q in rows: sheet[y:y+q.shape[0],:q.shape[1]]=q; y+=q.shape[0]+8
-S.run(["magick","-size","%dx%d"%(w,h),"-depth","8","rgba:-",O+"/berry-sheet.png"],input=(np.clip(sheet,0,1)*255+.5).astype(np.uint8).tobytes(),check=True); S.run(["cwebp","-quiet","-q","92","-alpha_q","100","-m","6","-sharp_yuv","-exact",O+"/berry-sheet.png","-o",T+"/berry.webp"],check=True); print("sheet",w,h,os.path.getsize(T+"/berry.webp"))
+sheet[:LAST,1136:1136+LAST]=cell(N,LAST)
+for i in range(1,N): x0,y0=((i-1)%8)*(SMALL+1),y+(i-1)//8*(SMALL+1); sheet[y0:y0+SMALL,x0:x0+SMALL]=cell(i,SMALL)
+S.run(["magick","-size","%dx%d"%(w,h),"-depth","8","rgba:-",O+"/berry-sheet.png"],input=(np.clip(sheet,0,1)*255+.5).astype(np.uint8).tobytes(),check=True); S.run(["cwebp","-quiet","-q",os.environ.get("Q","90"),"-alpha_q","90","-m","6","-sharp_yuv","-exact",O+"/berry-sheet.png","-o",T+"/berry.webp"],check=True); print("sheet",w,h,os.path.getsize(T+"/berry.webp"))
