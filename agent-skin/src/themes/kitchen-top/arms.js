@@ -16,17 +16,18 @@ const KIND = {
   ladle: { file: ladle, grip: 860, hold: [1514, 625], size: 0.44, grow: 1.7, high: 60, sink: [1400, 1560] },
   take: { file: take, grip: 1000, hold: [1270, 520], size: 0.60, grow: 1.35, high: 50 },
   give: { file: take, line: "take", mirror: true, grip: 1000, hold: [1270, 520], size: 0.60, grow: 1.35, high: 50 }, // the same arm from the other side: the light comes from above in both
+  pat1: { file: take, line: "take", grip: 1000, hold: [1390, 540], size: 0.56, grow: 1.35, high: 40 }, pat2: { file: take, line: "take", grip: 1000, hold: [1390, 540], size: 0.56, grow: 1.35, high: 40 }, // two empty arms that clap, once, when the goal is reached
   jar: { file: jar, grip: 1150, hold: [465, 1427], size: 0.53, grow: 1.5, high: 60, tall: [1300, 1.3] },
 };
 const STEP = 20, N = 28, ROWS = 19 /* points across the skin: with only two, every bend tore the painted skin into steps */, BASIS = { left: [1, 0, 0, 1], right: [-1, 0, 0, 1], top: [0, 1, 1, 0] };
 const VERT = "attribute vec2 at; attribute float up; uniform vec4 view; uniform vec2 slant; uniform float layer; varying vec2 v; varying float h; void main(){ v=uv; h=up; vec2 q=(at+slant*up-view.xy)/view.zw; gl_Position=vec4(q.x*2.-1.,1.-q.y*2.,layer,1.); }";
 
 export function createArms({ view }) {
-  const group = new THREE.Group(), arms = {}, waits = [];
+  const group = new THREE.Group(), arms = {}, waits = [], pics = new Map(); // one picture serves several arms
   for (const [name, K] of Object.entries(KIND)) {
-    const { w, h, line } = LINES[K.line ?? name], root = K.mirror ? "right" : LINES[name].root, long = root === "top" ? h : w, wide = root === "top" ? w : h, cols = Math.ceil(long / STEP) + 1, rows = ROWS, B = BASIS[root];
-    const map = new THREE.Texture(); map.colorSpace = THREE.NoColorSpace; map.premultiplyAlpha = true; map.minFilter = THREE.LinearMipmapLinearFilter; map.anisotropy = 4;
-    waits.push(new Promise((yes, no) => { const i = new Image(); i.onload = () => { map.image = i; map.needsUpdate = true; yes(); }; i.onerror = no; i.src = K.file; }));
+    const { w, h, line } = LINES[K.line ?? name], root = K.mirror ? "right" : LINES[K.line ?? name].root, long = root === "top" ? h : w, wide = root === "top" ? w : h, cols = Math.ceil(long / STEP) + 1, rows = ROWS, B = BASIS[root];
+    const known = pics.get(K.file), map = known ?? new THREE.Texture(); if (!known) { pics.set(K.file, map); map.colorSpace = THREE.NoColorSpace; map.premultiplyAlpha = true; map.minFilter = THREE.LinearMipmapLinearFilter; map.anisotropy = 4;
+    waits.push(new Promise((yes, no) => { const i = new Image(); i.onload = () => { map.image = i; map.needsUpdate = true; yes(); }; i.onerror = no; i.src = K.file; })); }
     const geo = new THREE.BufferGeometry(), at = new Float32Array(cols * rows * 2), up = new Float32Array(cols * rows), uv = new Float32Array(cols * rows * 2), index = [];
     for (let i = 0; i < cols; i++) { const a = Math.min(long, i * STEP); for (let j = 0; j < rows; j++) { const k = i * rows + j, f = j / (rows - 1), s = (root === "right") !== !!K.mirror ? 1 - a / long : a / long; uv.set(root === "top" ? [f, 1 - s] : [s, 1 - f], k * 2); if (i && j) index.push(k - rows - 1, k - rows, k - 1, k - rows, k, k - 1); } }
     geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(cols * rows * 3), 3)); geo.setAttribute("at", new THREE.BufferAttribute(at, 2)); geo.setAttribute("up", new THREE.BufferAttribute(up, 1)); geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); geo.setIndex(index);

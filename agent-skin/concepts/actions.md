@@ -188,7 +188,7 @@ Goal of level 1 (19 lines, all `A`): cockpit 8, abyss 10, season 13, tower 7, tr
 Seen from above. The list of 2026-12-23 at noon named 41 actions and had no object for more than half of them. This is where they went:
 
 - **Order pad:** write; what waits lies as slips under its edge, a click takes one back; words on it go along with Deny.
-- **Paper:** the conversation; questions, plans and requests with their answers as lines to click, Always with its exact rule; the slip with the last tool call, which opens.
+- **Paper:** the conversation; questions, plans and requests with their answers as lines to click, Always with its exact rule; the slip with the last tool call, which opens; when a goal is reached the slip says which one.
 - **Foot of the paper:** state, folder and branch, pull request, cost, goal, skill, tool servers that are not connected, help, menu.
 - **Two bells:** Allow and Deny, small at rest. The answers can also be clicked as lines.
 - **Hob:** the stock pot is the context, a click compacts; two small pans are subagents, a click opens the conversation; the small pan with the spoon is the running command; the red tap is Stop.
@@ -205,7 +205,7 @@ What happens at the table, without a click:
 | Commit, push | a tin is closed and set down, and goes out |
 | Skill in use | a thermometer on the stock pot, until the turn ends |
 | Longer work done | one of four small things, never the same twice in a row: a bowl, chives into the pot, the cook tastes, the board is cleared |
-| Goal reached | nothing of its own yet, only the words (in work) |
+| Goal reached | the festive dish. The whole kitchen stops for it for a moment |
 | Compaction | the ladle; afterwards the table is cleared, and it is another hour of the day |
 | A request waits | all arms stand still |
 

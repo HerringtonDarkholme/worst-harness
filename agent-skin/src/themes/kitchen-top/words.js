@@ -66,7 +66,7 @@ export const leaf = (g, x, y, w, h, { fill = PAPER, round = 3, edge = null, band
 // ---------------------------------------------------------------- the paper
 export const INKED = "#24130c", FADED = "#4c3527", CRIMSON = "#66100a", LEAF = "#1c4a24", BLUE = "#173f63", WASH = "#ffd98a"; // ink: it takes light from what it is printed on
 const INK = { you: CRIMSON, say: INKED, tool: FADED, dim: FADED, ask: CRIMSON, option: INKED, code: "#3a1c10", warn: CRIMSON, ok: LEAF, add: LEAF, bad: CRIMSON, cut: CRIMSON };
-const PLATE = { fill: "rgba(90,50,20,.08)", tag: "#0000", name: INKED, text: INKED, note: FADED, run: "#8a4a10", ok: LEAF, bad: CRIMSON, ask: CRIMSON, off: FADED, skill: ["#5a1f4a", "#fff6ea"] };
+const PLATE = { fill: "rgba(90,50,20,.08)", tag: "#0000", name: INKED, text: INKED, note: FADED, run: "#6b3206", ok: LEAF, bad: CRIMSON, ask: CRIMSON, off: FADED, skill: ["#5a1f4a", "#fff6ea"] };
 const MARKS = { ground: "rgba(96,56,24,.10)", chip: "rgba(96,56,24,.12)", head: CRIMSON, strong: INKED, link: BLUE, quote: FADED, line: FADED, key: CRIMSON, str: LEAF, num: BLUE, rem: FADED, bold: 800, code: 500 };
 const createSlate = (paper) => { const t = createText({ swap, colors: INK, panel: PLATE, marks: MARKS, size: [10, 10], page: [1600, 800], glow: 1, fade: [0.97, 1], words: { face: FACE, weight: 600, scale: 1 } }); t.shade.value = 0; t.mesh.children[0].visible = false; t.mesh.frustumCulled = false; t.mesh.renderOrder = 6; t.mesh.visible = false; t.mesh.material.toneMapped = false; paper.scene.add(t.mesh); return t; };
 // What waits for the person, and what answers them, is also written where they are. Everything else stays in the main conversation.

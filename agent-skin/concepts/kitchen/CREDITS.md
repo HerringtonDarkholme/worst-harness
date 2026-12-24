@@ -10,7 +10,7 @@
   - the five arms with their tools, `art/kitchen-top/arms/*.png`. Pieces of our concept picture `concepts/kitchen/layout-a.jpg` were given as the look to match
   - six textures, `art/kitchen-top/tex/`: cream, onions, paper, soup, tomato, wood
 - **Models**: our own, written as scripts and drawn with Blender: table, hob, pots, bells, bowls, jar, book, hat and everything else that always stands there (`art/kitchen-top/*.py`)
-- **Dishes and small things** that come and go: our own, drawn by a small path tracer in one page, `art/kitchen-top/wares.html`: dish, cover, bowls, tin, cup, thermometer
+- **Dishes and small things** that come and go: our own, drawn by a small path tracer in one page, `art/kitchen-top/wares.html`: pie, platters, covers, bowls, tin, cup, thermometer
 - **Sound**: computed in code while it plays, no recordings (`score.js`)
 - **Library**: three.js (MIT)
 
