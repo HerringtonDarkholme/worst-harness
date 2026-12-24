@@ -1,7 +1,7 @@
 # Falling Blocks
 
 **In one sentence:** heavy pieces of coloured glass sink into a tall well, one for every tool call, and the height of the stack is the context that is used.
-The user said yes to the idea on 2026-12-23 ("tetris, yes"). Two pictures to choose from; no theme code yet. A tool to work in: nobody plays, nothing can be lost, no points to chase.
+The user said yes to the idea on 2026-12-23 ("tetris, yes"). Two pictures to choose from; the theme itself: see "State" at the end. A tool to work in: nobody plays, nothing can be lost, no points to chase.
 
 **Pictures:** rendered in code with three.js, no picture generator. `falling-blocks/layout-a.jpg`, `falling-blocks/layout-b.jpg`, 3456 x 2234.
 
@@ -86,7 +86,7 @@ There is no bottom bar any more. On a ledge stand: the model on a plate, effort 
 
 ## State on 2026-12-23, evening: the theme runs
 
-Written, but not in `src/` yet. It will be registered as a draft, so it comes only when its name is asked for.
+In `src/themes/blocks/`, registered as a draft: it comes only when its name is asked for (`#blocks`, `--theme blocks`, `/theme`).
 
 **How it maps:**
 - A tool call is a piece. It hovers while the call runs and lands when the call is over.
@@ -97,8 +97,14 @@ Written, but not in `src/` yet. It will be registered as a draft, so it comes on
 
 **Different from the game on purpose:** a board of 8 by 18, own shapes of 3 to 5 squares, own name and colours, no score and no playing.
 
-**Music:** "The Well", an own arrangement of Korobeiniki with a slow and a fast set. The user on it: "much better, but still not as polished as human composer", so the recordings will be replaced. The pack is one folder and can be exchanged as a whole; the form and the player stay. Fast: context over 80 %, or 9 calls within 20 s, then 24 s more.
+**Music:** none in the project yet. The user has approved a new direction, a duet, and its recordings are being written. The older arrangement, "The Well", is not used any more. Until then there are only the short sounds of glass and steel.
 
-**Not done:** landing in `src/`, a session with a real agent, the new recordings.
+**How the recordings come in:** the files go to `assets/blocks/music/`, `pack.json` and `player.js` to `src/themes/blocks/music/`. Nothing else has to change; `music.js` says what the player must be able to do. It hears work, wait, rest and idle, the number of subagents, and fast: context over 80 %, or 9 calls within 20 s, and then for 24 s more; a compaction ends it at once.
 
-Code: `source-ui/` (cabinet, `c.js` and `metal.js`), `source-a2/` (approved sheet), `source-a2/film-version/` (first film).
+**Goal reached:** the music gets one second to say when it gathers, holds its breath and strikes (`createGoal` in `pace.js`). The place is kept, but only the strike does something now: a highlight runs along the edge of the sheet, with a chord if there is no music. The gathering and the breath have no picture yet.
+
+**Not done:** a session with a real agent, the recordings, what the glass does while the music gathers.
+
+Pictures of the running theme: `falling-blocks/theme.jpg` (1728 x 1117) and `falling-blocks/theme-900.jpg` (900 x 600).
+
+Checks in the browser: `falling-blocks/checks/` (written for the folders of the session in which they were made; the paths at the top of `lib.mjs` have to be changed). Drafts: `source-ui/` (cabinet), `source-a2/` (approved sheet), `source-a2/film-version/` (first film).

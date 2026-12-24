@@ -64,3 +64,7 @@
 
 /* Encore: a set list on old paper */
 [data-theme=encore] :is(.guide, .door) { --ink: #2a211b; --soft: #54483b; --head: #7d1a11; --mark: #7d1a11; --paper: #d8cbab; --lit: #c99a4c; --lit-ink: #1d1712; --edge: #a8976f; --key: #e8ddc2; --round: 2px; --skin: linear-gradient(135deg, rgba(255, 248, 226, .3), rgba(80, 50, 20, .16)); }
+
+/* Falling Blocks: a sheet of smoked glass with a ground edge */
+[data-theme=blocks] :is(.guide, .door) { --ink: #eef3f5; --soft: #c3ccd1; --head: #ffffff; --mark: #ffcf87; --paper: #070b11; --lit: #1b3a4c; --lit-ink: #ffffff; --edge: #a9cfdc; --key: #16212b; --round: 5px; --skin: linear-gradient(135deg, rgba(120, 175, 205, .13), rgba(120, 175, 205, 0) 42%, rgba(150, 195, 225, .08)); }
+[data-theme=blocks] .guide-sheet { box-shadow: inset 0 0 0 1px rgba(160, 215, 235, .22), inset 0 1px 0 rgba(255, 255, 255, .55), 0 0 34px rgba(80, 160, 210, .16), 0 26px 80px rgba(0, 0, 0, .7); }

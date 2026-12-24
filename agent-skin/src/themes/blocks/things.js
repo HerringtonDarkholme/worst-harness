@@ -1,0 +1,5 @@
+// Which kind of piece stands for which tool. The colour of a piece says it everywhere: in the well, in the line of the call, in the cabinet of a subagent.
+export const kindOf = (name = "") => (/^(mcp__|mcp:)/i.test(name) ? "web" : /edit|write|patch|notebook/i.test(name) && !/read/i.test(name) ? "edit" : /^skill/i.test(name) ? "skill" : /^(task|agent|subagent)$/i.test(name) ? "agent" : /web|fetch|url|browser/i.test(name) ? "web" : /grep|glob|search|find|scry/i.test(name) ? "search" : /bash|shell|exec|command|terminal|output|run/i.test(name) ? "bash" : /read|^ls$|view|open|cat/i.test(name) ? "read" : "web");
+const NAMES = { xhigh: "Extra high" };
+export const cap = (t = "") => NAMES[t] ?? (t ? t[0].toUpperCase() + t.slice(1) : "");
+export const pct = (v) => `${Math.round(v * 100)}%`, kilo = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : `${Math.round(n / 1000)}k`), ago = (at) => { const m = Math.round((Date.now() - at) / 60000); return m < 60 ? `${Math.max(1, m)} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };

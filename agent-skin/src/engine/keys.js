@@ -351,6 +351,7 @@ export function createKeys({ input, game, glass, menu, helper, tell, act, submit
       const t = read(); if (t.text === was.text && (t.at !== was.at || t.from !== was.from || t.to !== was.to)) { was = t; if (glass.prompt === t.text) show(); }
     },
     /** The subagent whose row is marked in the open list, by the arrow keys or the pointer; else null. */ get marked() { return over?.name === "agents" ? over.items[over.at]?.id ?? null : null; },
+    /** What was put aside with Ctrl+S, for a theme that shows it: { text } or null. */ get stash() { return stash && { text: stash.text }; },
     /** The pointer went onto an answer while the list has the keys: the list follows, so that Enter takes the one that is lit. A number is an option, a word an answer. */
     point(what) { if (!over || !(over.ask || over.contexts.includes("Confirmation")) || over.field) return false; const i = over.items.findIndex((x) => (typeof what === "number" ? x.i : x.choice) === what); if (i < 0) { close(); return false; } if (!over.picked && !ready()) return true; over.picked = true; if (i !== over.at) { over.at = i; paint(); } return true; },
     /** For a change of theme. An open list is closed; the one that answers a request is remembered, with the comment in it. */
