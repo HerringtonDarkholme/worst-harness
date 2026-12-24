@@ -9,7 +9,7 @@ All full pictures share the frame of `places.js`. Straight alpha, colour bled un
 | `{season}-wood.webp` | 3840x2160 | trunk and bough, complete |
 | `wind.webp` | 960x540 | 0 limbs and wood, 1 leaf tips and open air |
 | `depth.webp` | 960x540 | rough, 0 far, 1 near |
-| `leaves-autumn`, `leaves-spring`, `leaves-back`, `leaves-back-autumn` | 1024x512 | four leaves of 256x512, stalk at the top centre (summer upper sides: `view/leaves.webp`) |
+| `leaves-autumn`, `leaves-spring`, `leaves-back`, `leaves-back-autumn` | 1024x512 | four leaves of 256x512, stalk at the top centre (summer upper sides: `view/leaves.webp`, there with a margin of 12 points and round lobes from `leaf-margin.sh`) |
 | `twigs`, `twigs-autumn` | 1536x1024 | four hanging twigs, same places in both |
 | `twigs-side`, `groups`, each also `-autumn` and `-spring` | 1536x1024 | four side twigs, eight leaf groups; same places in all colours up to a few px, use each sheet's own `rect` |
 | `twigs-spring`, `ferns`, `clouds-2` | 1536 wide | parts to cut out |
