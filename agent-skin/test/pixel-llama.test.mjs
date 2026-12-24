@@ -1,6 +1,6 @@
 // The seventh animal of Pixel Quest: it comes by chance, as a subagent or by itself, never while somebody waits for an answer, and nobody is told
 import assert from "node:assert/strict"; import { readdirSync, readFileSync } from "node:fs"; import test from "node:test"; import * as THREE from "three";
-import { ANIMALS, RIBBON } from "../src/themes/pixel/animals.js"; import { Skin } from "../src/themes/pixel/blocks.js"; import { composed, SEATS } from "../src/themes/pixel/coast.js"; import { animalOf, createHerd } from "../src/themes/pixel/herd.js"; import { createStray, DOOR, LUCK, route, scene } from "../src/themes/pixel/stray.js";
+import { ANIMALS, posed, RIBBON } from "../src/themes/pixel/animals.js"; import { Skin } from "../src/themes/pixel/blocks.js"; import { composed, SEATS } from "../src/themes/pixel/coast.js"; import { animalOf, createHerd } from "../src/themes/pixel/herd.js"; import { createStray, DOOR, LUCK, route, scene } from "../src/themes/pixel/stray.js";
 const dice = (seed) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
 const world = composed(7, new Skin(512)).world;
 const pretend = ({ due = false, seed = 5, still = false } = {}) => {
@@ -12,9 +12,15 @@ const pretend = ({ due = false, seed = 5, still = false } = {}) => {
 const who = (...l) => l.map(([id, kind]) => ({ id, name: `the ${id}`, kind }));
 
 test("the model fits the shader and the ribbon reads as one ribbon that crosses itself", () => {
-  assert.ok(Object.keys(ANIMALS.llama.parts).length <= 8); assert.equal(new Set(RIBBON.map((r) => r.length)).size, 1); const all = RIBBON.join(""); for (const c of "DLS") assert.ok(all.includes(c));
+  assert.ok(Object.keys(ANIMALS.llama.parts).length <= 8); assert.equal(new Set(RIBBON.map((r) => r.length)).size, 1); const all = RIBBON.join(""); for (const c of "DL") assert.ok(all.includes(c));
   const seen = new Set(), cells = RIBBON.map((r) => [...r]), walk = [[0, cells[0].indexOf("D")]]; while (walk.length) { const [y, x] = walk.pop(), k = `${y},${x}`; if (seen.has(k) || !cells[y]?.[x] || cells[y][x] === ".") continue; seen.add(k); for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) walk.push([y + a, x + b]); }
-  assert.equal(seen.size, all.replaceAll(".", "").length, "one piece"); const middle = RIBBON[6]; assert.match(middle, /D+\.+LSD+\.+L+/, "dark runs over, light under");
+  assert.equal(seen.size, all.replaceAll(".", "").length, "one piece"); assert.ok(RIBBON.some((r) => /\.DDL\./.test(r)) && RIBBON.some((r) => /\.LDD\./.test(r)), "dark runs over, light under");
+});
+test("it is a little animal among the others: a body like the sheep's, a cloth over the middle of it, and the mouth reaches the grass", () => {
+  const box = (kind, pose, only) => { const at = posed(kind, pose), b = new THREE.Box3(), v = new THREE.Vector3(); for (const [n, part] of Object.entries(ANIMALS[kind].parts)) if (!only || only === n) for (const [x, y, z, w, h, d] of part.boxes) for (let i = 0; i < 8; i++) b.expandByPoint(v.set(x + (i & 1 ? w : 0), y + (i & 2 ? h : 0), z + (i & 4 ? d : 0)).divideScalar(16).applyMatrix4(at[n])); return b; }, stand = ANIMALS.llama.poses.stand;
+  const all = box("llama", stand), top = all.max.y; assert.ok(top > 1.5 && top < 1.72, `${top}`); assert.ok(Math.abs(all.min.y) < 0.01); assert.ok(Math.abs(ANIMALS.llama.tall - top) < 0.1); for (const k of ["dog", "cat", "pig", "hen", "sheep"]) assert.ok(top > box(k, ANIMALS[k].poses.stand).max.y + 0.2, k);
+  const wool = ANIMALS.llama.parts.body.boxes[0], cloth = ANIMALS.llama.parts.body.boxes.find((b) => b[7]?.fine), sheep = ANIMALS.sheep.parts.body.boxes[0]; assert.ok(wool[5] <= sheep[5] && wool[3] <= sheep[3]); assert.ok(cloth[5] / wool[5] > 0.45 && cloth[5] / wool[5] < 0.6); assert.ok(cloth[1] > wool[1] + wool[4] * 0.35, "wool below it");
+  const p = pretend(); p.herd.come(); const a = p.herd.odd; a.wild = [["graze", 6], [...DOOR, -1.57]]; a.left = 0; a.state = "wild"; p.go(5.5, { on: true }); const v = new THREE.Vector3(), jaw = Object.keys(ANIMALS.llama.parts).indexOf("jaw"), low = Math.min(...ANIMALS.llama.parts.jaw.boxes.flatMap(([x, y, z, w, h, d]) => [0, 1, 2, 3, 4, 5, 6, 7].map((i) => v.set(x + (i & 1 ? w : 0), y + (i & 2 ? h : 0), z + (i & 4 ? d : 0)).divideScalar(16).applyMatrix4(a.mover.pm[jaw]).y))); assert.ok(Math.abs(low) < 0.1, `mouth ${low}`);
 });
 test("nobody can tell when: not in the first minutes, never at the same time, but it does come", () => {
   const times = Array.from({ length: 80 }, (_, i) => { const luck = createStray({ random: dice(i * 7919 + 3), kept: { due: 0 } }); luck.luck.reset(); let t = 0; while (t < 12 * 3600 && !luck.update(1, { quiet: true, alone: true })) { t++; if (t % 240 === 0) luck.turn(); } return t; }).sort((a, b) => a - b);
