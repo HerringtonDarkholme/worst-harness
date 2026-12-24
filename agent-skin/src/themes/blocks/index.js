@@ -14,6 +14,7 @@ import { createSound, loudness } from "../../engine/sound.js";
 import { createVisit } from "../../engine/visit.js";
 import { createDepth } from "../abyss/depth.js";
 import { story } from "../abyss/score.js";
+import { bake } from "./bake.js";
 import { createBoard, createChat, createMenu } from "./board.js";
 import "./fonts.css";
 import { plan, ROWS, TALL } from "./plan.js";
@@ -207,7 +208,7 @@ export function mount({ root, game }) {
   const update = (dt) => {
     now += dt; step += dt; dt_ += dt; const s = game.state, on = started !== null, waiting = !!harness.waiting, run = s.working || s.resting; if (on) started += dt; if (soon && (soon -= dt) <= 0) lay(); P = stage.plan; const U = P.u;
     // ---- the light of the room: as much of it as there is time for. While words are written or blocks fall, one small step for each picture
-    dress(s, run); if (!stage.ready) { stage.work(26); if (stage.ready) { laid = true; wells.level = depth.used ?? 0; crew(); slots(); wells.build(); running(); if (!warm) { warm = true; stage.warm(); front.warm(renderer); glass.warm(); menu.toggle(true); menu.update({ title: "Menu", facts: [], items: items(), over: "menu 0", right: W * 0.9, top: 10, bottom: H * 0.8, unit: U, shown: 0.001 }); renderer.initTexture(menu.map); menu.toggle(false); } } } if (stage.ready && !stage.whole || stage.state.patches || stage.state.patch !== undefined) stage.work(); if (laid && light < 1) { light = still ? 1 : Math.min(1, light + dt / 0.35); stage.open = ease(light); stage.veil = ease(light); }
+    dress(s, run); if (bake(stage, laid)) { laid = true; wells.level = depth.used ?? 0; crew(); slots(); wells.build(); running(); if (!warm) { warm = true; stage.warm(); front.warm(renderer); glass.warm(); menu.toggle(true); menu.update({ title: "Menu", facts: [], items: items(), over: "menu 0", right: W * 0.9, top: 10, bottom: H * 0.8, unit: U, shown: 0.001 }); renderer.initTexture(menu.map); menu.toggle(false); } } if (laid && light < 1) { light = still ? 1 : Math.min(1, light + dt / 0.35); stage.open = ease(light); stage.veil = ease(light); }
     harness.update(dt); drag.update(dt); depth.update(dt); visit.update(); if (waiting) stale ||= 0.2; /* the answers take a press only after the first moment */ if (stale && (stale -= dt) <= 0) see(); if (step > 0.25) { step = 0; rate = Math.round(s.rate / 5) * 5; }
     shown = still ? 1 : clamp(shown + dt / 0.5); const st = harness.stash ?? null; if ((aside?.text ?? null) !== (st?.text ?? null)) { aside = st ? { text: st.text, cells: wells.take(), look: wells.tint() } : null; } if (laid) { slots(); wells.wait = waiting; wells.cut = s.connection === "lost" || s.connection === "ended"; wells.heat = door.heat; if (waiting && climax.running) climax.cue(null); /* a request comes first */ wells.show = climax.show; if (depth.known) wells.level = depth.used; wells.step(dt); }
     { const go = still || !at ? [0, 0] : [(at.clientX / W - 0.5) * 0.22, (0.5 - at.clientY / H) * 0.12], a = damp(par[0], go[0], 5, dt), b = damp(par[1], go[1], 5, dt); if (Math.abs(a - par[0]) + Math.abs(b - par[1]) > 0.0004 || wells.landed[1] > 0) { par = [a, b]; stage.sway(par, wells.landed); } }
