@@ -1,8 +1,8 @@
 // The requests as the adapters send them, with a pretend SDK and a pretend codex program: no agent is started.   node --test test/adapters.test.mjs
 import assert from "node:assert/strict"; import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"; import { register } from "node:module"; import { tmpdir } from "node:os"; import { delimiter, join } from "node:path"; import test, { after } from "node:test";
 const asModule = (text) => `data:text/javascript,${encodeURIComponent(text)}`, dir = mkdtempSync(join(tmpdir(), "night-shift-")), RLO = String.fromCodePoint(0x202e); after(() => rmSync(dir, { recursive: true, force: true }));
-const sdk = asModule(`export const listSessions = async () => globalThis.earlier ?? [], getSessionMessages = async () => []; export const query = ({ prompt, options }) => { const got = []; let end; const over = new Promise((r) => { end = r; }); (async () => { for await (const m of prompt) got.push(m); })();
-  const base = { got, options, end, close: end, async *[Symbol.asyncIterator]() { yield { type: "system", subtype: "init", session_id: options.sessionId, tools: [], mcp_servers: [], model: "m", permissionMode: "default", slash_commands: [], skills: [], cwd: options.cwd }; await over; } };
+const sdk = asModule(`export const listSessions = async () => globalThis.earlier ?? [], getSessionMessages = async () => []; export const query = ({ prompt, options }) => { const got = []; let end, wake; const told = [], over = new Promise((r) => { end = r; }); (async () => { for await (const m of prompt) got.push(m); })();
+  const base = { got, options, end, close: end, tell(m) { told.push({ type: "system", ...m }); wake?.(); }, async *[Symbol.asyncIterator]() { yield { type: "system", subtype: "init", session_id: options.sessionId, tools: [], mcp_servers: [], model: "m", permissionMode: "default", slash_commands: [], skills: [], cwd: options.cwd }; for (;;) { while (told.length) yield told.shift(); if ((await Promise.race([over.then(() => "over"), new Promise((r) => { wake = r; })])) === "over") return; } } };
   return (globalThis.pretend = new Proxy(base, { get: (o, k) => (k in o ? o[k] : k === "then" ? undefined : async () => (k === "initializationResult" ? { commands: [], models: [], account: {} } : [])) })); };`);
 register(asModule(`export const resolve = (name, at, next) => (name === "@anthropic-ai/claude-agent-sdk" ? { url: ${JSON.stringify(sdk)}, shortCircuit: true } : next(name, at));`));
 // It does what the message says: {ask: [method, params], item} asks the page, and tells the answer as a warning. "bye" ends it.
@@ -34,6 +34,16 @@ test("Claude Code", async (t) => {
 });
 
 test("Claude Code: a message while the session is being closed", async () => { const { session, events } = await begin("claude"), over = session.finish(); events.length = 0; session.act("order", { text: "too late", images: [] }); assert.equal(events.find((e) => e.type === "notice")?.unsent, "too late"); assert.ok(!events.some((e) => e.type === "queue" || e.type === "prompt")); await over; });
+
+test("Claude Code: a subagent is gone when it has ended, also when only its status or the list of all says so", async (t) => {
+  const { session, events } = await begin("claude"), { pretend } = globalThis; t.after(() => session.close()); const start = (id) => pretend.tell({ subtype: "task_started", task_id: id, tool_use_id: `u${id}`, task_type: "local_agent", description: id, is_backgrounded: true }), ends = (id) => events.filter((e) => e.type === "minion.end" && e.id === id);
+  for (const id of ["told", "status", "list", "both", "works"]) start(id); await until("five subagents", () => events.filter((e) => e.type === "minion.start").length === 5);
+  pretend.tell({ subtype: "background_tasks_changed", tasks: ["told", "status", "list", "both", "works"].map((task_id) => ({ task_id })) });
+  pretend.tell({ subtype: "task_notification", task_id: "told", status: "completed", summary: "Found it" }); pretend.tell({ subtype: "task_updated", task_id: "status", patch: { status: "failed" } });
+  pretend.tell({ subtype: "task_updated", task_id: "both", patch: { status: "completed" } }); pretend.tell({ subtype: "background_tasks_changed", tasks: [{ task_id: "status" }, { task_id: "both" }, { task_id: "works" }] }); setTimeout(() => pretend.tell({ subtype: "task_notification", task_id: "both", status: "completed", summary: "The answer" }), 300);
+  await until("their ends", () => ["told", "status", "list", "both"].every((id) => ends(id).length)); await new Promise((r) => setTimeout(r, 200));
+  assert.equal(ends("told")[0].result, "Found it"); assert.equal(ends("status")[0].ok, false); assert.equal(ends("list")[0].ok, true); assert.deepEqual(ends("both").map((e) => e.result), ["The answer"], "the late answer is kept, and it ends once"); assert.equal(ends("works").length, 0, "who still runs stays");
+});
 
 test("Codex", { skip: process.platform === "win32" }, async (t) => {
   const { readFileSync, existsSync } = await import("node:fs"), { session, events, seen } = await begin("codex"); t.after(() => session.close());

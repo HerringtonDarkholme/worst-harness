@@ -10,7 +10,7 @@ const BEGIN = { name: "begin" }, LOOSE = { cursor: "grab" };
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
 export function createHands({ root, find, act, hold, detent, swipe, words, note, begin }) {
-  const cursor = createCursor(root); let on = false, over = null, last = null, wheel = 0, dial = null, pull = null, stirred = 0, wait = 0;
+  const cursor = createCursor(root); let on = false, over = null, last = null, wheel = 0, dial = null, pull = null, stirred = 0, wait = 0, moved = -1e9;
   const follow = (m) => { hold(m); if (m.pos === null) stir(); else note({ hint: `${m.name === "effort" ? "Turn" : "Slide"} to set ${m.name}: ${m.label}` }); };
   // Something may have changed under a pointer that stands still: look there again for a while, since parts take time to arrive.
   const stir = (seconds = 3) => { stirred = Math.max(stirred, seconds); };
@@ -19,7 +19,7 @@ export function createHands({ root, find, act, hold, detent, swipe, words, note,
   const drag = createDrag({ root, act, move: follow, notch: detent, pick: down, scroll: words, tap(e, first) { if (!on) return begin(); if (pull?.moved) { pull = null; return; } look(e); const c = first === undefined ? over : first; /* what was under the pointer when the button went down counts: cars drive on, and the view moves */ act(c?.name, c?.payload); stir(); } });
 
   const onMove = (e) => {
-    if (drag.held) { last = e; return; } if (!pull?.held) { look(e); stir(0.6); return; }
+    moved = performance.now(); if (drag.held) { last = e; return; } if (!pull?.held) { look(e); stir(0.6); return; }
     last = e; if (Math.abs(pull.y - e.clientY) > 5) pull.far = pull.moved = true; const by = Math.trunc((pull.y - e.clientY) / ROW); if (by) { swipe(by); pull.y -= by * ROW; }
   };
   const onUp = () => { if (pull) pull.held = false; stir(); }, onLeave = () => { if (drag.held || pull?.held) return; last = over = null; if (on) note(null); };
@@ -33,7 +33,7 @@ export function createHands({ root, find, act, hold, detent, swipe, words, note,
   const events = [["pointermove", onMove], ["pointerup", onUp], ["pointercancel", onUp], ["pointerleave", onLeave]]; for (const [n, f] of events) root.addEventListener(n, f); root.addEventListener("wheel", onWheel, { passive: true });
 
   return {
-    get over() { return over; }, get on() { return drag.held ?? over?.over ?? null; }, stir, start() { on = true; stir(); },
+    get over() { return over; }, /** Somebody is moving the pointer, it does not just lie there. */ get alive() { return performance.now() - moved < 2500; }, get on() { return drag.held ?? over?.over ?? null; }, stir, start() { on = true; stir(); },
     settled(name) { drag.settled(name); if (dial?.sent && dial.name === name) letGo(); },
     update(dt) {
       drag.update(dt);

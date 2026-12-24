@@ -363,6 +363,9 @@ function createSession({ cwd, model, language, addition, args = [], voice, broad
     emit({ type: "spell.end", id: m.task_id, ok, detail: last ? `${how}: ${last}` : how });
   };
 
+  // The end of a task is told in three ways, and one of them may be missing: the notification with its result, a new status, and the list of all that still run. After the other two the
+  // notification has a moment to come; then the task ends without a result, so that nobody stays on the screen who is long gone.
+  const over = (id, status) => { const job = jobs.get(id); if (!job || job.ending) return; job.ending = setTimeout(() => { if (jobs.get(id) === job) onJobEnd({ task_id: id, status, summary: "" }); }, 2500); job.ending.unref?.(); };
   const rested = (ok) => { if (s().resting) emit({ type: "rest.end", ok }); };
   const onSystem = (m) => {
     switch (m.subtype) {
@@ -393,7 +396,8 @@ function createSession({ cwd, model, language, addition, args = [], voice, broad
         if (kind === "agent" || m.is_backgrounded !== false) showJob(m.task_id, job);
         break;
       }
-      case "task_updated": if (m.patch.is_backgrounded && jobs.has(m.task_id)) { const job = jobs.get(m.task_id); job.back = true; showJob(m.task_id, job); } break;
+      case "task_updated": if (m.patch.is_backgrounded && jobs.has(m.task_id)) { const job = jobs.get(m.task_id); job.back = true; showJob(m.task_id, job); } if (["completed", "failed", "killed"].includes(m.patch.status)) over(m.task_id, m.patch.status === "killed" ? "stopped" : m.patch.status); break;
+      case "background_tasks_changed": { const live = new Set(m.tasks.map((t) => t.task_id)); for (const [id, job] of jobs) if (live.has(id)) job.listed = true; else if (job.listed) over(id, "completed"); break; }
       case "task_progress": if (s().minions.has(m.task_id)) emit({ type: "minion.update", id: m.task_id, doing: oneLine(m.summary ?? m.description, 120), steps: m.usage.tool_uses, tokens: m.usage.total_tokens }); break;
       case "task_notification": return onJobEnd(m);
       case "permission_denied": {
