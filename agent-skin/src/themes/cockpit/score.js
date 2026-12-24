@@ -334,7 +334,7 @@ function ambience(kit) {
 }
 
 export const score = {
-  bpm: 108, setup, levels: LEVELS,
+  bpm: 108, level: -5.5, setup, levels: LEVELS,
   // Big moments may break in half way through a bar; the finale waits for a whole bar of build-up.
   enter: { triumph: { grid: 8, lead: 3 }, peril: { grid: 8, lead: 4 }, rest: { grid: 8, lead: 3 }, battle: { grid: 8, lead: 6 }, finale: { grid: 16, lead: 10 } },
   gaps: { "spell.start": 0, "spell.end": 0, key: 0.028, click: 0.03, detent: 0.022, tool: 0.14, scry: 0.3, diff: 0.2, "tool.end": 0.35, "tool.error": 0.15, "minion.update": 1.2, memory: 3, "rival.pop": 0.8, "truck.hit": 0.2, firework: 0.1, retry: 1, "minion.start": 0.12, "minion.end": 0.12, tasks: 0.1, notice: 0.5 },

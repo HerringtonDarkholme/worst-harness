@@ -1,6 +1,7 @@
 // Synthesised sound for any theme: a mixer, a few instruments and a bar-aware sequencer. No samples, no downloads.
 //
 // HOW TO WRITE A SCORE. A theme passes createSound() an object with:
+//   level      decibels added to the whole theme, so that all themes are about equally loud: test/perf/loud.mjs measures it.
 //   bpm        tempo. A step is a sixteenth note and a bar is 16 steps.
 //   setup(kit) runs once. Build strips and bake drums here; the result is passed to tick as `band`.
 //   tick(kit, t, band)  plays one step. Schedule every note at `t.at`. `t` holds
@@ -24,7 +25,7 @@ export const hz = (n) => 440 * 2 ** ((n - 69) / 12);
 const side = (pan) => Math.max(-1, Math.min(1, pan)); // the panner takes nothing beyond left and right
 const MAX_VOICES = 150, CEILING = 0.86;
 
-export function createKit(ctx, { bpm = 104, seed = 7, silent = false } = {}) {
+export function createKit(ctx, { bpm = 104, seed = 7, silent = false, level = 0 } = {}) {
   const rate = ctx.sampleRate, now = () => ctx.currentTime;
   const rand = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const gain = (v, to) => { const g = ctx.createGain(); g.gain.value = v; if (to) g.connect(to); return g; };
@@ -45,7 +46,7 @@ export function createKit(ctx, { bpm = 104, seed = 7, silent = false } = {}) {
   const ceiling = ctx.createWaveShaper(), curve = new Float32Array(4097);
   for (let i = 0; i < 4097; i++) { const x = i / 2048 - 1, a = Math.abs(x), k = 0.62; curve[i] = Math.sign(x) * (a < k ? a : k + (CEILING - k) * Math.tanh((a - k) / (CEILING - k))); }
   ceiling.curve = curve;
-  let way = { from: silent ? 0 : 1, to: silent ? 0 : 1, at: 0, len: 1 }; const fader = gain(silent ? 0 : 1), master = gain(0.62), rumble = biquad("highpass", 28), limit = squash(-7, 20, 0.002, 0.14, 2), trim = gain(0.66);
+  let way = { from: silent ? 0 : 1, to: silent ? 0 : 1, at: 0, len: 1 }; const fader = gain(silent ? 0 : 1), master = gain(0.62 * 10 ** (level / 20)), rumble = biquad("highpass", 28), limit = squash(-7, 20, 0.002, 0.14, 2), trim = gain(0.66);
   master.connect(rumble).connect(limit).connect(trim).connect(ceiling).connect(fader).connect(ctx.destination);
 
   const music = gain(0.5), air = biquad("highshelf", 2200), tone = biquad("lowpass", 18000, 0.5), dip = gain(1), glue = squash(-20, 2.5, 0.012, 0.2, 12), pumped = gain(1, music);
@@ -137,7 +138,7 @@ export const loudness = {
 };
 
 export function createSound(score) {
-  const { bpm, setup, tick, off, sfx = {}, ambience, enter = {}, levels = {}, gaps = {} } = score, /* off(kit): the sound was switched off and has faded out, and in a moment its clock stands still with everything that is planned */ beat = 60 / bpm / 4;
+  const { bpm, level = 0, setup, tick, off, sfx = {}, ambience, enter = {}, levels = {}, gaps = {} } = score, /* off(kit): the sound was switched off and has faded out, and in a moment its clock stands still with everything that is planned */ beat = 60 / bpm / 4;
   let kit = null, band = null, on = false, next = 0, state = null, live = null, timer = 0, sleep = 0, act = null, from = null, pos = 0, coming = null, togo = 0, mute = -1;
   const heard = {};
 
@@ -157,7 +158,7 @@ export function createSound(score) {
   let own = false, heardLast = null; // null: not started yet, and then it begins as it is set, without a fade
   // With the sound off nothing is made at all: a kit takes the page 100 to 200 ms, and a theme that nobody hears must not stop for it. It is made when the sound is switched on, and fades in as ever.
   const make = (ctx, silent = false) => {
-    kit = createKit(ctx ?? new AudioContext(), { bpm, silent }); band = setup?.(kit); live = ambience?.(kit); next = kit.ctx.currentTime + 0.1;
+    kit = createKit(ctx ?? new AudioContext(), { bpm, silent, level }); band = setup?.(kit); live = ambience?.(kit); next = kit.ctx.currentTime + 0.1;
     if (!ctx) { timer = setInterval(() => advance(), 60); globalThis.document?.addEventListener("visibilitychange", wake); }
   };
   const tune = () => {

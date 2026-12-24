@@ -73,7 +73,7 @@ export const createScore = ({ dice = Math.random, band = false } = {}) => {
   const two = (k, a, b, gap, gain = 0.062) => { piano(k, a, { gain: gain * 0.85, pan: -0.1 }); piano(k, b, { at: k.now() + gap, gain, pan: 0.1, send: 0.4 }); };
 
   return {
-    bpm: 60, levels: Object.fromEntries("calm council battle peril rest finale triumph".split(" ").map((a) => [a, 0.14])),
+    bpm: 60, level: 4, levels: Object.fromEntries("calm council battle peril rest finale triumph".split(" ").map((a) => [a, 0.14])),
     gaps: { click: 0.05, key: 0.03, swipe: 0.12, set: 0.05, notch: 0.04, clamp: 0.25, relay: 0.08, beam: 0.4, tape: 1, stop: 1, prompt: 0.3, ask: 0.8, "plan.show": 0.8, "gate.ask": 1.5, "tool.error": 5, "rest.start": 2, "rest.end": 2, "quest.end": 4, "goal.end": 8, interrupt: 0.6 },
     setup(k) {
       const { ctx, mem: m } = k, parts = [0, 0.55, 1, 0.22, 0.5, 0, 0.1, 0, 0.16], hum = [[1, 0.3], [2, 1], [3, 0.3], [4, 0.32], [6, 0.12], [8, 0.05]];

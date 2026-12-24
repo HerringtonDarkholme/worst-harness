@@ -428,7 +428,7 @@ const CROWDED = 90, MUST = new Set(["gate.ask", "plan.show", "ask", "form", "lin
 const bounded = Object.fromEntries(Object.entries(sfx).map(([name, play]) => [name, (k, e, s) => { if (k.voices < CROWDED || MUST.has(name)) play(k, e, s); }]));
 
 export const score = {
-  bpm: 60, setup, levels: LEVELS, sfx: bounded, ambience,
+  bpm: 60, level: -3, setup, levels: LEVELS, sfx: bounded, ambience,
   // A bar lasts four seconds, so changes may also come in the middle of one.
   enter: { calm: { grid: 8, lead: 2 }, council: { grid: 8, lead: 2 }, battle: { grid: 8, lead: 2 }, peril: { grid: 8, lead: 2 }, rest: { grid: 8, lead: 2 }, finale: { grid: 8, lead: 6 }, triumph: { grid: 4, lead: 3 } },
   gaps: { "spell.start": 0, "spell.end": 0, key: 0.035, click: 0.03, strip: 0.04, notch: 0.03, tool: 0.25, "cast.read": 0.3, "cast.found": 0.4, "cast.run": 0.25, "cast.burst": 0.25, "cast.edit": 0.4, "cast.seam": 0.5, "cast.web": 0.8, "cast.sonar": 2, "cast.echo": 0.8, "cast.tool": 0.25, "cast.home": 0.3, "cast.pulse": 0.2, "minion.update": 1.5, "skill.come": 0.3, "skill.lock": 0.3, surface: 1.5, memory: 8, slam: 0.6, brown: 2, "minion.start": 0.12, "minion.end": 0.12, tasks: 0.1, notice: 0.5, bubbles: 0.3, creak: 1, groan: 2, whale: 20, leviathan: 20, city: 14, mermaid: 12, squid: 8, anglerfish: 5, eel: 3, octopus: 2, shoal: 2, girl: 0.8 },
