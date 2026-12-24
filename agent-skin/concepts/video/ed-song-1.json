@@ -1,0 +1,400 @@
+{
+ "about": "Ending song of worst-harness, seconds from the start of ed-song-1.m4a. Tempo is steady; beat n (from 0) is at n*0.5",
+ "tempo": 120,
+ "meter": "4/4",
+ "length": 62,
+ "bars": [
+  0,
+  2,
+  4,
+  6,
+  8,
+  10,
+  12,
+  14,
+  16,
+  18,
+  20,
+  22,
+  24,
+  26,
+  28,
+  30,
+  32,
+  34,
+  36,
+  38,
+  40,
+  42,
+  44,
+  46,
+  48,
+  50,
+  52,
+  54,
+  56,
+  58,
+  60
+ ],
+ "beats": [
+  0,
+  0.5,
+  1,
+  1.5,
+  2,
+  2.5,
+  3,
+  3.5,
+  4,
+  4.5,
+  5,
+  5.5,
+  6,
+  6.5,
+  7,
+  7.5,
+  8,
+  8.5,
+  9,
+  9.5,
+  10,
+  10.5,
+  11,
+  11.5,
+  12,
+  12.5,
+  13,
+  13.5,
+  14,
+  14.5,
+  15,
+  15.5,
+  16,
+  16.5,
+  17,
+  17.5,
+  18,
+  18.5,
+  19,
+  19.5,
+  20,
+  20.5,
+  21,
+  21.5,
+  22,
+  22.5,
+  23,
+  23.5,
+  24,
+  24.5,
+  25,
+  25.5,
+  26,
+  26.5,
+  27,
+  27.5,
+  28,
+  28.5,
+  29,
+  29.5,
+  30,
+  30.5,
+  31,
+  31.5,
+  32,
+  32.5,
+  33,
+  33.5,
+  34,
+  34.5,
+  35,
+  35.5,
+  36,
+  36.5,
+  37,
+  37.5,
+  38,
+  38.5,
+  39,
+  39.5,
+  40,
+  40.5,
+  41,
+  41.5,
+  42,
+  42.5,
+  43,
+  43.5,
+  44,
+  44.5,
+  45,
+  45.5,
+  46,
+  46.5,
+  47,
+  47.5,
+  48,
+  48.5,
+  49,
+  49.5,
+  50,
+  50.5,
+  51,
+  51.5,
+  52,
+  52.5,
+  53,
+  53.5,
+  54,
+  54.5,
+  55,
+  55.5,
+  56,
+  56.5,
+  57,
+  57.5,
+  58,
+  58.5,
+  59,
+  59.5,
+  60,
+  60.5,
+  61,
+  61.5
+ ],
+ "sections": [
+  {
+   "name": "pick-up",
+   "bars": [
+    1,
+    2
+   ],
+   "from": 0,
+   "to": 4
+  },
+  {
+   "name": "verse",
+   "bars": [
+    3,
+    10
+   ],
+   "from": 4,
+   "to": 20
+  },
+  {
+   "name": "lift",
+   "bars": [
+    11,
+    14
+   ],
+   "from": 20,
+   "to": 28
+  },
+  {
+   "name": "chorus",
+   "bars": [
+    15,
+    22
+   ],
+   "from": 28,
+   "to": 44
+  },
+  {
+   "name": "breath",
+   "bars": [
+    23,
+    24
+   ],
+   "from": 44,
+   "to": 48
+  },
+  {
+   "name": "close",
+   "bars": [
+    25,
+    31
+   ],
+   "from": 48,
+   "to": 62
+  }
+ ],
+ "accents": [
+  {
+   "t": 0,
+   "what": "first note, music box alone"
+  },
+  {
+   "t": 4,
+   "what": "piano takes the tune, verse; soft synth of the night road until 8"
+  },
+  {
+   "t": 8,
+   "what": "sonar, echoes until 9.5; again at 10"
+  },
+  {
+   "t": 12,
+   "what": "tower bell, choir; softer bell at 14"
+  },
+  {
+   "t": 16,
+   "what": "glass doubles the tune until 20"
+  },
+  {
+   "t": 20,
+   "what": "lift: violins take the tune, drums come in fully"
+  },
+  {
+   "t": 22.75,
+   "what": "woodpecker: 22.75 22.84 22.92 23.01 23.09 23.17"
+  },
+  {
+   "t": 24,
+   "what": "rail joints on every beat until 26.5, each a double knock 0.115 apart"
+  },
+  {
+   "t": 27,
+   "what": "whistle, twice: 27.0 and 27.2; snare roll to 28"
+  },
+  {
+   "t": 28,
+   "what": "CHORUS, cymbal; first long high note at 29.0"
+  },
+  {
+   "t": 28,
+   "what": "chopping in sixteenths until 31.5, glass 31.5 and 31.625"
+  },
+  {
+   "t": 31,
+   "what": "highest note of the first wave (E)"
+  },
+  {
+   "t": 32,
+   "what": "small square wave in sixteenths until 36"
+  },
+  {
+   "t": 36,
+   "what": "rock club: cymbal, electric guitar"
+  },
+  {
+   "t": 37,
+   "what": "highest guitar note"
+  },
+  {
+   "t": 39.5,
+   "what": "drum fill 39.0 to 40.0, toms 39.5 39.625 39.75 39.875"
+  },
+  {
+   "t": 40,
+   "what": "HARBOUR STREET, cymbal: the theme itself, fullest moment; bicycle bell 40.5 and 40.625"
+  },
+  {
+   "t": 44,
+   "what": "band stops, last soft cymbal, sea begins"
+  },
+  {
+   "t": 46,
+   "what": "chord hangs, they stand still"
+  },
+  {
+   "t": 48,
+   "what": "soft close, piano and violins"
+  },
+  {
+   "t": 54,
+   "what": "unexpected warm chord (B flat), harp: best place for the name"
+  },
+  {
+   "t": 56,
+   "what": "second warm chord (C)"
+  },
+  {
+   "t": 58,
+   "what": "last chord, home (D), harp"
+  },
+  {
+   "t": 58.75,
+   "what": "music box, the beginning of the theme once more, high: 58.75 59.125 59.5 59.77"
+  },
+  {
+   "t": 62,
+   "what": "silence"
+  }
+ ],
+ "keys": [
+  {
+   "t": 56.75,
+   "c": "n"
+  },
+  {
+   "t": 56.812,
+   "c": "p"
+  },
+  {
+   "t": 56.889,
+   "c": "x"
+  },
+  {
+   "t": 56.981,
+   "c": " "
+  },
+  {
+   "t": 57.074,
+   "c": "w"
+  },
+  {
+   "t": 57.167,
+   "c": "o"
+  },
+  {
+   "t": 57.228,
+   "c": "r"
+  },
+  {
+   "t": 57.306,
+   "c": "s"
+  },
+  {
+   "t": 57.367,
+   "c": "t"
+  },
+  {
+   "t": 57.444,
+   "c": "-"
+  },
+  {
+   "t": 57.537,
+   "c": "h"
+  },
+  {
+   "t": 57.63,
+   "c": "a"
+  },
+  {
+   "t": 57.707,
+   "c": "r"
+  },
+  {
+   "t": 57.769,
+   "c": "n"
+  },
+  {
+   "t": 57.846,
+   "c": "e"
+  },
+  {
+   "t": 57.907,
+   "c": "s"
+  },
+  {
+   "t": 58,
+   "c": "s"
+  }
+ ],
+ "seaCrests": [
+  44.7,
+  48.7,
+  52.7,
+  56.7,
+  60.7
+ ]
+}
