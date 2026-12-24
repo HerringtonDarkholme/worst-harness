@@ -137,3 +137,34 @@ Hints lie beside a thing, never on the part that moves.
 - At the request the question and the command stay in view while the hand goes to the switch: reading before allowing is the point.
 - It ends on a reached goal, with the finale and its transition; the light of the club follows the four moments (`show.js`).
 - Made: `encore/encore-share.mp4`, 41 seconds, 1920x1080, 60 pictures a second, 17 MB, -16.0 LUFS. The conversation, close (0 to 6) / the two small sets, close (to 9.4) / the request, whole room, 4.5 s to read before the press / compaction / goal at 23, the breath at 28.4, the strike at 28.8 / singer, piano and drums, close (33.5 to 37) / whole room. No dark set in a close view of the finale: it looks as if something went out. Script: `encore/play/film/film2.mjs`, started with CLOSE=33.48,37.01.
+
+### The next one: one shot, on paper only
+Not filmed yet: it waits until the camera of the Falling Blocks trailer is approved. About 41 seconds, 1920x1080, 60 pictures a second, one take of the real page with a scripted session (invented project). No cut and no cross-fade. The music plays from the first picture.
+
+**Story:** somebody asks for a repair with a goal, the agent and its subagents work, it asks once, the goal is reached, the club answers.
+
+| Seconds | What happens | What the camera shows |
+|---|---|---|
+| 0 to 3.2 | The pen writes: "Fix the checkout timer. Goal: all tests pass." The music already plays. | Notebook, close |
+| **Move 1** | | *The words go from the paper to the glass, and we go with them.* |
+| 4 to 10 | The answer appears, then Read, Edit, Bash with a failing test. The reels turn, the context rises to 41%. | Conversation, whole lines |
+| **Move 2** | | *The agent calls for help, so we follow the light through the prism to the sets it switches on.* |
+| 10.7 to 15.5 | Two sets come on, then four more. Each has its own musician and its own colour. | Prism, singer and sets |
+| **Move 3** | | *The work asks for us, so we come down to where a foot can answer.* |
+| 16.2 to 21 | The request with its command stands on the glass; both lamps on the switches are lit. Four seconds to read, then Allow goes down. | Request and both switches in one picture |
+| **Move 4** | | *It is allowed, so we step back and see the whole club work.* |
+| 21.7 to 26 | Tests run, tasks are ticked, the sets answer one after the other. "All tests pass." | Whole window, still |
+| 26 to 33.5 | Goal reached: the light sinks while the music gathers, one breath of dark, the strike on the climax. | Whole window, still: nothing may move but the light |
+| **Move 5** | | *The strike belongs to the band, so we go to the people who play it.* |
+| 34.2 to 37 | Singer, piano and drums in the light of the finale. | Singer and band, no dark set in view |
+| **Move 6** | | *The song is over, so we leave through the door we came in: back to the whole room.* |
+| 37.7 to 41 | The result stands on the glass, the notebook is empty and waits for the next words. | Whole window, still |
+
+**The camera**
+- A move takes 0.55 to 0.8 seconds, the longer way the longer time. Cubic in and out, one curve for place and size together. Before and after it the camera is really still, not slowly drifting.
+- Every picture inside a move is the mean of 16 to 32 moments of a shutter that is open half a picture long, so the middle is strongly smeared and both ends are sharp.
+- No move while somebody has to read, and none between the goal and the strike.
+- Moves start on a beat, move 5 on the strike itself.
+- Closest view: 2.1 times the window. Nearer than that the photographs of the sets, the singer and the tape machine have no more detail. The page is drawn at the size of the closest view, so nothing is enlarged afterwards.
+
+**To be looked at in the film:** the request can be read with the sound off; at least one tool of each kind (read, edit, command) is seen from its start to its end; the pointer is seen only when it does something; the last picture works as a still.
