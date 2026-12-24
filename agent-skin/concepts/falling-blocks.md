@@ -158,9 +158,15 @@ In `src/themes/blocks/`, registered as a draft: it comes only when its name is a
 
 **How the recordings come in:** the files go to `assets/blocks/music/`, `pack.json` and `player.js` to `src/themes/blocks/music/`. Nothing else has to change; `music.js` says what the player must be able to do. It hears work, wait, rest and idle, the number of subagents, and fast: context over 80 %, or 9 calls within 20 s, and then for 24 s more; a compaction ends it at once.
 
+**The goal has a plate** on the roof of the cabinet (`aim.js`), only while there is one: what has to be true, and under it "Not checked yet", "Not yet: 2 of 48 tests still fail", or "Goal reached after 2 checks". Each check is a small glass cube, the one that held has a tick. A long goal ends after a whole word; a click writes all of it on the sheet. While the light gathers in the well it runs through the plate, and with the strike the plate turns green. The light stays in its edges and cubes, never behind the words (at least 7:1 at 1728 x 1117, 5.4:1 at 900 x 600). The next message after the end takes it away.
+
+**Stop** is dark red glass at rest and bright only while there is something to stop.
+
 **Goal reached:** the music gets one second to say when it gathers, holds its breath and strikes (`createGoal` in `pace.js`); it strikes 9.5 s after the goal at the latest, on the climax of an arc. Without music the same takes 3.5 s until the strike. `goal.js` is what the light does: a light runs up through the well, the rows glow from the lowest up while the room gets darker, half a beat is dark, then the whole stack flashes once from within, a white line runs up and splinters of glass rise inside the cabinet; after two seconds all is as it was. Only the light moves: the pieces, the pointer and the percent stay, because the context has not changed. A request, a stop or a compaction ends it at once. Reduced motion: one calm glow, and back. Strip: `falling-blocks/goal-strip.jpg`. Film with sound, 12 s: `falling-blocks/goal-music.mp4`.
 
 **Not done:** a session with a real agent; Safari and Firefox; a real hidden tab (only imitated); listening on small loudspeakers.
+
+**Trailer:** one piece of work with a goal, 46 s, from the real page; stills in `falling-blocks/trailer-board.jpg` and `trailer-board-2.jpg` (on this computer only). The film itself waits for the choice of letters: `falling-blocks/text-1.jpg` shows the letters as light in the glass, not in the theme yet.
 
 Pictures of the running theme: `falling-blocks/theme.jpg` (1728 x 1117) and `falling-blocks/theme-900.jpg` (900 x 600).
 

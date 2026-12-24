@@ -15,7 +15,7 @@ const pictures = (name) => globalThis.skinPictures?.[name] ?? new Promise((done,
 // Each theme reads its models when it is imported, so only the chosen one is.
 const THEMES = { cockpit: () => import("./themes/cockpit/index.js"), abyss: () => import("./themes/abyss/index.js"), season: () => import("./themes/season/index.js"), tower: () => import("./themes/tower/index.js"), tree: async () => { await pictures("tree"); return import("./themes/tree/index.js"); }, kitchen: () => import("./themes/kitchen-top/index.js"), town: () => import("./themes/town/index.js"), pixel: () => import("./themes/pixel/index.js"), encore: async () => { await pictures("encore"); return import("./themes/encore/index.js"); }, blocks: () => import("./themes/blocks/index.js"), rpg: () => import("./themes/rpg/index.js") };
 const LEAST = 1300; // ms: a loading scene that only flashes by is worse than none
-const loaded = () => { const el = document.getElementById("loading"); setTimeout(() => { el?.classList.add("leave"); setTimeout(() => el.remove(), 1100); }, Math.max(0, LEAST - performance.now())); };
+const loaded = () => { const el = document.getElementById("loading"); setTimeout(() => { el?.classList.add("leave"); setTimeout(() => el?.remove(), 1100); }, Math.max(0, LEAST - performance.now())); };
 const paint = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r)));
 
 const start = async () => {

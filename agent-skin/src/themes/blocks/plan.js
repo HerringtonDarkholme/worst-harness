@@ -5,6 +5,8 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), mix = (a, b, t) => a + (
 export const TALL = 16.5;
 export const ROWS = 18, COLS = 8, SMALL = 8; // the board, and the board of a subagent
 const D = 34, EYE = 12, BOTTOM = -3.36, LY = -0.96, LZ = 4.42, TE = 3.3, NEED = 48;
+/** The plate of the goal, on the roof of the cabinet beside the way out. Not wider than a part of the picture that is lit at once (stage.js) */
+const goalAt = (X, top, t, Bx, w, big, area) => { const x = X + 0.34 + 3 * Math.min(0.34, (t - top - 0.42) / 2.2) + 0.42, most = w * (area * 4 > 5e6 ? 0.25 : 0.333) / 1.26, h = mix(0.8, 1.12, big); return { x, w: Math.min(Bx - 0.12 - x, most), y: top + mix(0.13, 0.2, big), h }; };
 export function plan(W, H) {
   const u = Math.min(Math.max(H / 21.2, NEED), W / 18.6, H / 11.4), w = W / u, h = H / u, big = clamp((h - 12.5) / 8.5, 0, 1), l = -w / 2, r = w / 2, b = BOTTOM, t = b + h;
   const slim = clamp((w - 18.7) / 9, 0, 1), side = mix(0.62, 1.02, slim), rw = mix(2.32, 3.06, slim), gap = 0.54, sheetMost = 26.5;
@@ -24,7 +26,7 @@ export function plan(W, H) {
   const wide = groups.map((g, i) => g.reduce((a, x) => a + x[1], 0) + (g.length - 1) * inner[i]), free = (L1 - L0 - wide.reduce((a, x) => a + x, 0)) / 4, at = {}; let x = L0; groups.forEach((g, i) => { for (const [n, wd] of g) { at[n] = { x: x + wd / 2, w: wd }; x += wd + inner[i]; } x += free - inner[i]; });
   const P = { W, H, u, w, h, big, slim, tight, view: { x: 0, y: EYE, d: D, l, r, b, t }, side,
     well: { x: X, y: Y, z: Z, s, W: COLS, H: ROWS }, FZ, BZ, PX, A, Bx, RX, rw, top, q, SLOT, next, hold, cabs, c, each,
-    sheet: { x0: SX0, x1: SX1, y0: SY0, y1: SY1, z: 1.1, r: 0.16 }, words, prompt: { x0: PX0, x1: PX1, y0: 0.2, y1: 0.2 + PH, z: 2.5 }, stop: { x: PX1 + mix(0.32, 0.45, slim) + stop / 2, y: 0.3 + stop / 2, z: 2.9, s: stop }, ledge: { y: LY, z: LZ, edge: TE, at, tube: W1.tube }, gate: { x: X + 0.34, y: top + 0.115, z: FZ - 0.3, s: Math.min(0.34, (t - top - 0.42) / 2.2) } } /* it stands on a foot on the bar of the roof */;
+    sheet: { x0: SX0, x1: SX1, y0: SY0, y1: SY1, z: 1.1, r: 0.16 }, words, prompt: { x0: PX0, x1: PX1, y0: 0.2, y1: 0.2 + PH, z: 2.5 }, stop: { x: PX1 + mix(0.32, 0.45, slim) + stop / 2, y: 0.3 + stop / 2, z: 2.9, s: stop }, ledge: { y: LY, z: LZ, edge: TE, at, tube: W1.tube }, gate: { x: X + 0.34, y: top + 0.115, z: FZ - 0.3, s: Math.min(0.34, (t - top - 0.42) / 2.2) }, goal: goalAt(X, top, t, Bx, w, big, W * H) } /* it stands on a foot on the bar of the roof */;
   /** A point of the room in pixels of the window */ P.spot = (x, y, z) => { const k = D / (D - z); return [((x * k - l) / w) * W, ((t - (EYE + (y - EYE) * k)) / h) * H]; };
   /** and back: the place in the plane z */ P.place = (px, py, z) => { const k = (D - z) / D, X = l + (px / W) * w, Y = t - (py / H) * h; return [X * k, EYE + (Y - EYE) * k]; };
   P.rect = (x0, y0, x1, y1, z) => { const a = P.spot(x0, y1, z), c = P.spot(x1, y0, z); return [a[0], a[1], c[0], c[1]]; };

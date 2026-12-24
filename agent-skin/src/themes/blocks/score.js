@@ -15,6 +15,7 @@ export const score = {
     land(k, e) { tick_(k, 150, 0.045, 0.09); glass(k, NOTE[e.kind] ?? 69, 0.014, 0.35); }, fail(k) { tick_(k, 96, 0.06, 0.16); }, clear(k) { bells(k, [60, 67, 72, 76], 0.09, { len: 1.4 }); },
     click(k) { tick_(k, 1300, 0.018, 0.02); }, notch(k, e) { tick_(k, 700 + (e.index ?? 0) * 60, 0.022, 0.025); }, set(k) { tick_(k, 420, 0.03, 0.05); }, stop(k) { tick_(k, 120, 0.07, 0.14); }, allow(k) { glass(k, 76, 0.04, 0.4); }, deny(k) { tick_(k, 180, 0.05, 0.1); },
     "gate.ask"(k) { asks(k, true); }, ask(k) { asks(k); }, "plan.show"(k) { asks(k); }, done(k) { if (!now_(k)) bells(k, [72, 79], 0.12, { len: 1.1, gain: 0.035 }); },
+    "goal.set"(k) { glass(k, 76, 0.02, 0.6); }, "goal.check"(k) { bells(k, [76, 69], 0.17, { index: 0.32, len: 0.9, gain: 0.022, bite: 0.12 }); }, // not yet: it goes down again
     strike(k) { bells(k, [57, 64, 69, 72, 76, 81], 0.05, { index: 0.32, len: 2.4, bite: 0.25 }); }, // a goal is reached, and no music gives its strike
   },
 };
