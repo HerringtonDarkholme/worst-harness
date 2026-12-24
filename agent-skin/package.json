@@ -42,7 +42,8 @@
     "bin",
     "server",
     "page",
-    "src/core.js"
+    "src/core.js",
+    "CREDITS.md"
   ],
   "engines": {
     "node": ">=22"

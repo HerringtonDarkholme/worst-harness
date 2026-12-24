@@ -19,12 +19,13 @@ let options, named, open = null;
 let words = process.argv.slice(2); const cutAt = words.indexOf("--"); let given = cutAt < 0 ? [] : words.splice(cutAt).slice(1); // after -- everything belongs to the agent, but which session is opened is for this program to do
 try {
   { const mine = takeOpen(words), theirs = takeOpen(given); if (mine.open && theirs.open) throw new Error("--resume and --continue: one of them, once."); words = mine.rest; given = theirs.rest; open = mine.open ?? theirs.open; }
-  ({ values: options, positionals: named } = parseArgs({ args: words, allowPositionals: true, options: { theme: { type: "string", default: "car" }, agent: { type: "string" }, model: { type: "string" }, language: { type: "string" }, "append-system-prompt": { type: "string" }, "plain-voice": { type: "boolean" }, env: { type: "string", multiple: true }, "env-file": { type: "string", multiple: true }, port: { type: "string", default: "0" }, demo: { type: "boolean" }, film: { type: "boolean" }, "film-words": { type: "boolean" }, "no-build": { type: "boolean" }, "no-open": { type: "boolean" }, version: { type: "boolean", short: "v" }, help: { type: "boolean", short: "h" } } }));
+  ({ values: options, positionals: named } = parseArgs({ args: words, allowPositionals: true, options: { theme: { type: "string", default: "car" }, agent: { type: "string" }, model: { type: "string" }, language: { type: "string" }, "append-system-prompt": { type: "string" }, "plain-voice": { type: "boolean" }, env: { type: "string", multiple: true }, "env-file": { type: "string", multiple: true }, port: { type: "string", default: "0" }, demo: { type: "boolean" }, film: { type: "boolean" }, "film-words": { type: "boolean" }, "no-build": { type: "boolean" }, "no-open": { type: "boolean" }, credits: { type: "boolean" }, version: { type: "boolean", short: "v" }, help: { type: "boolean", short: "h" } } }));
   if (options["film-words"]) options.film = true; if (named.length > (options.film ? 1 : 0)) throw new Error(`"${named.at(-1)}" is not understood here. --help lists the options.`);
   takeEnv(options.env, options["env-file"]);
 } catch (error) { fail(error.message); }
 guardPath(); // before any program is started: a project must not bring the ones that are started here
 if (options.version) { console.log(about.version ?? "unknown"); process.exit(0); }
+if (options.credits) { console.log(readFileSync(new URL("../CREDITS.md", import.meta.url), "utf8")); process.exit(0); }
 if (options.help) {
   console.log(`${NAME} ${about.version ?? ""}
 Usage: ${again} [options] [-- arguments for claude or codex]
@@ -51,6 +52,7 @@ Shows Claude Code or Codex at work in the current folder as a place in your brow
                                  Look at it yourself before you show it to anybody
   --port number                  a fixed port. Without it any free one
   --no-open                      only prints the address${source ? "\n  --no-build                     uses the page as it was built last" : ""}
+  --credits                      whose work is in here
   --version, --help`); process.exit(0);
 }
 if (!Object.hasOwn(THEMES, options.theme)) fail(`--theme must be one of ${Object.keys(THEMES).join(", ")}.`);
