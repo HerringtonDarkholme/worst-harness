@@ -2,6 +2,12 @@
 
 **%subtitle%**
 
+- zero ergonomics
+- zero readability
+- zero human code
+
+**But 100% fun!**
+
 Your coding agent works inside a place instead of a terminal. **Claude Code** or **Codex** runs as always, and your browser shows it as %some%.
 %picture%
 It is a real tool. You type, read, allow or deny, look at changes and stop the agent there. Slash commands and the shortcuts you know keep working. In the terminal you only start it.
