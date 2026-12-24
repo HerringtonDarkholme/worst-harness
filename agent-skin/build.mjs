@@ -116,7 +116,7 @@ const licences = async (inputs) => {
 
 // ---- the page in several files
 // Not needed for the first picture of a theme: read by the theme itself, later or never. A name that is missing here only makes the start wait for it.
-const LATER = [/(?:^|\/)assets\/season\/(?!cg-morning|sprite\.|wind\.|faces\.|chibi\.|street-(morning|mask)|shop-mask)/, // the season's own list: src/themes/season/assets.js. The website builds in a copy whose assets lie elsewhere, so the way may begin with anything
+const LATER = [/(?:^|\/)assets\/season\/(?!cg-morning|sprite\.|wind\.|faces\.|chibi\.|street-(morning|mask|depth|behind)|shop-(mask|depth))/, // the season's own list: src/themes/season/assets.js. The website builds in a copy whose assets lie elsewhere, so the way may begin with anything
   /^src\/themes\/tree\/(plates\/(spring|autumn|winter)-|plates\/leaves-autumn|things\/pictures\/limb-|animals\/pictures\/((raven|nightingale|hummingbird|robin)-|owl-feet-(autumn|winter)))/, // the tree begins in summer, with the owl
   /^src\/themes\/encore\/pictures\/(liz-(head|tail|walk-[ab])|zip-open|fragile|sticker|note)\./]; // what comes by chance, or with the first tool
 // Read by the theme with import(), and needed before its first picture all the same.

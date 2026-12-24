@@ -9,6 +9,8 @@ import cgPermission from "../../../assets/season/cg-permission.webp";
 import cgRain from "../../../assets/season/cg-rain.webp";
 import chibi from "../../../assets/season/chibi.webp";
 import faces from "../../../assets/season/faces.webp";
+import shopBehind from "../../../assets/season/shop-behind.webp";
+import shopDepth from "../../../assets/season/shop-depth.webp";
 import shopDusk from "../../../assets/season/shop-dusk.webp";
 import shopGolden from "../../../assets/season/shop-golden.webp";
 import shopMask from "../../../assets/season/shop-mask.webp";
@@ -16,6 +18,8 @@ import shopMorning from "../../../assets/season/shop-morning.webp";
 import shopNight from "../../../assets/season/shop-night.webp";
 import shopNoon from "../../../assets/season/shop-noon.webp";
 import sprite from "../../../assets/season/sprite.webp";
+import streetBehind from "../../../assets/season/street-behind.webp";
+import streetDepth from "../../../assets/season/street-depth.webp";
 import streetDusk from "../../../assets/season/street-dusk.webp";
 import streetGolden from "../../../assets/season/street-golden.webp";
 import streetMask from "../../../assets/season/street-mask.webp";
@@ -50,14 +54,14 @@ import faces2 from "../../../assets/season/faces-2.webp";
 import outfitList from "../../../assets/season/outfit-list.webp";
 
 const URLS = {
-  "street-morning": streetMorning, "street-noon": streetNoon, "street-golden": streetGolden, "street-dusk": streetDusk, "street-night": streetNight, "street-mask": streetMask,
-  "shop-morning": shopMorning, "shop-noon": shopNoon, "shop-golden": shopGolden, "shop-dusk": shopDusk, "shop-night": shopNight, "shop-mask": shopMask,
+  "street-morning": streetMorning, "street-noon": streetNoon, "street-golden": streetGolden, "street-dusk": streetDusk, "street-night": streetNight, "street-mask": streetMask, "street-depth": streetDepth, "street-behind": streetBehind,
+  "shop-morning": shopMorning, "shop-noon": shopNoon, "shop-golden": shopGolden, "shop-dusk": shopDusk, "shop-night": shopNight, "shop-mask": shopMask, "shop-depth": shopDepth, "shop-behind": shopBehind,
   sprite, wind, faces, chibi, "cg-morning": cgMorning, "cg-jar": cgJar, "cg-rain": cgRain, "cg-dusk": cgDusk, "cg-permission": cgPermission, "cg-finale": cgFinale, "cg-finale-1": cgFinale1,
   "sprite-maple": spriteMaple, "wind-maple": windMaple, "sprite-haiku": spriteHaiku, "sprite-sonnet": spriteSonnet, "sprite-fable": spriteFable, "sprite-robe": spriteRobe, "sprite-red": spriteRed, "wind-haiku": windHaiku, "wind-sonnet": windSonnet, "wind-fable": windFable, "wind-robe": windRobe, "wind-red": windRed, "wear-low": wearLow, "wear-goggles": wearGoggles, "wear-sun": wearSun, "wear-crown": wearCrown, "wear-fringe": wearFringe, "chibi-maple": chibiMaple, "chibi-haiku": chibiHaiku, "chibi-sonnet": chibiSonnet, "chibi-fable": chibiFable, "outfit-list": outfitList, "faces-2": faces2, "faces-lips": facesLips,
 };
 export const TIMES = ["morning", "noon", "golden", "dusk", "night"], PLACES = ["street", "shop"];
-const FIRST = ["cg-morning", "sprite", "wind", "faces", "chibi", "street-morning", "street-mask", "shop-mask"];
-const LATER = ["cg-permission", "street-noon", "shop-morning", "shop-noon", "cg-dusk", "cg-jar", "cg-rain", "street-golden", "shop-golden", "street-dusk", "shop-dusk", "street-night", "shop-night", "cg-finale", "cg-finale-1"];
+const FIRST = ["cg-morning", "sprite", "wind", "faces", "chibi", "street-morning", "street-mask", "shop-mask", "street-depth", "street-behind", "shop-depth"];
+const LATER = ["cg-permission", "street-noon", "shop-behind", "shop-morning", "shop-noon", "cg-dusk", "cg-jar", "cg-rain", "street-golden", "shop-golden", "street-dusk", "shop-dusk", "street-night", "shop-night", "cg-finale", "cg-finale-1"];
 
 const read = async (name) => {
   const bitmap = await createImageBitmap(await (await fetch(URLS[name])).blob(), { imageOrientation: "flipY", premultiplyAlpha: "premultiply", colorSpaceConversion: "none" });
