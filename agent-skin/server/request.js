@@ -15,7 +15,7 @@ export const clean = (e, key) => (AS_IT_IS.has(key) ? e : e?.type === "text" && 
 
 // ---- how much of it
 const MOST_LINES = 2000, LAST_LINES = 500, LONG_LINE = 4000, MOST_TEXT = 200_000;
-const shorter = (text, most, tell, how = (n) => ` …[${n} more characters]… `) => { if (text.length <= most) return text; tell(); const tail = Math.floor(most / 5), head = most - tail; return `${text.slice(0, head)}${how(text.length - most)}${text.slice(-tail)}`; };
+const shorter = (text, most, tell, how = (n) => ` …[${n} more characters]… `) => { if (text.length <= most) return text; tell(); most = Math.floor(most); const tail = Math.floor(most / 5), head = most - tail; return `${text.slice(0, head)}${how(text.length - most)}${text.slice(-tail)}`; };
 const cutLines = (all, tell) => {
   const cut = Math.max(0, all.length - MOST_LINES), cutAt = MOST_LINES - LAST_LINES, kept = cut ? [...all.slice(0, cutAt), ...all.slice(-LAST_LINES)] : all;
   const most = kept.reduce((n, l) => n + Math.min(l.length, LONG_LINE), 0) > 1_000_000 ? 400 : LONG_LINE;

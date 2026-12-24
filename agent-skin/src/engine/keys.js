@@ -9,6 +9,7 @@
 //   front    () => what lies on top and waits for an answer, see front.js. aged(): since how many seconds. heed(): true when Enter was only told where the words would go
 //   offers   what the theme itself has, see harness.js. The help shows it first
 //   guide    the sheet for the help and the list of themes, see guide.js. Without one they are drawn like every other list
+import { agentName } from "./agent.js";
 import { onDeny, pointed } from "./pointed.js";
 import { notify } from "./sign.js";
 import { loudness } from "./sound.js";
@@ -186,7 +187,7 @@ export function createKeys({ input, game, glass, menu, helper, tell, act, submit
   const helpRows = () => {
     const signs = (a, most) => { const all = [a].flat().map((x) => (x[0] === "=" ? x.slice(1) : keysFor(bindings, x).slice(0, most).map(pretty).join(" or "))).filter(Boolean); return all.join(", "); };
     const own = [...(game.theme ? [{ what: "Random theme", how: "Jumps to another theme, your session stays", command: "/theme", keys: "skin:theme", run: "skin:theme" }, { what: "Change the theme", how: "Opens the list of themes", command: "/themes", run: themes }] : []), ...offers, { what: "Full screen", how: "On or off, only when you want it", command: "/fullscreen", run: fullScreen }].map(({ keys, ...x }) => ({ part: "This skin", ...x, keys: keys && signs(keys, 1), use: !!x.run }));
-    const claude = HELP.map(([what, a, use]) => ({ part: "Claude Code", what, keys: a === "app:interrupt" ? "Ctrl+C" : a === "app:exit" ? "Ctrl+D" : signs(a, 2), use: !!use, run: use && a })).filter((x) => x.keys);
+    const claude = HELP.map(([what, a, use]) => ({ part: agentName(game.state) === "Claude" ? "Claude Code" : agentName(game.state), what, keys: a === "app:interrupt" ? "Ctrl+C" : a === "app:exit" ? "Ctrl+D" : signs(a, 2), use: !!use, run: use && a })).filter((x) => x.keys);
     return [...own, ...claude].map((x) => ({ ...x, text: `${[x.command, x.keys].filter(Boolean).join(", ").padEnd(24)}${x.what}` }));
   };
   const help = () => { if (over?.name === "help") return close(); sheetOf({ name: "help", title: "Help", most: 12, note: "Up and Down choose, Enter does it, Escape closes.", take(item) { if (!item.run) return; close(); if (typeof item.run === "string") run(item.run, {}); else item.run(); } }, helpRows()); };

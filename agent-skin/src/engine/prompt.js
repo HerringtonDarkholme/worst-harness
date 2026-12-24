@@ -66,13 +66,13 @@ export function createPrompt({ input, game, glass, say, words, skin = () => [], 
   }, no = (text) => { say("warn", text); return false; };
 
   return {
-    get form() { return up() && front(); }, /** The question of the form once more, when it lies on top again. */ again: anew, get open() { return servers ? "servers" : menu ? "menu" : null; }, refresh, draw, attach, hide() { if (menu && !servers) show(null, []); },
+    get form() { return up() && front(); }, /** Which question of the form is open. */ get step() { return up() ? form.at : null; }, /** The question of the form once more, when it lies on top again. */ again: anew, get open() { return servers ? "servers" : menu ? "menu" : null; }, refresh, draw, attach, hide() { if (menu && !servers) show(null, []); },
     // the pictures that wait in the prompt, so that a draft can be put aside whole
     get pictures() { return images; }, set pictures(list) { images = [...list]; draw(); }, dispose() { removeEventListener("paste", onPaste); removeEventListener("dragover", onOver); removeEventListener("drop", onDrop); },
     /** A choice of the form was pressed; without a number the marked ones are sent. */ pick(i) { const f = up() && form.fields[form.at]; if (!f) return; if (f.type !== "multi") return i !== undefined && answer(String(i + 1)); const { id, at } = form, open = () => up() && form.id === id && form.at === at; if (i === undefined) return picked.size && answer([...picked].sort((a, b) => a - b).map((n) => n + 1).join(" ")); if (!picked.delete(i)) picked.add(i); sender([...picked].sort((a, b) => a - b).map((n) => f.options[n].label ?? f.options[n]), open); },
     files(e) { if (found(e)) return; const w = word(); if (w?.kind === "file" && w.query === e.query) show("file", e.list.map((p) => ({ value: /\s/.test(p) ? `"${p}"` : p, text: p }))); },
     openForm(e) { if (form?.id !== undefined && form.id === e.id && up()) return; form = null; say("ask", `${e.server} asks: ${e.message}`); if (!e.fields?.length) return; /* nothing to fill in: the harness writes Accept and Decline under it */ form = { ...e, at: 0, values: {} }; say("dim", "Do not type passwords here. Esc cancels."); ask(); },
-    openLink(e) { say("ask", `${e.server} wants you to open a page: ${e.message}`); say("option", ordered(e.url)); },
+    openLink(e) { say("ask", `${e.server} wants you to open a page: ${e.message}`); say("option", ordered(e.url), undefined, { target: true }); /* the address stays in sight, see text.js */ },
     // for a change of theme; a picture that is still being read goes on into the same slot
     keep() { if (servers) closeServers(); return { images, sent, closed, form: form && { id: form.id, at: form.at, values: form.values, gone: form.gone } }; }, restore(k) { ({ images, sent, closed } = k); if (form && k.form && form.id === k.form.id) { Object.assign(form, k.form); anew(); } draw(); },
     withdraw(id) { if (form && (id === undefined || form.id === id)) form = null; }, reset() { form = null; images = []; closed = servers = sent = null; show(null, []); },

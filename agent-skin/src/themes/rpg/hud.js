@@ -52,11 +52,11 @@ export function createHud({ root, game, audio, project }) {
   // permission: a sealed gate across the whole screen
   const gate = el("section", "gate"); gate.setAttribute("role", "dialog"); gate.setAttribute("aria-label", "Permission request");
   const left = el("div", "leaf left"), right = el("div", "leaf right"), sill = el("div", "sill"), ask = el("h2"), cmd = el("code"), row = el("div", "row");
-  for (const [choice, label, key] of [["allow", "Let it pass", "Y"], ["always", "Always let it pass", "A"], ["deny", "Bar the way", "N"]]) { const b = el("button", choice); b.type = "button"; b.append(el("kbd", "", key), label); b.onclick = () => act("answer", { choice }); row.append(b); }
+  for (const [choice, label, key] of [["allow", "Let it pass", "Y"], ["always", "Always let it pass", "A"], ["deny", "Bar the way", "N"]]) { const b = el("button", choice); b.type = "button"; b.append(el("kbd", "", key), label); b.onclick = () => settled() && act("answer", { choice }); row.append(b); }
   sill.append(ask, cmd, row); gate.append(left, right, sill); hud.append(gate);
 
   // plan approval
-  const march = el("section", "march"); for (const [ok, label] of [[true, "March"], [false, "Think again"]]) { const b = el("button", ok ? "allow" : "deny", label); b.type = "button"; b.onclick = () => act("march", { ok }); march.append(b); } hud.append(march);
+  const march = el("section", "march"); for (const [ok, label] of [[true, "March"], [false, "Think again"]]) { const b = el("button", ok ? "allow" : "deny", label); b.type = "button"; b.onclick = () => settled() && act("march", { ok }); march.append(b); } hud.append(march);
 
   // rune wheel
   const wheel = el("section", "wheel"), hub = el("div", "hub"); hub.append(el("strong", "", "Runes"), el("span", "", "Slash commands")); wheel.append(hub); wheel.setAttribute("aria-label", "Rune wheel");

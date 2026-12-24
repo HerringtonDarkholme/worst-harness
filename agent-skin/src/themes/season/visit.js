@@ -4,6 +4,7 @@
 // There is no way to write to a subagent. What is typed while she is visited goes to the main agent, and the prompt says so: "Tell Explore: ..." stands in it
 // as real words, so what is sent is what was seen.
 import { clip, createTale, tellStory } from "../../engine/tale.js";
+import { agentName } from "../../engine/agent.js";
 import { short } from "../../engine/names.js";
 import { outfitOf } from "./wardrobe.js";
 
@@ -42,7 +43,7 @@ export function createVisit({ game, glass, input, harness, closet, wears, added 
       const tell = (x) => { g.hear({ type: x.live ? "text.stream" : "text" }); tellStory(g, tale, x); };
       if (e.by === id && tale.on[e.type]) tell(e); else if (e.type === "minion.text" && e.id === id) tell({ type: "text", id: e.key, text: e.text, live: e.live }); else if (e.type === "minion.start" && e.id === id && e.prompt && t.events.at(-1)?.type === "prompt") tell({ type: "prompt", text: e.prompt });
       else if (e.type === "minion.story" && e.id === id) fill(g.pager.mark()); else if (e.type === "minion.end" && e.id === id) { g.hear({ type: "text" }); over(g, t); }
-      else if ((e.type === "prompt" || e.type === "queue") && !e.replay) { const text = `${e.type === "queue" ? "Claude reads this at the next step" : "Sent to Claude"}: ${clip(e.text, 200)}`; notes.push({ after: t.events.length, text }); g.hear(null); g.add("dim", text, "sent"); }
+      else if ((e.type === "prompt" || e.type === "queue") && !e.replay) { const text = `${e.type === "queue" ? `${agentName(game.state)} reads this at the next step` : `Sent to ${agentName(game.state)}`}: ${clip(e.text, 200)}`; notes.push({ after: t.events.length, text }); g.hear(null); g.add("dim", text, "sent"); }
       else if (!e.replay && ((e.type === "text" && e.from !== "app") || (e.type === "notice" && e.level === "error"))) news++;
     },
     /** What had to be answered stood in her box too. After the answer it holds her story again. */

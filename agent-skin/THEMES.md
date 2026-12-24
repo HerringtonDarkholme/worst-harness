@@ -32,7 +32,7 @@
 - [ ] What lay under the pointer when the button went down counts: `tap(e, on)` in `src/engine/drag.js`. A view that follows the hand uses `src/engine/gaze.js` and stands still over the controls and over lines that can be pressed; a near miss of a control may count for it, but never for Allow or Deny
 - [ ] Words can be marked and copied, "Copy" and "Newer text" can be pressed (`src/engine/marking.js`). A text drawn on a board tells where it stands: `text.frame`
 - [ ] Nothing that comes or goes by itself (a note, a hint) may move the lines while the hand is on them
-- [ ] A permission shows the whole command, or its start and its end; never a cut without a word
+- [ ] A permission shows the whole command, or its start and its end; never a cut without a word. Name, target and answers are in one view in every window from 900x600: long warnings and texts fold with "n more lines", and what is opened keeps name and target in the first row
 - [ ] All of Claude's shortcuts, from `src/engine/keys.js`
 - [ ] It tells what it has: `offers` in `createHarness` (one line per control: what, how, key, command) fill "?" and the "/" list. Only what works in this theme; nothing that is to be found by chance
 - [ ] "? for help" stands at one fixed place in the theme's own material, 4.5:1, clickable (`harness.act("help")`), away from Allow, Deny and Stop. A theme that reads keys itself keeps off while `harness.listed` or `harness.searching`
@@ -45,6 +45,7 @@
 - [ ] A figure on the screen may answer a touch (`src/themes/season/tap.js`): only on the page, never to the agent, never over text or a question, and the prompt keeps the cursor
 - [ ] What only looks says it in words too: clothes show the model, and its name stands beside them
 - [ ] Skills, MCP, memory, earlier sessions
+- [ ] Sentences that say where words go use the agent's own name, `agentName(game.state)` from src/engine/agent.js: "Message Codex"
 - [ ] Commit, push, pull request (`state.session.pr`; `act("follow", { url })` opens it), folder, branch, cost
 - [ ] Error, retry, interrupt, lost connection
 
@@ -88,10 +89,10 @@
 - [ ] Text that has only so much room is cut with `fitted()` from `src/engine/fit.js`, never letter by letter in a loop with `measureText`: a long path stops the picture for seconds
 - [ ] First picture within 0.1 s, ready within 1 s
 - [ ] Reduced motion works
-- [ ] Windows from 900x600 to 2200x900: the answers of a permission are never cut off
+- [ ] Windows from 900x600 to 2200x900: the answers of a permission are never cut off. Each one takes a press on at least 24 px of height, with 16 px between two of them (text.js does it for the lines in the conversation)
 - [ ] Japanese, Chinese, Korean and emoji: in a reply, in code, in a choice, and typed with an input method (`src/engine/script.js`)
 - [ ] A real session with Claude and with Codex, including a permission: Always shows the exact rule, or is not offered
-- [ ] A key or click meant for "next" never answers what has just appeared: nothing answers in the first 0.35 s, and nothing that began before it
+- [ ] A key or click meant for "next" never answers what has just appeared: no press or click answers in the first 0.8 s, and nothing that began before it
 - [ ] Plain keys answer only when the request has been in sight for 0.8 s and nobody typed in the last 0.8 s; a held key never does; A only marks the rule. The same goes for arrows and Tab: before that they belong to the prompt, the list of answers opens with nothing marked (a theme gets -1 in `glass.menus`), and Enter takes only what was marked in it afterwards. `harness.key` does this for every theme, so a theme passes its keys there and answers nothing by itself
 - [ ] `game.act` returns false when nothing was sent, and the words then stay in the prompt. A theme that sends words by itself does the same
 - [ ] What is lit is what Enter takes: with the pointer on Deny, Enter denies. Every control goes through `cursor.show()`, the keys ask `src/engine/pointed.js`; between pointer and arrow keys the last one counts

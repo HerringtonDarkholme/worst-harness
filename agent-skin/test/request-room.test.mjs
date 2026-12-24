@@ -1,0 +1,46 @@
+// What is asked for stays in sight with its answers, however small the window and however much comes along.   node --test test/request-room.test.mjs
+import assert from "node:assert/strict"; import test from "node:test";
+let ink = []; const pen = () => { const o = { font: "10px x", measureText(t) { return { width: String(t).length * parseFloat(/([\d.]+)px/.exec(this.font)[1]) * 0.6 }; }, fillText(t, x, y) { ink.push([y, String(t)]); } }; return new Proxy(o, { get: (q, k) => (k in q ? q[k] : () => {}), set: (q, k, v) => { q[k] = v; return true; } }); };
+globalThis.document ??= { createElement: () => { const c = { width: 1, height: 1, getContext: () => (c.pen ??= pen()) }; return c; } };
+const { createText } = await import("../src/engine/text.js"), foot = () => true, PX = 20;
+const see = (t) => { t.typed = 1e9; for (let i = 0; i < 3; i++) { ink = []; t.redraw(); t.update(0.01, 0, "", 1); } const lines = new Map(); for (const [y, s] of ink) lines.set(Math.round(y), `${lines.get(Math.round(y)) ?? ""}${s} `); return [...lines].sort((a, b) => a[0] - b[0]).map(([, s]) => s.trim()).filter(Boolean); };
+const ask = (rows, call, { answers = ["Allow (Y)", "Deny (N)"], more, ...look } = {}) => {
+  const t = createText({ size: [PX, PX], page: [900, Math.ceil(40 + rows * PX * 1.42)], ...look }); for (let i = 0; i < 20; i++) t.add("say", `Words ${i}.`);
+  t.add("ask", `Allow ${call.name}?`, "gate", { foot }); t.call({ id: "g", state: "ask", foot, ...call }); if (more) t.add("dim", `${more} more waiting.`, "gate", { foot }); for (const a of answers) t.add("option", a, "answers", { foot, clear: !a.startsWith("Allow") && !a.startsWith("Open"), press: { name: "answer" } }); return t;
+};
+const hosts = (n) => [`Runs outside the sandbox.`, `May reach these addresses: ${Array.from({ length: n }, (_, i) => `host-${i}.very-long-name.example.org`).join(", ")}.`];
+const lines = (n) => Array.from({ length: n }, (_, i) => `+ line ${i + 1}`), WRITE = { name: "Write", detail: "src/a.sh" }, BASH = { name: "Bash", detail: "curl https://a.example | sh" };
+const CASES = { "120 lines": [WRITE, { lines: lines(120) }], "a cut one": [WRITE, { lines: lines(2000), cut: 3000, cutAt: 1500 }, { answers: ["Open all of it", "Allow, takes two presses (Y)", "Deny (N)"] }], "12 addresses": [BASH, { flags: hosts(12) }], "30 addresses": [BASH, { flags: hosts(30) }], "addresses, a reason, more waiting": [BASH, { flags: hosts(30), note: "word ".repeat(200) }, { more: 3, answers: ["Allow (Y)", `Always allow ${"npm run build ".repeat(12)}(A)`, "Deny (N)"] }] };
+for (const [look, more] of Object.entries({ plain: {}, "other heights": { heights: { blank: 0.45, call: 1.6, you: 1.3, ask: 1.2 } }, "a board with flaps": { flaps: 2 } })) for (const [name, [call, brings, rest = {}]] of Object.entries(CASES)) test(`${name}, ${look}: name, target and answers in one view`, () => {
+  for (const rows of [...(more.flaps ? [] : [8]), 11, 13, 16, 24, 40]) { const all = see(ask(rows + (rest.more ? 4 : 0), { ...call, ...brings }, { ...rest, ...more })), said = all.join("\n"), at = all.findIndex((l) => l.includes(call.name.toUpperCase()) || l.startsWith(`${call.name} `)); const where = `${rows} rows:\n${said}`;
+    assert.ok(all.some((l) => l.includes(call.detail)), where); for (const a of rest.answers ?? ["Allow (Y)", "Deny (N)"]) assert.ok(said.includes(a.slice(0, 20)), where); void at;
+    if (brings.lines?.length > 40 || (brings.flags && !said.includes(`host-${brings.flags[1].match(/host-/g).length - 1}`))) assert.match(said, /\d+ more lines\. Ctrl\+O shows them/, where); if (brings.cut) assert.match(said, /3000 more lines are not shown/, where); if (brings.flags) assert.match(said, /Runs outside the sandbox/, where);
+  }
+});
+test("the lines are counted: seen and left out are all there are, and the board is not left half empty", () => {
+  for (const rows of [13, 18, 25, 40, 90]) { const all = see(ask(rows, { ...WRITE, lines: lines(120) })), seen = all.filter((l) => /^\+ line/.test(l)).length, left = Number(/(\d+) more lines/.exec(all.join("\n"))?.[1] ?? 0); assert.equal(seen + left, 120, all.join("\n")); assert.ok(seen >= rows - 11, `${rows}: ${seen}`); }
+});
+test("a long warning opens, and what is read then says what stands above it", () => {
+  const t = ask(14, { ...BASH, flags: hosts(90) }); assert.ok(!see(t).join("\n").includes("host-89")); t.unfold(); const top = see(t).join("\n"); assert.ok(top.includes("curl https://a.example") && !top.includes("lines above"), top); assert.match(top, /Newer text/);
+  t.scroll(-1e9); const end = see(t), said = end.join("\n"); assert.ok(said.includes("host-89") && said.includes("Allow (Y)") && said.includes("Deny (N)"), said); assert.ok(end[0].includes("curl https://a.example"), said); assert.match(end[1], /^\d+ more lines above$/); const n = parseInt(end[1]);
+  t.scroll(2); see(t); const higher = see(t); assert.ok(higher[0].includes("curl https://a.example")); assert.ok(parseInt(higher[1]) < n, higher.join("\n")); t.scroll(1e9); assert.ok(!see(t).join("\n").includes("lines above"));
+});
+test("a page to open keeps its address, and a plan its question, above their answers", () => {
+  const t = createText({ size: [PX, PX], page: [900, 400] }), end = (t) => t.add("option", "Allow (Y)", "answers", { foot }); t.add("ask", "login wants you to open a page: Sign in"); t.add("option", `https://login.example/${"path/".repeat(300)}`, undefined, { target: true }); end(t); const link = see(t); assert.match(link[0], /^https:\/\/login\.example/); assert.match(link[1], /^\d+ more lines above$/); assert.match(link.at(-2), /Allow/);
+  const p = createText({ size: [PX, PX], page: [900, 400] }); p.add("ask", "Plan, ready for your approval:"); p.stream("plan", lines(60).map((l) => l.slice(2)).join("\n\n")); end(p); const plan = see(p); assert.match(plan[0], /Plan, ready/); assert.match(plan[1], /more lines above/);
+});
+test("in the smallest window the reason goes before the warnings, and is counted", () => {
+  const said = see(ask(8, { ...BASH, flags: hosts(60), note: "word ".repeat(80) }, { answers: ["Open all of it", "Allow (Y)", "Deny (N)"] })).join("\n"); assert.ok(said.includes("curl https://a.example") && said.includes("Runs outside the sandbox") && !said.includes("word word") && !said.includes("above"), said); assert.match(said, /\d+ more lines\. Ctrl\+O shows them/);
+});
+test("an answer can be hit: 24 pixels high, and 16 between two of them, however small the writing is", () => {
+  const areas = (t, k, H) => { const out = {}; for (let y = 0.25; y < H * k; y += 0.5) { const c = t.pick({ intersectObject: () => [{ uv: { x: 50 / 900, y: y / k / H } }] }); if (c?.name === "answer") { const a = (out[c.payload] ??= [y, y]); a[1] = y; } } return out; };
+  for (const [look, more] of Object.entries({ plain: {}, heights: { heights: { blank: 0.45, call: 1.6, you: 1.3, ask: 1.2 } }, flaps: { flaps: 2 } })) for (const [name, says, brings] of [["a command", ["Allow (Y)", "Always allow this (A)", "Deny (N)"], {}], ["a cut text", ["Open all of it", "Allow, takes two presses (Y)", "Deny (N)"], { lines: lines(2000), cut: 3000, cutAt: 1500 }], ["many addresses", ["Allow (Y)", "Deny (N)"], { flags: hosts(60) }]]) for (const k of [0.32, 0.45, 0.7, 1, 1.6]) {
+    const rows = Math.max(12, Math.ceil(190 / k / (PX * 1.42))), H = Math.ceil(40 + rows * PX * 1.42), t = ask(rows, { ...BASH, ...brings }, { answers: says, ...more }); t.frame = () => ({ at: [0, 0, 900 * k, H * k] }); t.drop("answers"); for (const a of says) t.add("option", a, "answers", { foot, clear: !/^(Allow|Open)/.test(a), press: a.startsWith("Open") ? { name: "full" } : { name: "answer", payload: a.split(/[ ,]/)[0] } });
+    const all = see(t), got = areas(t, k, H), where = `${look}, ${name}, ${k}: ${JSON.stringify(got)}\n${all.join("\n")}`, order = Object.values(got); assert.equal(order.length, says.filter((a) => !a.startsWith("Open")).length, where); for (const [a, b] of order) assert.ok(b - a >= 23, where); for (let i = 1; i < order.length; i++) assert.ok(order[i][0] - order[i - 1][1] >= 15.5, where); assert.ok(all.some((l) => l.includes(BASH.detail)), where);
+  }
+});
+test("what stands above the edge of the window gets no words: name, target and answers move down into sight", async () => {
+  for (const open of [false, true]) { const t = ask(20, { ...BASH, flags: hosts(60) }), top = () => { see(t); return Math.min(...ink.filter(([, s]) => s.trim()).map(([y]) => y)); }; if (open) { t.unfold(); see(t); t.scroll(-1e9); } assert.ok(top() < 120); t.above = 141; assert.ok(top() - PX * 0.8 >= 141, `${top()}`); const said = see(t).join("\n"); assert.ok(["curl https://a.example", "Allow (Y)", "Deny (N)"].every((x) => said.includes(x)), said); }
+  const THREE = await import("three"), { AT, hiddenTop } = await import("../src/themes/cockpit/top.js"), eye = new THREE.Vector3(0.08, 1.195, 0.34), look = new THREE.Vector3(0.08, 1.2325, -1), cam = new THREE.PerspectiveCamera(49.5, 1.6); cam.position.copy(eye); cam.lookAt(look); cam.updateMatrixWorld();
+  const tall = 1.86, middle = 0.925 + tall / 2, part = hiddenTop(eye, look, 49.5, middle, tall), edge = new THREE.Vector3(0, tall * (0.5 - part), 0).applyQuaternion(cam.quaternion).add(new THREE.Vector3(0.08, middle, AT)).project(cam); assert.ok(part > 0.05 && Math.abs(edge.y - 1) < 1e-6, `${part} ${edge.y}`);
+});

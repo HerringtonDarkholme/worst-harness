@@ -3,6 +3,7 @@
 //
 // There is no way to write to a subagent. What is typed meanwhile goes to the main agent, and the prompt says so: "Tell Explore: ..." stands in it as real
 // words, so what is sent is what was seen.
+import { agentName } from "./agent.js";
 import { short, titled } from "./names.js";
 import { clip, createTale, tellStory } from "./tale.js";
 
@@ -35,7 +36,7 @@ export function createVisit({ game, glass, input, harness }) {
       if (!id) return; if (e.type === "reset") return void visit.back(); const g = glass.guest, t = story(); if (!t) return void visit.back(); const tell = (x) => tellStory(g, tale, x);
       if (e.by === id && tale.on[e.type]) tell(e); else if (e.type === "minion.text" && e.id === id) { if (e.live) g.stream(e.key, e.text, true); else tell({ type: "text", id: e.key, text: e.text }); } else if (e.type === "minion.start" && e.id === id && e.prompt && t.events.at(-1)?.type === "prompt") tell({ type: "prompt", text: e.prompt });
       else if (e.type === "minion.story" && e.id === id) fill(); else if (e.type === "minion.end" && e.id === id) over(g, t);
-      else if ((e.type === "prompt" || e.type === "queue") && !e.replay) { const text = `${e.type === "queue" ? "Claude reads this at the next step" : "Sent to Claude"}: ${clip(e.text, 200)}`; notes.push({ after: t.events.length, text }); g.add("dim", text, "sent"); }
+      else if ((e.type === "prompt" || e.type === "queue") && !e.replay) { const text = `${e.type === "queue" ? `${agentName(game.state)} reads this at the next step` : `Sent to ${agentName(game.state)}`}: ${clip(e.text, 200)}`; notes.push({ after: t.events.length, text }); g.add("dim", text, "sent"); }
       else if (!e.replay && ((e.type === "text" && e.from !== "app") || (e.type === "notice" && e.level === "error"))) news++;
     },
     /** What had to be answered stood on its board too. After the answer the board holds its story again. */

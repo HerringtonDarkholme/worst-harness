@@ -3,6 +3,7 @@
 //   on the frame   folder, branch, cost, status, help, menu         levers   deny, allow: a click, a pull with the hand, or a key
 //   panel          stop, knob (effort), fast, mode, model     ruler    context      clock  5 hours    week  7 days    globes  sessions
 //   guests         one sign for each subagent; a click opens its conversation
+import { agentName } from "../../engine/agent.js";
 import { fitted } from "../../engine/fit.js";
 import { short, titled } from "../../engine/names.js";
 import { airy, LAMP, letter, plate, setting, watch } from "./plates.js";
@@ -47,7 +48,7 @@ export function createSigns({ paper, props = {}, roof = () => null, say, still }
     /** What lies under the pointer. Every control says in its hint what it is and what a click does. */
     pick(x, y, s, { visiting = null, name = "" } = {}) {
       const l = s.loadout, busy = s.working || s.resting, on = (n) => plates[n].hit(x, y), left = (known, v, reset, what) => (known ? `${what}: ${pct(v)} left${when(reset)}` : `${what}: not known yet`);
-      const seat = seats.find((m) => inside(m.tag, x, y, 2) || inside(m.box, x, y)); if (seat) return seat.more ? { name: "crew", over: "crew", hint: "Show all subagents", at: seat.tag } : { name: "visit", payload: { id: seat.id }, over: `guest ${seat.id}`, hint: seat.on ? "Click: back to Claude" : "Click: open the conversation", about: [seat.name, ...new Set([seat.task, seat.does && seat.does !== seat.task && `Now: ${seat.does}`].filter(Boolean))], at: seat.tag };
+      const seat = seats.find((m) => inside(m.tag, x, y, 2) || inside(m.box, x, y)); if (seat) return seat.more ? { name: "crew", over: "crew", hint: "Show all subagents", at: seat.tag } : { name: "visit", payload: { id: seat.id }, over: `guest ${seat.id}`, hint: seat.on ? `Click: back to ${agentName(s)}` : "Click: open the conversation", about: [seat.name, ...new Set([seat.task, seat.does && seat.does !== seat.task && `Now: ${seat.does}`].filter(Boolean))], at: seat.tag };
       const f = FRAME.find(on); if (f) return { over: f, at: plates[f].plate, below: true, ...{ folder: { name: null, hint: `Folder: ${s.session.folder ?? "not known yet"}` }, branch: { name: "diff", hint: [s.session.worktree && `Worktree: ${s.session.worktree}`, s.session.branch && `Branch: ${s.session.branch}`, s.session.pr && `PR #${s.session.pr.number} ${s.session.pr.state ?? ""}`.trim()].filter(Boolean).join(", ") + ". Click: changes in files" }, cost: { name: "usage", hint: "Cost of this session. Click: usage" }, status: { name: null, hint: "" }, help: { name: "help", hint: "" }, menu: { name: "menu", hint: "" } }[f] };
       if (on("context") || inside(L.ruler, x, y)) return { name: "rest", over: "context", at: plates.context.plate, hint: `${s.known.health ? `Context: ${pct(1 - s.health)} used` : "Context: not known yet"}${s.tokens && s.window ? `, ${Math.round(s.tokens / 1000)}k of ${Math.round(s.window / 1000)}k tokens` : ""}. Click to compact` };
       const hit = SPOTS.find((n) => { const p = L.spots[n]; return on(n) || (n === "model" ? inside(p.label, x, y) : p.each ? p.each.some(([a, b]) => Math.hypot(x - a, y - b) < p.r / 2) : PANEL.has(n) ? inside(room(n), x, y) : Math.hypot(x - p.x, y - p.y) < p.r); }); if (!hit) return null; if (hit === "deny" || hit === "allow") return apart(x) ? answer(hit, s) : null;

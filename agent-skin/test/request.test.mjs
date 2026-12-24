@@ -59,3 +59,4 @@ test("the text a form begins with: seen as it is, sent back as it was", () => {
   const fields = formFields({ type: "object", properties: { t: { type: "string", default: "a\u202eb" }, c: { enum: ["x\u202e", "y"] } } }), shown = clean({ type: "form", fields }).fields; assert.equal(shown[0].value, "a\\u202eb"); assert.equal(shown[1].options[0].value, "x\u202e");
   assert.deepEqual(readForm(fields, { t: shown[0].value, c: "x\u202e" }).values, { t: "a\u202eb", c: "x\u202e" }); assert.equal(readForm(fields, { t: "mine" }).values.t, "mine");
 });
+test("what is left out is counted in whole numbers", () => { const input = Object.fromEntries(Array.from({ length: 90 }, (_, i) => [`name${i}`, "x".repeat(12_000 + i)])), { whole } = partsOf({ input }), said = [...whole.matchAll(/\[([^\]]*) more characters\]/g)].map((m) => m[1]); assert.ok(said.length > 50); for (const n of said) assert.match(n, /^\d+$/); });
