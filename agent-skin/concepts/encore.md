@@ -93,6 +93,13 @@ Part of the theme. Scripts and tests that were used to make it: `encore/play/ali
 
 The singer is one photograph taken apart: body with bones, heads, arms and microphone, each in the light of the lamps and of the prism. The small sets of subagents show the same two players moving.
 
+**Small things have material too** (`models/tubes.js`, `display.js`, `pedal.js`, `strip.js`, `menu.js`)
+- The small sets have bulged glass that mirrors the hall. Each stands elsewhere, so each sees another part: the door on another side, cut off or missing, the lamps higher or lower. `SIGHTS` holds these places. While a set shows something, almost nothing is mirrored.
+- A set that is switched off goes on glowing for about ten seconds. When it is switched or pressed it gives at most one point and is still after half a second.
+- The sets fill from the case upwards, so none hangs in the air.
+- Each strip of tape has its own life: cloth or paper, stains, a thumb, rubbed letters. Every label measured on screen is at least 4.6 to 1, the red ones (`RED_INK`) too; measure again after a change of paper or ink.
+- Allow and Deny are enamelled switches, dark and small at rest (5.7 and 6.0 to 1); only a request lights their lamps.
+
 **Small life, by chance, never on a schedule:** a stagehand with a cable or a woman with a guitar case walks past at the back (first after 70 to 270 seconds, then every 150 to 570); the jacket slips a little. Nobody has to notice.
 
 **Things are models, not pictures.** One module each in `models/`, all with the same light, haze and camera as the photographs around them:
@@ -139,7 +146,7 @@ Hints lie beside a thing, never on the part that moves.
 - Made: `encore/encore-share.mp4`, 41 seconds, 1920x1080, 60 pictures a second, 17 MB, -16.0 LUFS. The conversation, close (0 to 6) / the two small sets, close (to 9.4) / the request, whole room, 4.5 s to read before the press / compaction / goal at 23, the breath at 28.4, the strike at 28.8 / singer, piano and drums, close (33.5 to 37) / whole room. No dark set in a close view of the finale: it looks as if something went out. Script: `encore/play/film/film2.mjs`, started with CLOSE=33.48,37.01.
 
 ### The next one: one shot, on paper only
-Not filmed yet: it waits until the camera of the Falling Blocks trailer is approved. About 41 seconds, 1920x1080, 60 pictures a second, one take of the real page with a scripted session (invented project). No cut and no cross-fade. The music plays from the first picture.
+Not filmed yet: it waits until the user has seen the fifth Falling Blocks trailer. About 41 seconds, 1920x1080, 60 pictures a second, one take of the real page with a scripted session (invented project). No cut and no cross-fade. The music plays from the first picture.
 
 **Story:** somebody asks for a repair with a goal, the agent and its subagents work, it asks once, the goal is reached, the club answers.
 
@@ -154,17 +161,19 @@ Not filmed yet: it waits until the camera of the Falling Blocks trailer is appro
 | 16.2 to 21 | The request with its command stands on the glass; both lamps on the switches are lit. Four seconds to read, then Allow goes down. | Request and both switches in one picture |
 | **Move 4** | | *It is allowed, so we step back and see the whole club work.* |
 | 21.7 to 26 | Tests run, tasks are ticked, the sets answer one after the other. "All tests pass." | Whole window, still |
-| 26 to 33.5 | Goal reached: the light sinks while the music gathers, one breath of dark, the strike on the climax. | Whole window, still: nothing may move but the light |
-| **Move 5** | | *The strike belongs to the band, so we go to the people who play it.* |
-| 34.2 to 37 | Singer, piano and drums in the light of the finale. | Singer and band, no dark set in view |
-| **Move 6** | | *The song is over, so we leave through the door we came in: back to the whole room.* |
-| 37.7 to 41 | The result stands on the glass, the notebook is empty and waits for the next words. | Whole window, still |
+| 26 to 33.5 | Goal reached: the light sinks while the music gathers, then one breath of dark. | Whole window, still: nothing may move but the light |
+| **Move 5** | On the strike | *The strike belongs to the band, so we are with them at once.* Fast: 0.4 seconds |
+| 33.9 to 34.6 | Singer, piano and drums in the first light of the finale. | Singer and band, no dark set in view |
+| **Move 6** | The finale still runs | *It fills the whole room, so we go back to see all of it.* Fast: 0.45 seconds |
+| 35 to 41 | The whole finale as one picture. It fades, the result stands on the glass, the notebook is empty and waits for the next words. | Whole window, still |
 
 **The camera**
-- A move takes 0.55 to 0.8 seconds, the longer way the longer time. Cubic in and out, one curve for place and size together. Before and after it the camera is really still, not slowly drifting.
+- A move takes 0.55 to 0.8 seconds, the longer way the longer time. Only the two at the strike are faster, 0.4 and 0.45 seconds, with less than a second between them: there and at once back, while the finale still runs. Cubic in and out, one curve for place and size together. Before and after it the camera is really still, not slowly drifting.
 - Every picture inside a move is the mean of 16 to 32 moments of a shutter that is open half a picture long, so the middle is strongly smeared and both ends are sharp.
 - No move while somebody has to read, and none between the goal and the strike.
 - Moves start on a beat, move 5 on the strike itself.
 - Closest view: 2.1 times the window. Nearer than that the photographs of the sets, the singer and the tape machine have no more detail. The page is drawn at the size of the closest view, so nothing is enlarged afterwards.
 
-**To be looked at in the film:** the request can be read with the sound off; at least one tool of each kind (read, edit, command) is seen from its start to its end; the pointer is seen only when it does something; the last picture works as a still.
+**Sound:** the music lies under everything. Over it one hears what one sees, each sound exactly on its picture and clearly below the music: the pen on the paper while the words are written, the reels starting, a click for each set that switches on, the foot switch. The sounds are those the theme already has. When many come close together, only the first and the last are heard in full. None between the goal and the strike: there only the music speaks.
+
+**To be looked at in the film:** the request can be read with the sound off; at least one tool of each kind (read, edit, command) is seen from its start to its end; the pointer is seen only when it does something; the last picture works as a still; the finale is seen whole for at least two seconds; every sound has its cause in the picture.

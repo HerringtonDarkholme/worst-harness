@@ -15,7 +15,7 @@ import { FAN } from "./models/prism.js";
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), V4 = () => new THREE.Vector4();
 /** Numbers of the picture are not light: half as bright on the glass is a quarter of the light. All reckoning is done with light. */
 const LIGHT = `
-  float roomSwing=1.; float roomShare=1.; // how much of the edge light a thing takes
+  float roomSwing=1.; float roomShare=1.; float roomSpeck=1.; /* how worn an edge is */ // how much of the edge light a thing takes
   vec3 roomRim; uniform vec4 roomAt[3],roomTube; uniform vec3 roomOn[3],roomNeon,roomPicture,roomStage,roomHall; uniform vec4 roomSet[7]; uniform vec3 roomPix; uniform float roomFloor,roomOwn; uniform vec2 roomSweep; // roomOwn: how much of the tube falls on the wood that carries it (its own shader does the rest)
   // Does this place see the lamp? The big set stands between the lamp and the desk: only the right end of the desk gets its light. The lamp is no point, so the edge of the shadow is soft, softer further away.
   float roomSees(vec2 P,float z,vec3 at){ if(z<=1.) return 1.; float t=z/(z-at.z); vec2 h=mix(P,at.xy,t); float w=12.+z*.42; return smoothstep(-w,w,h.x-roomTube.z-34.); }
@@ -25,7 +25,7 @@ const LIGHT = `
   vec3 room(vec2 P,float z,vec3 N,float gloss,out vec3 S){
     vec3 E=vec3(0.); S=roomRim=vec3(0.); float edge=dot(N.xy,N.xy); // edge: how far it looks away from us
     for(int i=0;i<3;i++){ vec3 d=roomAt[i].xyz-vec3(P,z); float far=length(d); d/=far; float see=roomSees(P,z,roomAt[i].xyz),k=see*roomAt[i].w/(.35+far*far/810000.)*mix(1.,1.25,smoothstep(1.,40.,z)),a=max(dot(N,d)+.05,0.); E+=roomOn[i]*k*a*edge; vec3 h=normalize(d+vec3(0.,-.20,1.)); S+=roomOn[i]*k*pow(max(dot(N,h),0.),mix(4.,24.,gloss))*edge; roomRim+=roomOn[i]*k*pow(max(dot(N.xy,normalize(d.xy+vec2(0.,-.12))),0.),1.5); }
-    if(edge>.10&&z<1.){ vec2 o=N.xy; vec3 f=fanWide(P+o*14.)*.6+fanWide(P+o*46.)*.4; f*=f; E+=f*edge*9.; roomRim+=f*edge*16.; } // what passes beside it
+    if(edge>.10&&z<1.){ vec2 o=N.xy; vec3 f=fanWide(P+o*14.)*.45+fanWide(P+o*46.)*.33+fanWide(P+o*96.)*.22; f*=f; f=mix(f,vec3(dot(f,vec3(.4,.42,.18))),.30); E+=f*edge*7.5; roomRim+=f*edge*15.; } // what passes beside it
     { float x=smoothstep(roomTube.z-60.,roomTube.z+60.,P.x),near=exp(-abs(P.y-roomFloor)/260.); vec3 d=normalize(vec3(roomTube.z+190.-P.x,(roomFloor-P.y)*1.6+40.,-210.)); float a=max(dot(N,d)+.12,0.); E+=roomStage*a*near*x*step(z,60.); S+=roomStage*a*a*near*x*edge*step(z,60.); }
     { vec2 c=(roomTube.xy+roomTube.zw)*.5,h=(roomTube.zw-roomTube.xy)*.5-27.,v=P-c,q=abs(v)-h; float s=length(max(q,0.))+min(max(q.x,q.y),0.)-27.; vec2 g=q.x>0.&&q.y>0.?normalize(q)*sign(v):q.x>q.y?vec2(sign(v.x),0.):vec2(0.,sign(v.y)); vec3 d=vec3(-g*s,8.-z); float r=length(d); d/=max(r,.5); float k=26./(26.+r); k*=roomOwn; E+=roomNeon*max(dot(N,d)+.10,0.)*k*k*2.4; vec3 b=normalize(d+vec3(0.,-.20,1.)); S+=roomNeon*k*k*pow(max(dot(N,b),0.),mix(6.,30.,gloss))*1.6; } // the nearest place of the tube
     if(z>1.){ vec2 n=clamp(P,roomTube.xy+vec2(40.),roomTube.zw-vec2(60.,120.)); vec3 d=vec3(n-P,-z); float r=length(d); d/=r; float w=130./(130.+r); E+=roomPicture*max(dot(N,d)+.15,0.)*smoothstep(0.,60.,z)*w*2.1; S+=roomPicture*exp(-r/46.)*.9; }
@@ -34,7 +34,7 @@ const LIGHT = `
     if(roomSweep.y>.001){ float x=(P.x-roomSweep.x-P.y*.35)/170.,s=exp(-x*x)*roomSweep.y*roomSwing; E+=vec3(1.,.82,.62)*s*(.20+1.1*max(dot(N.xy,vec2(-.45,-.89)),0.)); roomRim+=vec3(1.,.82,.62)*s*max(dot(N.xy,vec2(-.6,-.8)),0.)*1.3; }
     return E; }
   // The same for a colour of the picture: c is what the camera would see in even light, already times its cover a.
-  vec3 roomLit(vec3 c,float a,vec2 P,float z,vec3 N,float gloss){ vec3 S,E=room(P,z,N,gloss,S),k=c/max(a,.02); k*=k; float g=dot(k,vec3(.3,.59,.11)),e=1.-N.z; e*=e; float worn=e>.80?smoothstep(.30,.62,roomWear(P*vec2(.21,.27))*.6+roomWear(P*.83)*.4):0.; vec3 l=sqrt(max(k*E+S*(.020+.55*gloss*g)+roomRim*roomShare*(.16+.9*sqrt(g))*4.2*e*e*e*mix(.75,.25+1.05*worn,smoothstep(.80,.94,e)),0.)); float m=max(l.r,max(l.g,l.b)); if(m>.74) l*=(.74+.20*(1.-exp(-(m-.74)/.20)))/m; return max(l+roomGrain(P*roomPix.x,l.g),0.)*a; } // at a grazing angle even cloth and black lacquer throw the light back: that is the bright edge
+  vec3 roomLit(vec3 c,float a,vec2 P,float z,vec3 N,float gloss){ vec3 S,E=room(P,z,N,gloss,S),k=c/max(a,.02); k*=k; float g=dot(k,vec3(.3,.59,.11)),e=1.-N.z; e*=e; float worn=e>.80&&roomSpeck>0.?smoothstep(.30,.62,roomWear(P*vec2(.21,.27))*.6+roomWear(P*.83)*.4):0.; vec3 l=sqrt(max(k*E+S*(.020+.55*gloss*g)+roomRim*roomShare*(.16+.9*sqrt(g))*4.2*e*e*e*mix(.75,.25+1.05*worn,smoothstep(.80,.94,e)*roomSpeck),0.)); float m=max(l.r,max(l.g,l.b)); if(m>.74) l*=(.74+.20*(1.-exp(-(m-.74)/.20)))/m; return max(l+roomGrain(P*roomPix.x,l.g),0.)*a; } // at a grazing angle even cloth and black lacquer throw the light back: that is the bright edge
   // For a thing that a model has drawn already: the factor by which the light here differs from even light.
   vec3 roomOver(vec2 P,float z,vec3 N){ vec3 S; return sqrt(room(P,z,N,.2,S)); }
   // The same for what has to be read: it takes the colour of the light here, but only a share of its darkness. much: how large that share is

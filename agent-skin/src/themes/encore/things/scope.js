@@ -3,13 +3,13 @@
 import { damp, part } from "./kit.js";
 const WORDS = ["Working", "Waiting", "Ready"], LINES = 15, STEPS = 64, SPAN = 1.5, TUBE = [0.078, 0.085, 0.735, 0.835];
 export const scope = ({ thing, shadow, sheet, strip, game, still }) => {
-  const body = thing("scope", 3.95, { lit: { z: -100, thick: 0.5 } }), s = sheet("scope", 9); let L = null, r = null, top = null, line = new Float32Array(STEPS), at = 0, seen = 0, tick = 0, calm = 99, from = null, long = 0; const rows = Array.from({ length: LINES }, () => new Float32Array(STEPS));
+  const body = thing("scope", 3.95, { lit: { z: -100, thick: 0.42, own: 0.60, soft: true } }), s = sheet("scope", 9); let L = null, r = null, top = null, side = 0, line = new Float32Array(STEPS), at = 0, seen = 0, tick = 0, calm = 99, from = null, long = 0; const rows = Array.from({ length: LINES }, () => new Float32Array(STEPS));
   const bump = (high, wide) => { const c = (at / SPAN) * STEPS; for (let i = 0; i < STEPS; i++) line[i] += high * Math.exp(-(((i - c) / wide) ** 2)) * (0.7 + 0.6 * Math.random()); };
   const off = game.on((e) => { if (e.replay || (still && e.type !== "tool")) return; if (e.type === "tool") { bump(1.15, 0.8); calm = 0; if (still) { line.high = 1; rows.pop(); rows.unshift(line); line = new Float32Array(STEPS); seen++; } } else if (e.type === "text.stream" || e.type === "text") { const more = (e.text ?? "").length - (e.id === from ? long : 0); if (more > 0) { bump(Math.min(0.62, 0.10 + more / 260), 2.6); calm = 0; } from = e.id; long = (e.text ?? "").length; } });
   return {
     lay(layout) { L = layout; top = null; },
-    update(dt, st, { shown, pile, over }) {
-      const u = L.u, w = 122 * u, h = w * 0.699, x = L.W - 192 * u, y = pile + 3 * u; top = top === null || still ? y : damp(top, y, 6, dt); r = [x, top - h, x + w, top]; body.at(r);
+    update(dt, st, { shown, pile, alone, over }) { // pile: the highest set; alone: no other one stands beside it, so this one goes over its middle
+      const u = L.u, w = 122 * u, h = w * 0.699, there = alone ? pile[0] + (pile[2] - pile[0]) * 0.5 - w * 0.5 : L.W - 192 * u, y = pile[1] + 3 * u; if (top === null || still) [top, side] = [y, there]; top = damp(top, y, 6, dt); side = damp(side, there, 6, dt); const x = side; r = [x, top - h, x + w, top]; body.at(r);
       const works = st.working && !st.gate && !st.ask && !st.plan; if (still) at = SPAN / 2; else { at += dt; calm += dt; } tick += dt; if (!still && st.rate > 0 && works) bump(Math.min(0.10, st.rate / 1400) * (0.5 + Math.random()), 1.6);
       if (at >= SPAN) { at = 0; if (calm < SPAN * LINES + 2) { line.high = Math.max(...line) * 3; rows.pop(); rows.unshift(line); line = new Float32Array(STEPS); } else line.fill(0); }
       if (tick > 1 / 15 || !s.mesh.visible) { tick = 0; const k = still ? `still ${seen}` : calm < SPAN * (LINES + 2) ? Math.round(at * 15) + rows[0][0] : "flat"; s.at(part(r, TUBE)).draw(`${k}|${calm > 30 ? 0 : Math.round(calm * 4)}`, (g, W, H) => {

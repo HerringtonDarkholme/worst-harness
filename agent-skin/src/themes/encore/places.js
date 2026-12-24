@@ -21,11 +21,11 @@ export function layout(W, H) {
   L.panel = [L.amp[0] + 0.0423 * 597 * u, L.amp[1] + 0.144 * 331 * u, W, L.amp[1] + 0.777 * 331 * u];
   return L;
 }
-/** The sets of the subagents, in the order they came: two large ones, up to six smaller ones, more than that: five and one that says how many there are. */
+/** The sets of the subagents, in the order they came, from the case upwards, so that each stands on something: two large ones, up to six smaller ones, more than that: five and one that says how many there are. */
 export function seats(L, n) {
   const { W, H, u } = L, r = (x, y, w, name, i) => ({ i, name, box: [W + x * u, H + y * u, W + (x + w) * u, H + (y + w * SHAPE[name]) * u] }), k = ["set-b", "set-a", "set-c"];
   if (n <= 2) return [r(-200, -934, 134, "set-b", 0), r(-196, -813, 128, "set-c", 1)]; // both are always there; a dark one is free
-  const w = 101; return Array.from({ length: Math.min(6, n) }, (_, i) => r(-216 + (i % 2) * 104 + (i % 3) * 2, -994 + Math.floor(i / 2) * 102, w, k[(i * 2 + (i >> 1)) % 3], i));
+  const w = 101; return Array.from({ length: Math.min(6, n) }, (_, i) => r(-216 + (i % 2) * 104 + (i % 3) * 2, -790 - Math.floor(i / 2) * 102, w, k[(i * 2 + (i >> 1)) % 3], i));
 }
 export const inside = (r, x, y, by = 0) => !!r && x >= r[0] - by && x <= r[2] + by && y >= r[1] - by && y <= r[3] + by;
 /** A part of a rectangle, in shares of it. */
