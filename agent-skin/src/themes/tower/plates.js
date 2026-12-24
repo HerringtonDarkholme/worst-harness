@@ -1,4 +1,4 @@
-// Small brass plates with one word each, so that nobody has to guess what a thing on the desk is for. They are as large on the screen as the word needs, whatever the window.
+// Small brass plates with one word each, so that nobody has to guess what a thing on the desk is for. They are as large on the screen as the word needs, whatever the window. They lie over the light of the seals, so that they can always be read.
 //   const plates = createPlates({ scene, camera, boxes })     plates.update(height, words, over)   words: { [thing]: text }, what the plate says now; over: the thing the pointer is on
 import * as THREE from "three";
 import { fontVersion } from "../../engine/fonts.js";
@@ -7,7 +7,7 @@ const W = 384, H = 96, FACE = "'Alegreya', 'Iowan Old Style', Georgia, serif";
 const SPOTS = { btn_compact: { side: -1, x: 0.75, y: 0.1 }, btn_rewind: {}, btn_diff: {}, btn_plan: {}, btn_tasks: {}, btn_usage: {}, btn_log: {}, btn_stop: { y: 0.25 }, hourglass: { y: 0.25 }, ring_mode: { y: 0.3 }, staff: { of: "gem", y: 1.2 }, effort: { y: -1.9 }, large: { y: -0.3 }, small: { y: -1.35 }, lamp: { y: 0.35 } };
 export function createPlates({ scene, camera, boxes }) {
   const all = Object.keys(SPOTS).map((name) => {
-    const c = document.createElement("canvas"); c.width = W; c.height = H; const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; const material = new THREE.MeshBasicMaterial({ map, transparent: true, depthTest: false, depthWrite: false }), mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), material); mesh.renderOrder = 30; mesh.visible = false; mesh.frustumCulled = false; scene.add(mesh); return { name, g: c.getContext("2d"), map, mesh, key: "", wide: 1, lit: 0 };
+    const c = document.createElement("canvas"); c.width = W; c.height = H; const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; const material = new THREE.MeshBasicMaterial({ map, transparent: true, depthTest: false, depthWrite: false }), mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), material); mesh.renderOrder = 46; mesh.visible = false; mesh.frustumCulled = false; scene.add(mesh); return { name, g: c.getContext("2d"), map, mesh, key: "", wide: 1, lit: 0 };
   });
   const cut = (p, text, snug) => { // snug: in a small window a plate is no wider than its word and has no pins, else neighbours touch
     // a plate of worn brass, two pins, the word cut in and rubbed with black

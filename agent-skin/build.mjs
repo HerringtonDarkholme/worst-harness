@@ -1,7 +1,7 @@
 // Bundles everything into one standalone file, dist/index.html.
 import { context, build } from "esbuild";
 import { cp, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
-import { resolve } from "node:path";
+import { extname, resolve } from "node:path";
 
 const out_dir = process.env.OUT ?? "dist"; // set OUT to build somewhere else without touching dist
 const inline = {
@@ -24,14 +24,17 @@ const inline = {
   },
 };
 
-// `import files from "recordings:season/voice"` gives every sound file of assets/season/voice by name, and nothing when the folder is empty.
+// `import files from "recordings:season/voice"` gives every sound file of assets/season/voice by name, and nothing when the folder is empty. Each value is an address for fetch.
+// Recorded music is large: the files of a folder called music ("recordings:tower/music") lie beside the page in music/<theme>/ and are read one by one when they are needed.
+const SOUNDS = { ".wav": "audio/wav", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".opus": "audio/ogg", ".m4a": "audio/mp4" };
 const recordings = {
   name: "recordings",
   setup(b) {
     b.onResolve({ filter: /^recordings:/ }, (a) => ({ path: a.path.slice(11), namespace: "recordings" }));
     b.onLoad({ filter: /.*/, namespace: "recordings" }, async (a) => {
-      const dir = resolve("assets", a.path), files = (await readdir(dir).catch(() => [])).filter((f) => /\.(wav|mp3)$/i.test(f)).sort();
-      const list = await Promise.all(files.map(async (f) => [f.replace(/\.\w+$/, ""), `data:audio/${/mp3$/i.test(f) ? "mpeg" : "wav"};base64,${await readFile(resolve(dir, f), "base64")}`]));
+      const dir = resolve("assets", a.path), files = (await readdir(dir).catch(() => [])).filter((f) => SOUNDS[extname(f).toLowerCase()]).sort(), music = /^([\w-]+)\/music$/.exec(a.path)?.[1];
+      if (music && files.length) await cp(dir, `${out_dir}/music/${music}`, { recursive: true });
+      const list = await Promise.all(files.map(async (f) => [f.replace(/\.\w+$/, ""), music ? `music/${music}/${f}` : `data:${SOUNDS[extname(f).toLowerCase()]};base64,${await readFile(resolve(dir, f), "base64")}`]));
       return { contents: JSON.stringify(Object.fromEntries(list)), loader: "json", watchDirs: [dir] };
     });
   },
