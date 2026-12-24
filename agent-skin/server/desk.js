@@ -5,10 +5,11 @@ import { createEditors } from "./editor.js";
 import { createFiles } from "./files.js";
 import { earlierPrompts, followKeys } from "./keys.js";
 import { asTyped, readOrder } from "./orders.js";
+import { pickSession } from "./pass.js";
 
 const MOST = 12, AGENTS = { claude: () => import("./claude.js"), codex: () => import("./codex.js") };
 
-export async function createDesk({ cwd, agent = "claude", model, language, addition, args = [], theme, broadcast, onExit = () => {} }) {
+export async function createDesk({ cwd, agent = "claude", model, language, addition, args = [], open, theme, broadcast, onExit = () => {} }) {
   // The voice belongs to the theme that is on. A session is told at its start, and once more after the theme has changed. One that is reopened keeps its old system prompt, so it is told with the next message.
   let look = nameOf(theme), told = look;
   const voice = theme && { start(again) { told = again ? null : look; return voiceOf(look); }, news() { if (told === look) return null; told = look; return changed(look); } };
@@ -81,10 +82,17 @@ export async function createDesk({ cwd, agent = "claude", model, language, addit
     fresh({ sure }) { return change({ act: "fresh" }, sure, async () => ({ options: {} })); },
   };
 
-  current = start();
+  // The first one is new, or an earlier one that was asked for at the start. Codex can only be asked for those by a session that is open.
+  const first = []; if (!open || agent !== "claude") current = start();
+  if (open) try {
+    if (current && (await current.ready) !== true) throw new Error(current.problem ?? "The agent did not start.");
+    const found = await adapter.list(1000), meant = open.choose ? await open.choose(found.map((x) => ({ ...x, title: oneLine(x.title, 80) }))) : pickSession(found, open), { options, text } = await adapter.reopen(meant.id), next = start({ ...current?.launch, ...options, ...(open.fork && { fork: true }) });
+    if (current) { if ((await next.ready) !== true) { next.close(); throw new Error(next.problem ?? "That session could not be opened."); } await current.finish(); }
+    current = next; if (text) first.push({ type: "notice", level: "info", text });
+  } catch (error) { closed = true; keys.close(); editors.close(); current?.close(); throw error; }
   refresh();
   return {
-    snapshot, refresh,
+    snapshot: () => [...snapshot(), ...first.splice(0)], refresh,
     act(name, payload, reply) {
       if (name === "files") return void findFiles(payload.query).then((found) => reply([{ type: "files", query: String(payload.query ?? ""), list: found }]), () => {});
       if (name === "history") return void (agent === "claude" ? earlierPrompts(cwd) : Promise.resolve([])).then((found) => reply([{ type: "history", list: found }]), () => {});

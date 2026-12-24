@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
-import { handOn, namesOf, takeEnv } from "../server/pass.js";
+import { handOn, namesOf, takeEnv, takeOpen } from "../server/pass.js";
 import { guardPath, system32 } from "../server/path.js";
 
 const fail = (text) => { console.error(text); process.exit(1); };
@@ -15,9 +15,10 @@ if (Number(process.versions.node.split(".")[0]) < 22) fail(`This needs Node.js 2
 const project = resolve(dirname(fileURLToPath(import.meta.url)), ".."), source = existsSync(join(project, "src/index.html")), root = resolve(project, (source && process.env.OUT) || (source || !existsSync(join(project, "page")) ? "dist" : "page")), page = join(root, "index.html");
 const about = (() => { try { return JSON.parse(readFileSync(join(project, "package.json"), "utf8")); } catch { return {}; } })(), NAME = about.name ?? "This skin", called = source ? "node bin/worst-harness.mjs" : about.name?.split("/").at(-1) ?? "night-shift", again = /[\\/]_npx[\\/]/.test(project) || process.env.npm_command === "exec" ? `npx ${about.name}` : called; // how one starts it once more
 const THEMES = { car: ["Night Shift", ""], abyss: ["Abyss", "#abyss"], season: ["Season One", "#season"], tower: ["The Tower", "#tower"], tree: ["The Tree", "#tree"], kitchen: ["The Kitchen", "#kitchen"], town: ["Tiny Town", "#town"], pixel: ["Pixel Quest", "#pixel"], encore: ["Encore", "#encore"], blocks: ["Falling Blocks", "#blocks"] };
-let options, named;
-const words = process.argv.slice(2), cutAt = words.indexOf("--"), given = cutAt < 0 ? [] : words.splice(cutAt).slice(1); // after -- everything belongs to the agent
+let options, named, open = null;
+let words = process.argv.slice(2); const cutAt = words.indexOf("--"); let given = cutAt < 0 ? [] : words.splice(cutAt).slice(1); // after -- everything belongs to the agent, but which session is opened is for this program to do
 try {
+  { const mine = takeOpen(words), theirs = takeOpen(given); if (mine.open && theirs.open) throw new Error("--resume and --continue: one of them, once."); words = mine.rest; given = theirs.rest; open = mine.open ?? theirs.open; }
   ({ values: options, positionals: named } = parseArgs({ args: words, allowPositionals: true, options: { theme: { type: "string", default: "car" }, agent: { type: "string" }, model: { type: "string" }, language: { type: "string" }, "append-system-prompt": { type: "string" }, "plain-voice": { type: "boolean" }, env: { type: "string", multiple: true }, "env-file": { type: "string", multiple: true }, port: { type: "string", default: "0" }, demo: { type: "boolean" }, film: { type: "boolean" }, "film-words": { type: "boolean" }, "no-build": { type: "boolean" }, "no-open": { type: "boolean" }, version: { type: "boolean", short: "v" }, help: { type: "boolean", short: "h" } } }));
   if (options["film-words"]) options.film = true; if (named.length > (options.film ? 1 : 0)) throw new Error(`"${named.at(-1)}" is not understood here. --help lists the options.`);
   takeEnv(options.env, options["env-file"]);
@@ -31,6 +32,9 @@ Shows Claude Code or Codex at work in the current folder as a place in your brow
 
   --theme name                   ${Object.keys(THEMES).join(", ")}. In the page, /theme or Option+N goes to another one and keeps everything
   --agent claude|codex           without it: Claude Code when it is here, otherwise Codex
+  --continue, -c                 goes on with the last session of this folder
+  --resume, -r [session]         goes on with an earlier one: its id, the beginning of it, or its title. Alone it lets you choose
+  --fork-session                 with one of these two: in a copy, and the earlier one stays as it is
   --model name                   the model to start with
   --language name                the agent answers in this language, e.g. japanese
   --append-system-prompt text    added to the agent's own system prompt in every session it starts
@@ -70,8 +74,9 @@ if (!options.demo && !options.film && existsSync(join(beside, "find.js"))) {
 }
 
 // What the person hands on. An older server beside the page would not know what to do with it.
+if (open && (options.demo || options.film)) fail(`There are no earlier sessions in a ${options.demo ? "demo" : "film"}.${options.film ? " Name the one to show after --film." : ""}`);
 if (given.length && (options.demo || options.film)) fail(`There is no agent in a ${options.demo ? "demo" : "film"} that arguments after -- could go to.`);
-if (given.length && !existsSync(join(beside, "pass.js"))) fail("The server beside this page is an older one that hands nothing on. Build the page again, or leave --no-build out.");
+if ((given.length || open) && !existsSync(join(beside, "pass.js"))) fail("The server beside this page is an older one that hands nothing on. Build the page again, or leave --no-build out.");
 let handed; try { handed = handOn(agent, given, { model: options.model, addition: options["append-system-prompt"]?.trim() || undefined, language: options.language?.trim() }); } catch (error) { fail(error.message); }
 
 // In a checkout, build the page when the source is newer.
@@ -96,8 +101,15 @@ if (options.film) {
 }
 const [title, hash] = film ? ["Falling Blocks", "#blocks-film"] : THEMES[options.theme], { start } = await import(pathToFileURL(join(beside, "index.js")));
 let app, stopping = false;
+if (open?.choose) open.choose = async (list) => { // like in the terminal of the agent: a list, and a number
+  const no = (text) => { throw Object.assign(new Error(text), { plain: true }); }; if (!list.length) no("There is no earlier session in this folder.");
+  const some = list.slice(0, 20), ago = (t) => { const m = Math.max(0, Date.now() - t) / 60_000; return m < 60 ? `${Math.round(m)} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
+  console.log(`Sessions in ${process.cwd()}\n\n${some.map((x, i) => `${String(i + 1).padStart(3)}  ${ago(x.at).padEnd(11)} ${x.id.slice(0, 8)}  ${x.title}`).join("\n")}\n`); if (!process.stdin.isTTY) no("Choose one: --resume and the first letters of its id.");
+  const { createInterface } = await import("node:readline/promises"), line = createInterface({ input: process.stdin, output: process.stdout }); line.on("SIGINT", () => process.exit(130));
+  try { for (;;) { const n = Number((await line.question("Which one? Number, or Enter for the first: ")).trim() || 1); if (Number.isInteger(n) && some[n - 1]) return some[n - 1]; } } finally { line.close(); }
+};
 const stop = () => { if (stopping) process.exit(1); stopping = true; app?.close(); setTimeout(() => process.exit(0), 500); };
-try { app = await start({ cwd: process.cwd(), root, port: Number(options.port), agent, film, demo: options.demo, model: handed.model, language: options.language?.trim() || undefined, addition: handed.addition, args: handed.args, theme: options["plain-voice"] ? undefined : options.theme, onExit: stop }); } catch (error) { fail(error.code === "EADDRINUSE" ? `Port ${options.port} is in use. Choose another one, or leave --port out.` : `Could not start: ${error.message}`); }
+try { app = await start({ cwd: process.cwd(), root, port: Number(options.port), agent, film, demo: options.demo, model: handed.model, language: options.language?.trim() || undefined, addition: handed.addition, args: handed.args, open, theme: options["plain-voice"] ? undefined : options.theme, onExit: stop }); } catch (error) { fail(error.code === "EADDRINUSE" ? `Port ${options.port} is in use. Choose another one, or leave --port out.` : error.plain ? error.message : `Could not start: ${error.message}`); }
 process.on("SIGINT", stop); process.on("SIGTERM", stop); process.on("SIGHUP", stop);
 const url = app.url + hash;
 console.log(options.demo ? `${NAME}: ${title}, with a pretend session. No agent is running.\n\n  ${url}\n\nCtrl+C stops it.` : film ? `${NAME}: a film of ${Math.round(film.length)} seconds. Press Enter in the page to start it.${options["film-words"] ? " It shows your own words and names of files: look at it before you show it to anybody." : ""}\n\n  ${url}\n\nCtrl+C stops it.` : `${NAME}: ${title} is on for ${process.cwd()}${handed.args.length ? `\nHanded on to ${agent}: ${namesOf(handed.args).join(" ")}` : ""}\n\n  ${url}\n\nKeep this link private: whoever opens it on this computer can drive the agent. Ctrl+C stops it.`);

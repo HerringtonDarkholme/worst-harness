@@ -677,8 +677,8 @@ const isOpenElsewhere = async (id) => {
 };
 
 export const connect = ({ cwd, model, language, addition, args, voice }) => ({
-  async list() {
-    const found = await listSessions({ dir: cwd, includeWorktrees: false, limit: 100 }), here = real(cwd);
+  async list(limit = 100) {
+    const found = await listSessions({ dir: cwd, includeWorktrees: false, limit }), here = real(cwd);
     // Folders with similar names can share one place on disk, so check the folder of each session too.
     return found.filter((x) => !x.archived && x.cwd && real(x.cwd) === here)
       .map((x) => ({ id: x.sessionId, title: x.customTitle ?? x.summary, at: x.lastModified, branch: x.gitBranch }));
