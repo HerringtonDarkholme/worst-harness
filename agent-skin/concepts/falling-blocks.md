@@ -101,10 +101,10 @@ In `src/themes/blocks/`, registered as a draft: it comes only when its name is a
 
 **How the recordings come in:** the files go to `assets/blocks/music/`, `pack.json` and `player.js` to `src/themes/blocks/music/`. Nothing else has to change; `music.js` says what the player must be able to do. It hears work, wait, rest and idle, the number of subagents, and fast: context over 80 %, or 9 calls within 20 s, and then for 24 s more; a compaction ends it at once.
 
-**Goal reached:** the music gets one second to say when it gathers, holds its breath and strikes (`createGoal` in `pace.js`). The place is kept, but only the strike does something now: a highlight runs along the edge of the sheet, with a chord if there is no music. The gathering and the breath have no picture yet.
+**Goal reached:** the music gets one second to say when it gathers, holds its breath and strikes (`createGoal` in `pace.js`); without music the same takes 3.5 s until the strike. `goal.js` is what the light does: a light runs up through the well, the rows glow from the lowest up while the room gets darker, half a beat is dark, then the whole stack flashes once from within, a white line runs up and splinters of glass rise inside the cabinet; after two seconds all is as it was. Only the light moves: the pieces, the pointer and the percent stay, because the context has not changed. A request, a stop or a compaction ends it at once. Reduced motion: one calm glow, and back. Strip: `falling-blocks/goal-strip.jpg`.
 
-**Not done:** a session with a real agent, the recordings, what the glass does while the music gathers.
+**Not done:** a session with a real agent, the recordings.
 
 Pictures of the running theme: `falling-blocks/theme.jpg` (1728 x 1117) and `falling-blocks/theme-900.jpg` (900 x 600).
 
-Checks in the browser: `falling-blocks/checks/` (written for the folders of the session in which they were made; the paths at the top of `lib.mjs` have to be changed). Drafts: `source-ui/` (cabinet), `source-a2/` (approved sheet), `source-a2/film-version/` (first film).
+Checks in the browser: `falling-blocks/checks/`; `lib.mjs` says what they need from the environment (`DIR`, `S`, `CHROME`). Drafts: `source-ui/` (cabinet), `source-a2/` (approved sheet), `source-a2/film-version/` (first film).
