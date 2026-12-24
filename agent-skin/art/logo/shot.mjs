@@ -1,0 +1,4 @@
+// node shot.mjs page.html out.png width height [scale]   one still of a page
+import { open } from "../../test/chrome.mjs"; import { writeFileSync } from "node:fs"; import { resolve } from "node:path";
+const [f, out, w, h, sc = 1] = process.argv.slice(2), p = await open("file://" + resolve(f), { width: +w, height: +h, scale: +sc });
+try { await new Promise((r) => setTimeout(r, 500)); await p.run(() => document.fonts.ready.then(() => 1)); if (+h < 100) { const H = await p.run(() => document.documentElement.scrollHeight); await p.ask("Emulation.setDeviceMetricsOverride", { width: +w, height: H, deviceScaleFactor: +sc, mobile: false }); await new Promise((r) => setTimeout(r, 400)); } const { data } = await p.ask("Page.captureScreenshot", { format: out.endsWith("png") ? "png" : "jpeg", ...(out.endsWith("png") ? {} : { quality: 92 }) }); writeFileSync(out, Buffer.from(data, "base64")); if (p.errors.length) console.log(p.errors); } finally { await p.close(); }
