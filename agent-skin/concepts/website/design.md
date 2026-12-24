@@ -1,100 +1,105 @@
 # The demo page
 
-One page. The visitor does the work of the film: sends a message, answers a request, looks into a subagent, changes the place. The skin in it is the real one. Only the agent is a script, and the page says so.
+**Paused.** The user wants to talk about the web page later; the other themes come first. This page says what is decided, what works, and where to go on.
 
-Pictures: `a-the-terminal-turns.jpg` and `b-choose-a-place.jpg` (1600x900, both made with the real skin), `a-further-moments.jpg` (the change, the request, the same job in Tiny Town).
+One page. A plain terminal says what agent skin is, Enter turns it into a place, and there a scripted agent works on small jobs. The skin is the real one. Only the agent is a script, and the page says so.
 
-## Two directions
+Pictures (1600x900, real skin): `a-first-screen.jpg`, `a-the-terminal-turns.jpg` (inside, three subagents), `a-further-moments.jpg` (older: the change, the request, Tiny Town), `b-choose-a-place.jpg` (the direction not taken).
 
-**A. The terminal turns (recommended).** The page opens as a plain terminal with one message already written. Enter sends it, and the terminal turns into a car at night with the same words on the windscreen. Whoever sees that knows what the project does, before reading anything. It also hides the loading: the place is fetched while one reads the message.
+## Decided
 
-**B. Choose a place first.** Seven strips from seven places, the same answer in all of them. One is open, the pointer opens another, Enter goes in. It shows the variety at once. But it is a shop window: one looks and compares before one knows what the thing does. It needs seven pictures (1.3 MB as they are, about 0.3 MB when made smaller).
+- **Direction A, the terminal turns into the place.** From B it keeps one thing: a small picture of a place when the pointer or the keyboard rests on its name.
+- **The first screen only introduces.** No job, no test output, no teaching.
+- **Inside, the script shows the different kinds of actions, with chance.** Two visits do not look the same.
+- Night Shift starts, then Tiny Town, The Tower, The Tree. Season One and Abyss are left out of the build until their artists agree; the kitchen and the pixel place are drafts. So compaction is shown where one is, not in the boat.
+- Never full screen by itself. Sound is off until wanted. Nothing is measured.
+- `npx agent-skin` is a **placeholder** until the name is chosen. It is one constant, in `place.json` (`install`, `chosen`).
+- The agent has no name of its own on this page ("Message the agent"). The build changes a copy; the real app keeps the real name.
 
-From B, A keeps the names under the window. They can be pressed at any time.
+## The first screen
 
-## The first ten seconds (A)
+    $ npx agent-skin
 
-| Second | What one sees | What happens behind it |
+    Your coding agent, in a place you like to work in.
+    It stays the same Claude Code or Codex. Only the window changes.
+    Here a script plays the agent. Watch it, or take over at any time.
+
+    Press Enter to go in.
+
+The place is fetched while one reads. Whoever is faster sees "Fetching the place, only this once: 40%" and then goes in by itself. On Enter the letters rush past and the road opens.
+
+Measured on this computer, with the split build: the page stands after 0.1 s, and the first visit fetches 5.7 MB until one is in the car (7.1 before). At 20 Mbit/s that is about 2.5 seconds, at 5 Mbit/s about 9 (calculated). Without the other cars in the first picture it would be about 3.5 MB less (estimated).
+
+## The jobs, with chance
+
+Written and tested without a page, **not yet connected to it**. Today the page still plays one fixed job (the checkout test).
+
+Six invented jobs in six languages:
+
+| Project | Job | Language |
 | --- | --- | --- |
-| 0 | Name, one sentence, install line, a terminal. A test that sometimes fails. The message is written, the cursor blinks, "Press Enter to send it." | 15 KB: page, script, one typeface |
-| 0 to 4 | One reads | The car is fetched: 7.1 MB today, about 3.5 MB if the other cars come later |
-| Enter | The letters rush past, the road opens | Nothing is loaded in this moment |
-| +2 | The car. The message stands on the glass, the agent begins to read | |
-| +5 | The first note, at the knob | |
+| teashop | A checkout test that fails now and then | TypeScript |
+| orchard | A yearly report that takes minutes | Python |
+| tidemark | A crash on empty lines | Rust |
+| postbox | Connections that are never closed | Go |
+| gardenclub | A menu that covers the search field on phones | CSS |
+| choirbook | Names that lose their accents in the export | Ruby |
 
-If Enter comes too early, the terminal stays and says: "Fetching the place. A few seconds, only this once." At 20 Mbit/s the car needs about 3 seconds, at 5 Mbit/s about 11 (calculated, not measured).
+**In every round:** search, effort or model or Fast, a request, two to four subagents, a change of place, an edit, and an answer that says whether it is proven.
 
-## The steps
+**Dealt from a shuffled pack, three to a round, so that they take turns:** plan, web search, question, background command, queued message, undo, a second failure, goal, full context with compaction. Pairs that do not fit together are never dealt together.
 
-A step teaches one real thing with one sentence at the object itself. The sentence is a small plate in the colours and letters of the place. It takes no clicks, covers no words, and goes when it has been followed or is no longer true. There are no numbers, no "next", no points.
+**Left to chance besides:** the job, how it is asked, which files, which subagents and in which order, all numbers and pauses, now and then an edit that fails once, now and then a No, a commit at the end. A round takes one to two and a quarter minutes. `?seed=7` always plays the same.
 
-| | Object | Sentence | What one does | If one does something else |
-| --- | --- | --- | --- | --- |
-| 1 | The line in the terminal | Press Enter to send it. | Enter | Own words are sent as they are and get an honest answer (below) |
-| 2 | The knob | Turn the knob: how hard it thinks. | Drag, wheel or `/effort` | After 9 seconds the work goes on. More effort: it reads one more file |
-| 3 | The request | It asks first: press Y or N. Nothing really runs here. | Y, N, A or a click | It waits as long as one likes. After No it reads the code instead, and says at the end that the fix is not proven |
-| 4 | The three cars | Each car is a subagent. Click one to look inside. | Click a car | After 14 seconds they go on. Whoever stops all three hears that the agent looked by itself |
-| 4b | The heading in there | This is its own conversation. Esc leads back. | Esc | The main work waits up to 30 seconds |
-| 5 | The names under the window | The context is nearly full. Take it somewhere else. | Press a name, or Option+N | The work goes on in the car |
-| 6 | The gauge | It makes room now. Nothing is lost that matters. | Nothing: compaction, in Abyss the boat surfaces | |
-| 7 | The answer | (none) | The install line above lights up once | "What can I do with this?" stands ready as the next message |
+**It never claims what did not happen.** No file is changed before it was read. "Passes" is said only after a run that came after the last fix. After a No the answer says "Not proven: you did not let me run it."
 
-Steps 1 to 4 and the end work in the first version, 5 and 6 come next. Everything else in the skin works from the start: `?`, the menu, model, mode, fast, Stop, the places.
+**The sentences.** Each kind of action has one short sentence at the thing itself, once in a visit, and none for what the visitor already did. For example "It asks first: press Y or N. Nothing really runs here." or "Each one is a subagent. Click one to look inside." Only one stands at a time. All of them are in `WORDS` in `script.js`.
 
-**Free words.** The script knows five subjects: what this is, how to install it, what it costs, what is sent, the places. For everything else it says: "This is a demo and I am a script, so I cannot work on that. A real agent would read your project now, tell you what it plans, and ask before it runs anything." It never pretends to have understood.
+**Taking over.** The script waits 11 seconds for an answer and then answers itself; while somebody has the hand on it, 45. Free words get an honest answer: this is a demo, and what a real agent would do. Stop stops.
 
-**Stop** stops. The first message then stands ready again.
+## What is tested
 
-## Which places
-
-| Place | To fetch (MB, code and pictures, sent compressed) |
+| | State |
 | --- | --- |
-| Tiny Town | 3.2 |
-| Pixel Quest (draft) | 0.4 |
-| The Tower | 2.0 |
-| Night Shift | 5.3, first view only about 1.8 |
-| The Kitchen (draft) | 5.9 |
-| Abyss | 13.0 |
-| The Tree | 14.6 |
-| Season One | 15.3 |
+| The jobs, without a page: 200 seeds with three rounds each. Every round ends, has the request, the subagents and the change of place early, and contradicts nothing | Passes |
+| The same: always No; all subagents stopped; two rounds never equal; the same seed equal; every sentence once | Passes |
+| Page as it is now: first screen, small picture at a name, the change, the car, a request answered with Y, three subagents, the note off the words | Passes in the browser, no errors |
+| Free text, No, Stop, a look inside a subagent, keyboard only, change to Tiny Town in the middle, 420x800 with touch, no WebGL | Passed on the build **before** the new first screen, not repeated |
+| Enter before the place is there | Passed before; the new line with the percentage was not looked at |
+| Reduced motion | Works; the loading picture flashed. Changed since, not looked at again |
+| "Larger" | Works; the place of a note after it was changed since, not looked at again |
+| Sound on and off, The Tower and The Tree in the page, a start in another place, other browsers than Chrome, a real telephone, a slow line | Not tested |
 
-About 1.8 MB for the common part comes on top once.
+## What is missing
 
-**Night Shift starts.** It is the picture of the film, dark like a terminal, and a road with three cars explains subagents without words. Tiny Town is the second one: small, bright, the strongest contrast. Then The Tower. Abyss is worth its weight for compaction only. A place is fetched when somebody asks for it, except the next one, which may come quietly after the first answer.
-
-**Season One stays out** until its artist has agreed. The boat of Abyss is shown without the whale girl for the same reason. Encore and Falling Blocks join when they are ready.
+1. Connect the jobs: `agent.js` has to play `script.js` instead of its fixed job, and `notes.js` needs a place for each new kind of sentence.
+2. Notes in the other places. Today only the car can say where its things are. Wanted from the skin: `theme.where(name)`, with a test, as a patch to be asked about first.
+3. The other cars after the first picture, also a patch. Their imports go into a file of their own that is fetched later; if it does not come, the road goes on without them. A subagent that starts before its car is there has to wait for it.
+4. The table above, repeated on the new build.
+5. A film of 20 seconds of the change, and the film for small windows (a picture stands in for it). "Film" and "Source" lead nowhere yet.
+6. The name, a place to host it, and the word of the two artists.
 
 ## The frame around it
 
-Name, one sentence, install line. Under the window the places, sound, size, film, source, and the line "A demo: the agent is a script. Nothing you type leaves this page." Nothing else: no menu, no list of advantages, no pictures of terminals, no second page.
+Before Enter: the name, the places, sound, size, film, source. After it also one sentence, the install line and "A demo: the agent is a script. Nothing you type leaves this page." No menu, no list of advantages, no second page.
 
-The frame has no look of its own. It takes paper, ink and mark from the place that is on, and the light of the window falls on the page around it. In the car the page is dark and street lamps pass over it, in Tiny Town it is pale green paper.
-
-**Not full screen, ever, by itself.** The window sits in the page. "Larger" fills the browser window except for one line, which holds "Smaller". The skin's own `/fullscreen` works only when somebody types it.
+The frame takes its colours from the place that is on, and the light of the window falls on the page around it. "Larger" fills the browser window except for one line, which holds "Smaller".
 
 ## When it cannot work as meant
 
-- **Telephones and windows under about 900x670:** the film (for now a picture), and "This window is too small to try it. Open this page on a computer: the whole thing runs in the browser." The skin is not fetched: 0.2 MB in all.
+- **Telephones and small windows:** the film (for now a picture) and a clear word: the whole thing runs in the browser, on a computer. The skin is not fetched, 0.2 MB in all.
 - **No WebGL 2, or only software drawing:** the same, with the reason.
-- **Sound** is off until "Sound on" is pressed.
-- **Keyboard only:** the cursor is in the terminal from the start. Everything in the skin has keys. The skin needs Tab for itself, so F6 leaves the window; this is said under the window when Tab is pressed. The same key ends "Larger".
-- **Reduced motion:** the terminal is replaced at once, without the rush. The skin keeps its own quiet mode.
-- **A theme that fails:** the skin falls back by itself, as at home.
-
-## What is measured
-
-Nothing. No counter, no cookies, no outside address for type or script. The browser keeps the sound choice and what the skin remembers anyway, on that computer.
-
-## At the end
-
-The install line, the film, the source. The line reads `npx agent-skin` for now. Claude Code and Codex are named only in the sentence at the top, without signs, and nothing on the page looks like theirs.
+- **Keyboard only:** Enter goes in. The skin needs Tab for itself, so F6 leaves the window; that is said when Tab is pressed.
+- **Reduced motion:** the terminal is replaced at once, without the rush.
 
 ## How it is made
 
-A small outer page and the real skin in a frame of its own, so its keys, title and address stay its own. The skin is built from `src/` without a change; the build puts the script of the demo in the place of `demo.js`. Everything is a file, no server logic, no account. Any plain file host will do.
+A small outer page and the real skin in a frame of its own, so its keys, title and address stay its own. `src/` of the project is not touched: the build copies it, puts the script in the place of `demo.js`, takes out the places that wait, and checks that each change was really found. Everything is a plain file; there is no server logic and no account.
 
-Wanted from the skin, all small:
+The sources are in `play/`, which git ignores:
 
-1. **`theme.where(name)`** with the rectangle of `effort`, `answer`, `crew`, `back`. Today only the car can be asked, so notes appear only there.
-2. **The other cars after the first picture.** That halves the wait for the first place.
-3. **"Message Claude"** in the text field of four themes: on a public page a neutral word is better.
+    node --test play/test/script.test.mjs                 the 200 seeds (SKIN=<the project>)
+    SKIN=<the project> node play/build.mjs                 builds play/out
+    node play/serve.mjs 4173                               shows it on 127.0.0.1 only
+
+**The build needs `build.mjs --split`, which is not in the project yet.** Until that has landed, it cannot be built from the project alone.
