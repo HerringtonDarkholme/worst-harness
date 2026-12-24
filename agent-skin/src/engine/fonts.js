@@ -20,7 +20,7 @@ let theme, now; export let TEXT, LABEL; const stacks = new Map();
 /** Takes the faces of a theme. A theme's files read TEXT and LABEL when they are first imported, so this comes before that. */
 export const useFonts = (name) => { theme = name; now = SETS[name] ?? SETS.cockpit; TEXT = `'${now.text}', 'IBM Plex Mono', monospace`; LABEL = `'${now.label}', 'Barlow Condensed', sans-serif`; stacks.clear(); };
 useFonts(globalThis.document?.documentElement?.dataset?.theme);
-export const loadFonts = () => (watch(), Promise.all([`400 40px '${now.text}'`, ...now.weights.map((w) => `${w} 40px '${now.label}'`), ...(now.cuts ?? []), ...(now.title ? [400, 700].map((w) => `${w} 40px '${now.title}'`) : [])].map((f) => document.fonts.load(...[f].flat())))); // a cut may say with which letters: files that hold only some of them are else not read
+export const loadFonts = () => (watch(), Promise.all([`400 40px '${now.text}'`, "400 40px 'IBM Plex Mono'" /* it stands behind the text of every theme, for signs that the first face lacks */, ...now.weights.map((w) => `${w} 40px '${now.label}'`), ...(now.cuts ?? []), ...(now.title ? [400, 700].map((w) => `${w} 40px '${now.title}'`) : [])].map((f) => document.fonts.load(...[f].flat())))); // a cut may say with which letters: files that hold only some of them are else not read
 
 // ---- Japanese, Chinese and Korean. These faces are large, so they lie beside the page (fonts/<theme>/, or the folder that `east` names) and are only read when such letters first appear. Until
 // then, and in scenes without their own, the system's faces are used, the right one for the language.
