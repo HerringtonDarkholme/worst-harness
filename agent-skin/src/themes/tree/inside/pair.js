@@ -2,7 +2,7 @@
 // What needs an answer from you is written in both, so nothing waits unseen. The rest of the main conversation goes on in its own place.
 //   turn(on)  the other one comes    fill(tell)  writes it anew    hear(e)  whose event the next words come from    show(list)  a list instead, null: the words again
 const PERSONAL = /^(gate\.ask|gate\.answer|plan\.show|plan\.end|ask|ask\.answer|form|form\.end|link|withdraw|notice|connection|files|mcp|draft|editor|queue\.back|keys|history)$/;
-const FRONT = new Set(["mesh", "area", "row", "scrolled", "cell", "typing", "pick", "scroll", "unfold", "leap", "bring", "plain", "sheet"]), BOTH = new Set(["write", "menu", "note", "compose", "redraw"]), TALK = new Set(["add", "drop", "stream", "call", "settle"]);
+const FRONT = new Set(["mesh", "area", "row", "scrolled", "cell", "typing", "pick", "scroll", "unfold", "leap", "bring", "hold", "plain", "sheet"]), BOTH = new Set(["write", "menu", "note", "compose", "redraw"]), TALK = new Set(["add", "drop", "stream", "call", "settle"]);
 /** make() gives a new sheet of words, see engine/text.js. leaf: where they lie. */
 export function createPair({ make, leaf }) {
   const sheet = () => { const t = make(), map = t.mesh.material.map; t.mesh.children[0].visible = false; t.away = true; leaf.add(t.mesh); return { t, map }; }, own = sheet(); let guest = null, front = own, list = null, event = null, page = null, high = 0, shape = null, said = null;
@@ -14,7 +14,7 @@ export function createPair({ make, leaf }) {
     fill(tell) { guest.t.clear(); tell(); guest.t.typed = 1e9; },
     show(next) { if (list === next) return; if (list) { list.mesh.visible = false; list.mesh.removeFromParent(); } list = next; if (list) { list.mesh.material = page.dress; leaf.add(list.mesh); if (high) list.tall(high); if (shape) pair.lay(...shape); } see(); page.set({ turn: true }); },
     /** All of them get the same height in pixels, size and place. */ get high() { return high; }, tall(n) { high = n; sheets().forEach(tall); list?.tall(n); page.map(list ? list.map : front.map); }, lay(w, h, x, y) { shape = [w, h, x, y]; for (const m of [...sheets().map((s) => s.t.mesh), list?.mesh]) if (m) { m.scale.set(w, h, 1); m.position.set(x, y, 0); } },
-    set away(on) { for (const s of sheets()) s.t.away = on; }, pick: (ray) => (list ? null : front.t.pick(ray)), update(dt, read, idle, zoom) { if (list) list.update(zoom); else front.t.update(dt, read, idle, zoom); },
+    set away(on) { for (const s of sheets()) s.t.away = on; }, pick: (ray) => (list ? null : front.t.pick(ray)), update(dt, read, idle, zoom, small) { if (list) list.update(zoom); else front.t.update(dt, read, idle, zoom, small); },
     dispose() { for (const s of sheets()) { s.t.mesh.geometry.dispose(); s.t.dispose(); s.map.dispose(); s.t.mesh.material.dispose(); } },
   };
   return new Proxy(pair, {

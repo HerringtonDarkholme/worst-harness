@@ -8,6 +8,7 @@ import { createGaze } from "../../engine/gaze.js";
 import { createHarness } from "../../engine/harness.js";
 import { titled } from "../../engine/names.js";
 import { createPair } from "../../engine/pair.js";
+import { createSize } from "../../engine/size.js";
 import { createSound } from "../../engine/sound.js";
 import { createText } from "../../engine/text.js";
 import { AT, hiddenTop } from "./top.js";
@@ -33,6 +34,7 @@ import { createTunnel } from "./tunnel.js";
 
 let cabin = null; export const prepare = async () => { cabin = await loadCabin(cabinModel); }; // read before the first frame, and again for another visit: the car moves its parts
 const V = (x, y, z) => new THREE.Vector3(x, y, z), { clamp, lerp } = THREE.MathUtils, damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
+const SMALL = 0.74, LINE = 90 * 0.6; // small letters as a share of the normal ones; the longest line of small prose, in sizes of the letter
 const PAGE = 1400; // the height of the words, for a width of 2600
 const DRIVE = { eye: V(0.08, 1.19, 0.36), look: V(0.08, 1.256, -1), fov: 50 }, READ = { eye: V(0.08, 1.195, 0.34), look: V(0.08, 1.2325, -1), fov: 49.5 };
 
@@ -94,14 +96,16 @@ export function mount({ root, game }) {
   const stopOne = () => { const t = visit.story; if (!t || t.over) return false; game.act("stopAgent", { id: t.id }); glass.note(`Stopping ${visit.name}`); return true; };
   const passOn = (add) => { if (harness.searching) return; if (visit.typed(add)) { harness.typed(); if (input.value) { passing = true; glass.note("This goes to the agent, which can pass it on"); } } if (passing && !input.value) { passing = false; glass.note(""); } };
   const unhook = game.on((e, s) => { hands.stir(); if (e.by) acted.set(e.by, now); if (e.quest !== undefined && s.quest) race.progress(s.quest.left); });
-  const harness = createHarness({ game, input, glass, live, sound, effects, visit: { get id() { return visit.id; }, go, out: showScreen },
+  const size = createSize("cockpit: text", () => glass.hold());
+  const harness = createHarness({ game, input, glass, live, sound, effects, visit: { get id() { return visit.id; }, go, out: showScreen }, local: { "/text": size.toggle },
     offers: [
+      { what: "Text size", how: "Normal or small", command: "/text", keys: "skin:text", says: "normal or small text" },
       { what: "Read closer", how: "The words come nearer, or go back", keys: "skin:look", run: "skin:look" }, { what: "Effort", how: "Turn the knob in the dash", command: "/effort", keys: ["chat:increaseEffort", "chat:decreaseEffort"], run: () => harness.act("effort") },
       { what: "Permission mode", how: "Slide the display on the left of the knob, or click it", keys: "chat:cycleMode", run: "chat:cycleMode" }, { what: "Model", how: "Slide the display on the right of the knob, or click it", command: "/model", keys: "chat:modelPicker", run: "chat:modelPicker" },
       { what: "Subagents", how: "Brings their screen out of the dash. Click a car to open one, Tab goes through them", command: "/subagents", keys: "skin:agents", says: "brings their screen out of the dash, or puts it away" }, { what: "Compact, undo, diff, plan, tasks and the rest", how: "The words along the dash" }, { what: "Stop", how: "The red key in the strip", keys: "=Esc" }, { what: "Allow or deny", how: "The first two words in the strip while a request waits", keys: "=Right, Left" }, { what: "Earlier sessions", how: "Point at the rear mirror, then click one" }, { what: "The button under the mirror", how: "Leads to a random theme. Right click: choose one" },
     ],
     words: { pick: "Press the exit number, or click its sign.", start: (name) => `Chasing ${name}.` },
-    view: { focus, hold: (seconds) => { holdRead = seconds; }, release: () => { wantRead = 0; }, look: () => { manualRead = (manualRead ?? (read > 0.5 ? 1 : 0)) ? 0 : 1; } },
+    view: { focus, hold: (seconds) => { holdRead = seconds; }, release: () => { wantRead = 0; }, look: () => { manualRead = (manualRead ?? (read > 0.5 ? 1 : 0)) ? 0 : 1; }, text: size.toggle },
     flick(name, payload) { if (name === "resume") car.mirror.overtake(payload?.id); else if (name === "answer") car.flick("answer", payload.choice === "deny" ? "deny" : "allow"); else car.flick(name); } });
 
   const offHear = game.on((e) => { visit.hear(e); glass.hear(null); });
@@ -173,7 +177,9 @@ export function mount({ root, game }) {
     // words
     const T = glass.mesh, tw = lerp(3.1, 3.45, r) * Math.min(1, camera.aspect / 1.6); const tall = tw * ((visit.id ? PAGE - 130 : PAGE) / 2600), foot = lerp(0.935, 0.925, r); T.scale.set(tw, tall, 1); T.position.set(lerp(-0.36, 0.08, r) * Math.min(1, camera.aspect / 1.6) + turn * 2.86, foot + tall / 2, AT); T.quaternion.copy(camera.quaternion); glass.above = hiddenTop(eye, look, camera.fov, foot + tall / 2, tall) * (visit.id ? PAGE - 130 : PAGE) + 20; { const a = spotA.set(-0.485, -0.47, 0), b = spotB.set(0.56, 0.5, 0); T.updateMatrixWorld(); T.localToWorld(a).project(camera); T.localToWorld(b).project(camera); car.wordy.set(a.x, a.y, b.x, b.y); } { // A plate that comes to stand behind the last lines or the prompt goes down there: the words win.
       const { right, top } = glass.area, a = spotA.set(-0.5, -0.5, 0), b = spotB.set(right - 0.5, Math.min(top, 0.45) - 0.5, 0); T.localToWorld(a).project(camera); T.localToWorld(b).project(camera); for (const c of crew.cars.values()) { spotC.set(0, 0, 0); c.badge.g.localToWorld(spotC); spotC.x += out.bendAt(spotC.z) - out.bendAt(c.z); spotC.project(view); const w = 0.7 / Math.max(4, -c.z); c.behind = T.visible && spotC.x + w > a.x && spotC.x - w < b.x && spotC.y > a.y - 0.03 && spotC.y < b.y + 0.03; } }
-    { const t = visit.story, f = visit.facts; heading.set(t && { name: visit.name, state: t.over ? f.state.toLowerCase() : "", doing: doingOf(t, stateOf(t, s)), color: crew.color(t.id), news: visit.news }, hands.on === "back"); if (t) { const m = heading.mesh, d = 2.4, hh = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * d, hw = hh * camera.aspect , w = Math.min(hw * 1.36, hh * 2.3) , h = w / heading.shape; m.scale.set(w, h, 1); m.position.set(-hw * 0.94 + w / 2, hh * 0.93 - h / 2, -d).applyMatrix4(camera.matrixWorld); m.quaternion.copy(camera.quaternion); } } T.material.color.setScalar(1.22 * tunnel.words(T)); /* just under what begins to glow (1.15 for a white letter): at 1.3 some lines did and others did not, by how they met the pixels */ glass.shade.value = Math.min(0.94, lerp(0.66, 0.86, r) + dark * 0.22) * T.material.opacity * (1 - tunnel.flare * 0.3); glass.update(real, r, !started ? "press Enter to turn the key" : waiting ? "waiting for you" : busy ? "" : harness.idle("type an order, or ? for help"), Math.min(1.9, Math.max(1, 1.6 / camera.aspect))); film.uniforms.uTime.value = now % 60; film.uniforms.uHit.value = splash * 0.6;
+    // How large the letters are on the sheet and in the window, without the sway of the head and the pull of the speed
+    const zoom = Math.min(1.9, Math.max(1, 1.6 / camera.aspect)), px = lerp(66, 52, r) * zoom, little = size.of(px * (height / 900) * Math.min(1, camera.aspect / 1.6) * lerp(0.399, 0.449, r), SMALL); glass.column = size.small ? Math.round((LINE * px * little) / 8) * 8 : 0;
+    { const t = visit.story, f = visit.facts; heading.set(t && { name: visit.name, state: t.over ? f.state.toLowerCase() : "", doing: doingOf(t, stateOf(t, s)), color: crew.color(t.id), news: visit.news }, hands.on === "back"); if (t) { const m = heading.mesh, d = 2.4, hh = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * d, hw = hh * camera.aspect , w = Math.min(hw * 1.36, hh * 2.3) , h = w / heading.shape; m.scale.set(w, h, 1); m.position.set(-hw * 0.94 + w / 2, hh * 0.93 - h / 2, -d).applyMatrix4(camera.matrixWorld); m.quaternion.copy(camera.quaternion); } } T.material.color.setScalar(1.22 * tunnel.words(T)); /* just under what begins to glow (1.15 for a white letter): at 1.3 some lines did and others did not, by how they met the pixels */ glass.shade.value = Math.min(0.94, lerp(0.66, 0.86, r) + dark * 0.22) * T.material.opacity * (1 - tunnel.flare * 0.3); glass.update(real, r, !started ? "press Enter to turn the key" : waiting ? "waiting for you" : busy ? "" : harness.idle("type an order, or ? for help"), zoom, little); film.uniforms.uTime.value = now % 60; film.uniforms.uHit.value = splash * 0.6;
     sound.update({ rpm: cough ? 0.25 + 0.35 * Math.abs(Math.sin(cough * 9)) : modeFor > 1.85 ? 1 : s.thinking ? 0.55 + 0.2 * Math.sin(now * 6) : clamp(0.18 + speed / 85 + (surge + race.surge) * 0.2, 0.1, 1.15), speed: Math.abs(speed), wet: 1 - dark, focus: waiting });
   };
   /* The road is seen through the windscreen only: what lies lower than its edge stays as it is. A drop bends the view by up to 0.17 of the height, a splash blurs it. */

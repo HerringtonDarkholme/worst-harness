@@ -6,6 +6,7 @@ import { clamp } from "./flat.js";
 import { createPager } from "./pages.js";
 import { swap } from "./swap.js";
 
+const LONG = 90 * 0.52; // the longest line of small prose, in sizes of the letter
 export const EDGE = "#2c2540", LOW = [1960, 1440], TALL = [1960, 1600], WIDE = 1090; // the sheets in their own pixels, and how wide they are on a 1920 screen
 export const WHITE = { you: "#ffe0bd", say: "#ffffff", tool: "#efeaf6", dim: "#e9e4f2", ask: "#ffe9c9", option: "#ffffff", code: "#d3ebff", warn: "#ffe3a6", ok: "#cdf7d2", bad: "#ffc9bf", add: "#cdf7d2", cut: "#ffc9bf" };
 export const INKED = { you: "#84220a", say: "#262335", tool: "#3b354b", dim: "#403a50", ask: "#8f3410", option: "#262335", code: "#10364f", warn: "#8a4a06", ok: "#22603c", bad: "#a82019", add: "#1f5f38", cut: "#a82019" };
@@ -34,10 +35,11 @@ const createPair = () => {
     /** Everything anew. tell() writes it; the pages come from what stands there then. mark: the page to go back to. */ fill(tell, mark) { silent = true; both("clear")(); try { tell(); } finally { silent = false; } low.typed = tall.typed = 1e9; pager.restore(tall.keep().log.slice(-90), undefined, mark); },
     show(on) { low.mesh.visible = low.mesh.visible && on; tall.mesh.visible = tall.mesh.visible && on; }, dispose: both("dispose"),
     /** ink: 0 low .. 1 tall, as it looks now. to: which one it is going to. */
-    update(dt, { ink, to, near, idle, zoom, alpha }) {
+    /** sized: how much smaller letters of this size are written, see src/engine/size.js. */
+    update(dt, { ink, to, near, idle, zoom, alpha, sized = () => 1 }) {
       low.page = pager.page; on = to ? tall : low; if (on !== was) { on.typed = was.typed; was = on; } const a = clamp(1 - ink / 0.55), b = clamp((ink - 0.45) / 0.55);
       low.mesh.visible = a * alpha > 0.01; tall.mesh.visible = b * alpha > 0.01; low.mesh.material.opacity = a * alpha; tall.mesh.material.opacity = b * alpha;
-      if (low.mesh.visible || on === low) low.update(dt, 0, idle, zoom); if (tall.mesh.visible || on === tall) tall.update(dt, near, idle, zoom);
+      if (low.mesh.visible || on === low) low.update(dt, 0, idle, zoom, sized(57)); if (tall.mesh.visible || on === tall) { const px = near ? 42.5 : 47, small = sized(px); tall.column = small < 1 ? Math.round((LONG * px * zoom * small) / 8) * 8 : 0; tall.update(dt, near, idle, zoom, small); }
     },
   };
   return pair;
@@ -57,7 +59,7 @@ export function createWords() {
     keep: () => own.tall.keep(), restore(k) { own.restore(k, glass.streaming(), left); left = null; }, /** The id of the reply that is still being written. */ streaming() {}, dispose() { left = own.pager.mark(); own.dispose(); guest?.dispose(); guest = null; front = own; }, // for a change of theme
     menu(items, at, note) { if (menu(items, at, note)) both("menu")([], 0, note); else both("menu")(items, at, note); },
     unfold(id, cell) { front.low.unfold(id, cell); const open = front.tall.unfold(id, cell); if (open) glass.grow(); return open; },
-    leap(by) { glass.grow(); front.tall.leap(by); }, scroll(by) { if (by > 0 && by < 1e5) glass.grow(); front.tall.scroll(by); }, bring(what) { front.tall.bring(what); }, update(dt, o) { front.update(dt, o); },
+    leap(by) { glass.grow(); front.tall.leap(by); }, scroll(by) { if (by > 0 && by < 1e5) glass.grow(); front.tall.scroll(by); }, bring(what) { front.tall.bring(what); }, /** The letters get another size: the tall text keeps its place. */ hold() { front.tall.hold(); }, update(dt, o) { front.update(dt, o); },
     /** Shows a second conversation in the same place, or with false the main one again. made(pair): its sheets are new. */
     turn(on, made) { if (on && !guest) { guest = createPair(); made(guest); } const to = on ? guest : own; if (to === front) return; const old = front.low, [from, at] = old.caret; to.low.write(old.prompt, at, from); to.tall.write(old.prompt, at, from); front.show(false); front = to; },
   };

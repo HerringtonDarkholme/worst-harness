@@ -8,6 +8,7 @@ import { createHarness } from "../../engine/harness.js";
 import { createHeading } from "../../engine/heading.js";
 import { createPair } from "../../engine/pair.js";
 import { createVisiting } from "../../engine/visiting.js";
+import { createSize } from "../../engine/size.js";
 import { createSound, loudness } from "../../engine/sound.js";
 import { createText } from "../../engine/text.js";
 import { weave } from "../../engine/weave.js";
@@ -26,6 +27,7 @@ import { swap } from "./swap.js";
 // The words are laid over the finished picture, so these are the colours that reach the eye. Replies are warm white, notes a step quieter but never grey.
 const INK = { you: "#ffc56b", say: "#fff8ea", tool: "#f3e7d0", dim: "#e8d9b8", ask: "#ffd27a", option: "#fff8ea", code: "#c3e2f7", warn: "#ffbe78", ok: "#a9ee9f", add: "#a9ee9f", bad: "#ffa08c", cut: "#ffa08c" };
 const PLATE = { fill: "rgba(12,8,6,.40)", tag: "#5a2f0f", name: "#ffe3a8", text: "#fdf1da", note: "#e3d2ac", run: "#ffb75e", ok: "#a9ee9f", bad: "#ffa08c", ask: "#ffd48a", off: "#c9bca4", skill: ["#1c5a50", "#e6fff4"] };
+const SMALL = 0.72, LONG = 90 * 0.5; // small letters as a share of the normal ones; the longest line of small prose, in sizes of the letter
 const PAGE = 1160, LINE = 130; // the height of the sheet, and what the line over a visited conversation takes of it
 const BLOCK = { x: -0.02, y: 1.475, z: -3, w: 2.98, h: 1.33 }, DESK = 0.69, /* below this part of the window the desk begins */ WAKING = { candle: 0.15, sconce_1: 0.5, lamp: 0.8, sconce_2: 1.1, hearth: 0.9, brazier: 1.3 }; // the words in the window, and when each flame is lit, in seconds
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (x) => Math.min(1, Math.max(0, x)), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -62,15 +64,17 @@ export function mount({ root, game }) {
   };
   const burns = { sconce_1: 0, sconce_2: 0, lamp: 0 }; let joyed = -99; const delight = (size) => { if (now - joyed < 5 || power.on) return; joyed = now; casts.joy(joys(weave.dice("tower joy", ++count), [["gold", 1], ["bells", 0.9], ["candles", 1], ["star", world.now.cloud < 0.5 ? 0.8 : 0]]), size); };
   const visiting = createVisiting({ game, glass, input, harness: () => harness, focus: glassFocus, turned: () => fresh() });
-  const harness = createHarness({ game, input, glass, live, sound, effects, visit: visiting.door, local: { "/log": showLog },
+  const size = createSize("tower: text", () => { glass.hold(); fresh(); });
+  const harness = createHarness({ game, input, glass, live, sound, effects, visit: visiting.door, local: { "/log": showLog, "/text": size.toggle },
     offers: [
+      { what: "Text size", how: "Normal or small", command: "/text", keys: "skin:text", says: "normal or small text" },
       { what: "A subagent", how: "The knights on the desk: point at one for its name, click for its conversation" }, { what: "Read closer", how: "The words come nearer, or go back", keys: "skin:look", run: "skin:look" }, { what: "Logbook", how: "What was seen this night. Also the last button of the box", command: "/log", says: "what was seen this night" }, { what: "Effort", how: "Pull the bellows at the fire up or down", command: "/effort", keys: ["chat:increaseEffort", "chat:decreaseEffort"], run: () => harness.act("effort") },
       { what: "Permission mode", how: "Turn the brass ring", keys: "chat:cycleMode", run: "chat:cycleMode" }, { what: "Model", how: "Slide the stone in the staff, or click it", command: "/model", keys: "chat:modelPicker", run: "chat:modelPicker" }, { what: "Fast mode", how: "The hourglass", command: "/fast", keys: "chat:fastMode", run: "chat:fastMode" },
       { what: "Compact, undo, diff, plan, tasks, usage", how: "The buttons of the wooden box" }, { what: "Allow or deny", how: "The lines under the request, or the green and the red seal", keys: "=Right, Left" }, { what: "Stop", how: "The bell", keys: "=Esc" }, { what: "Earlier sessions", how: "The three far towers outside: click one" },
       { what: "Context left", how: "The candle: it burns down as the context fills" }, { what: "Usage limits", how: "The blue flasks: large for 5 hours, small for the week", command: "/usage", run: () => harness.act("usage") }, { what: "Tool servers", how: "The keys on the right" }, { what: "Sound", how: "The hanging lamp: on or off. /sound 40 is quieter", command: "/sound", run: () => harness.act("sound"), says: "sound on or off, or how loud: 0 to 100" }, { what: "Folder, branch, pull request", how: "The left page of the book" }, { what: "The scrying bowl", how: "On the left: leads to a random theme. Right click: choose one" },
     ],
     words: { pick: "Press a number, or take a card.", start: (name) => `The watch begins: ${name}.` },
-    view: { focus: glassFocus, hold: (s) => { hold = s; }, release: () => { want = 0; }, look: () => { manual = (manual ?? (read > 0.5 ? 1 : 0)) ? 0 : 1; } }, flick: (name, payload) => { desk.flick(name, payload); if (name === "haste") set.swing("hourglass", 0.2); } });
+    view: { focus: glassFocus, hold: (s) => { hold = s; }, release: () => { want = 0; }, look: () => { manual = (manual ?? (read > 0.5 ? 1 : 0)) ? 0 : 1; }, text: size.toggle }, flick: (name, payload) => { desk.flick(name, payload); if (name === "haste") set.swing("hourglass", 0.2); } });
   visiting.ready(); const fresh = () => { stale ||= 0.2; }, offFresh = game.on((e, s) => { wax.on(e, s); fresh(); });
   const begin = () => { if (started !== null) return; started = 0; sound.start(story(game)); speak("light"); glass.clear(); glass.note(""); timer = setTimeout(() => game.act("fight"), 1800); input.focus(); };
 
@@ -114,7 +118,7 @@ export function mount({ root, game }) {
     const past = s.sessions.filter((x) => !x.current); for (let i = 0; i < 3; i++) world.session[i] = damp(world.session[i], on && past[i] ? (hover?.tower === i ? 1 : 0.5) : 0, 4, dt);
     calm = damp(calm, glass.area.top > 0.12 || !on ? 1 : 0.55, 2, dt); world.calm = calm * (1 - 0.35 * sun); world.words.set(damp(world.words.x, (BLOCK.x + BLOCK.w * (glass.area.right - 0.5)) / 3, 3, dt), damp(world.words.y, (BLOCK.y - 1.22 + BLOCK.h * (glass.area.top - 0.5)) / 3, 3, dt));
 
-    const zoom = THREE.MathUtils.clamp((1080 * (Math.tan((camera.fov * Math.PI) / 360) / 0.525)) / height, 0.86, 1.6); glass.update(dt, read, idle, zoom); study.finish.words(glass.mesh, camera, dt, (glass.row * 1.42) / 1160);
+    const wide = Math.tan((camera.fov * Math.PI) / 360), zoom = THREE.MathUtils.clamp((1080 * (wide / 0.525)) / height, 0.86, 1.6), px = THREE.MathUtils.lerp(71, 65, read) * zoom, little = size.of((px * BLOCK.h * height) / (PAGE * 6 * wide), SMALL); glass.column = size.small ? Math.round((LONG * px * little) / 8) * 8 : 0; glass.update(dt, read, idle, zoom, little); study.finish.words(glass.mesh, camera, dt, (glass.row * 1.42) / 1160);
     { const { area } = glass, corner = (x, y) => tip.set(x, y, 0).applyMatrix4(glass.mesh.matrixWorld).project(camera), w = magic.u.uWords.value; corner(-0.5, -0.5); w.x = tip.x * 0.5 + 0.5; w.y = tip.y * 0.5 + 0.5; corner(area.right - 0.5, area.top - 0.5); w.z = tip.x * 0.5 + 0.5; w.w = tip.y * 0.5 + 0.5; const [x0, y0, x1, y1] = desk.rect("parchment"); magic.u.uPaper.value.set(x0 / width, 1 - y1 / height, x1 / width, 1 - y0 / height); }
     company.update(dt, { quiet: on && !visiting.id && !cut && !waiting && !resting && !drag.held && !harness.listed, over: hover?.thing ?? null });
     study.update(dt); sound.update?.({ fire, wind: world.wind, chants: s.spells.size, focus: !!waiting, uneasy: b.uneasy });

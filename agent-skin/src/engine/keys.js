@@ -330,7 +330,7 @@ export function createKeys({ input, game, glass, menu, helper, tell, act, submit
   const onFull = () => { if (document.fullscreenElement) navigator.keyboard?.lock?.(MAC ? ["Escape"] : ["Escape", "KeyN", "KeyT", "KeyW"]).catch(() => {}); }; // otherwise Esc leaves the full screen instead of interrupting
   document.addEventListener("fullscreenchange", onFull);
   return {
-    key, /** Nothing stands in the prompt, or only a letter that came too early to be an answer. */ get blank() { return blank(); }, get ready() { return ready(); }, help, themes, agents, sessions, shells, unqueue(text) { if (s().queue.includes(text)) need("recall", { page, text }); }, menu: extras, get over() { return !!over; }, 
+    key, /** Nothing stands in the prompt, or only a letter that came too early to be an answer. */ get blank() { return blank(); }, get ready() { return ready(); }, help, themes, agents, sessions, shells, unqueue(text) { if (s().queue.includes(text)) need("recall", { page, text }); }, menu: extras, get over() { return !!over; }, /** The list of models is open. */ get picking() { return !!over?.contexts?.includes("ModelPicker"); }, 
     typed() { const t = read(); if (t.text !== was.text) { undo.keep(was, now); typedAt = now; } was = t; at = null; show(); if (over?.typed) { over.typed(); return true; } return false; },
     bind(blocks) { bindings = createBindings(blocks); if (bindings.skipped.length) tell(`Some lines of keybindings.json were not understood: ${bindings.skipped.slice(0, 3).join(", ")}.`); },
     on(e) {
