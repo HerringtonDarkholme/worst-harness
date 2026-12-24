@@ -3,12 +3,15 @@
 //   const screen = createScreen({ renderer, out, me, crew, cabin camera, face, aspect, calm })
 //   screen.map                 the picture for the glass        screen.size(cssW, cssH, ratio)   how large it is seen now
 //   screen.update(dt, view)    view: { state, agents: [{ id, name, doing, color, state, car }], total, working, failed: [names], busy, waiting }
+//   boot: what covers it for a second when it is switched on, see boot.js
 //   screen.draw(frame)         renders what is due; at most every second picture
 //   screen.pick(uv)            { id } a subagent, { list: true } the list, for a point on the glass
 import * as THREE from "three";
 import { fitted } from "../../engine/fit.js";
 import { fontVersion, LABEL } from "../../engine/fonts.js";
 import { target } from "../../engine/film.js";
+import { BOX, MARK, ON_GLASS } from "./boot-mark.js";
+import { place } from "./boot.js";
 import { aim, createTags, LEAST } from "./tags.js";
 import { createPlain, PLAIN } from "./plain.js";
 import { createWay, OURS } from "./way.js";
@@ -17,7 +20,7 @@ import { TOY } from "./world/toy.js";
 const INK = "#fbf4ea", SOFT = "#cfc5b6", ACCENT = "#ffae66", GOOD = "#9be8ab", WARN = "#ff9382", NEAR = 8, { clamp } = THREE.MathUtils;
 const QUAD = "varying vec2 v; void main(){ v=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }";
 
-export function createScreen({ renderer, out, me, crew, calm = 1 }) {
+export function createScreen({ renderer, out, me, crew, calm = 1, boot = null }) {
   const { scene } = out, way = createWay(out), eye = new THREE.PerspectiveCamera(33, 1.8, 1, 700), side = new THREE.PerspectiveCamera(27, 1.7, 1, 500), tags = createTags();
   createPlain(out); eye.layers.set(PLAIN); eye.layers.enable(OURS); eye.layers.enable(TOY); side.layers.set(PLAIN); side.layers.enable(TOY); /* not the scene of the windscreen: only what these three hold */ eye.userData = { over: true, plain: true }; side.userData = { over: true, plain: true }; scene.add(eye, side);
   const flat = { generateMipmaps: false }, far = target(4, flat), near = target(4, flat), page = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 8 });
@@ -28,6 +31,15 @@ export function createScreen({ renderer, out, me, crew, calm = 1 }) {
   const inset = add(new THREE.Mesh(plane, new THREE.ShaderMaterial({ uniforms: { t: { value: near.texture }, uGain: { value: 0 }, uSize: { value: new THREE.Vector2(1, 1) }, uTint: { value: new THREE.Color() }, uOn: { value: 0 } }, vertexShader: QUAD, fragmentShader: `varying vec2 v; uniform sampler2D t; uniform float uGain,uOn; uniform vec2 uSize; uniform vec3 uTint; ${TONE} void main(){ vec2 q=abs(v-.5)*uSize-uSize*.5+8.; float d=length(max(q,0.))+min(max(q.x,q.y),0.)-8.; vec3 c=tone(texture2D(t,v).rgb); c*=1.-.95*smoothstep(.46,.32,v.y); c=mix(c,uTint*mix(.35,.9,uOn),smoothstep(-2.2,-1.2,d)); gl_FragColor=vec4(c,smoothstep(.4,-.6,d)*uGain); }`, ...blend })), 2);
   const paper = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const map = new THREE.CanvasTexture(c); Object.assign(map, { colorSpace: THREE.SRGBColorSpace, generateMipmaps: false, minFilter: THREE.LinearFilter }); return { c, g: c.getContext("2d"), map, key: "" }; }, sheet = (order) => { const p = paper(4, 4), m = add(new THREE.Mesh(plane, new THREE.MeshBasicMaterial({ map: p.map, ...blend, premultipliedAlpha: true })), order); return { ...p, m }; };
   const words = sheet(6), low = sheet(3), labels = new Map(), spare = [], sign = sheet(4), thread = () => new THREE.ShaderMaterial({ uniforms: { uTint: { value: new THREE.Color() }, uA: { value: 1 } }, vertexShader: QUAD, fragmentShader: `varying vec2 v; uniform vec3 uTint; uniform float uA; void main(){ gl_FragColor=vec4(uTint*.8,uA*.85*smoothstep(1.,.35,abs(v.y*2.-1.))); }`, ...blend }); // a line with soft edges
+  // The cover while it wakes: dark glass with the light behind it, a little uneven as such glass is. It opens from the line on which the mark stands, and there the road comes through.
+  const glass = add(new THREE.Mesh(plane, new THREE.ShaderMaterial({ uniforms: { uOpen: { value: 0 }, uLight: { value: 0 } }, vertexShader: QUAD, fragmentShader: `varying vec2 v; uniform float uOpen,uLight; void main(){ vec2 q=v-.5; float far=length(q*vec2(.55,1.))*1.7; float a=1.-smoothstep(far,far+.55,uOpen*1.6); vec3 c=vec3(.0060,.0058,.0060)*uLight*(1.+1.1*smoothstep(.30,.5,abs(q.y))+.6*smoothstep(.36,.5,abs(q.x))); gl_FragColor=vec4(c,a); }`, ...blend })), 20), mark = sheet(21); let warming = null, shapes = null, drawn = "", up = false; glass.visible = mark.m.visible = false;
+  const prepare = (to, what, by) => { const seen = to === page ? [glass, mark.m] : [], was = renderer.getRenderTarget(); what.traverseVisible((o) => { if (o.material && o.layers.test(by.layers)) seen.push(o); }); renderer.setRenderTarget(to); renderer.compile({ traverse: (f) => seen.forEach(f), traverseVisible() {} }, by, what); renderer.setRenderTarget(was); };
+  const wake = () => { // draws the mark again only while it moves
+    const on = !!boot?.on; if (on !== up) { up = on; stale = true; moved = Math.max(moved, 0.4); glass.visible = mark.m.visible = on; } if (!on) return;
+    glass.scale.set(W, H, 1); glass.position.set(W / 2, H / 2, 0); glass.material.uniforms.uOpen.value = 1 - boot.cover; glass.material.uniforms.uLight.value = boot.light; mark.m.material.opacity = boot.mark;
+    const [x0, y0, wide, high] = BOX, w = Math.min(W * 0.84, (H * 0.5 * wide) / high), h = (w * high) / wide, at = MARK.map((m) => place(m, boot.at)), key = JSON.stringify([w, S, at]); fit(mark, W, h); lay(mark.m, W / 2, H / 2); if (key === drawn && mark.key) return; drawn = mark.key = key; // as wide as the glass: the shapes may come from its edges
+    shapes ??= MARK.map((m) => new Path2D(m.d)); const g = mark.g, k = (w / wide) * S; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, mark.c.width, mark.c.height); at.forEach(([dx, share, end], i) => { if (!share) return; g.setTransform(k, 0, 0, k, ((W - w) / 2) * S + (dx - x0) * k, -y0 * k); g.globalAlpha = share; g.fillStyle = ON_GLASS[MARK[i].color]; g.save(); if (end < Infinity) { g.beginPath(); g.rect(x0, y0, end - x0, high); g.clip(); } g.fill(shapes[i]); g.restore(); }); g.globalAlpha = 1; mark.map.needsUpdate = true;
+  };
   let last = "", W = 500, H = 268, S = 2, u = 1, on = false, stale = true, cam = 0, agents = [], shown = [], view = null, pointed = null, chosen = null, focus = null, held = 0, gain = 0, since = 9, still = calm < 1, moved = 0.6, more = 0, seen = { far: 0, near: 0 };
   const px = (n, least = 12.5) => Math.max(least, n * u), font = (g, size, weight = 600) => { g.font = `${weight} ${size * S}px ${LABEL}`; }, fit = (p, w, h) => { const a = Math.max(4, Math.ceil(w * S)), b = Math.max(4, Math.ceil(h * S)); if (p.c.width !== a || p.c.height !== b) { p.c.width = a; p.c.height = b; p.map.dispose(); p.key = ""; } p.m.scale.set(w, h, 1); }, lay = (m, x, y) => m.position.set(x, H - y, 0);
   const write = (g, s, x, y, size, color, { weight = 600, align = "left", max = 0 } = {}) => { font(g, size, weight); g.textAlign = align; g.fillStyle = color; const t = max ? fitted(g, s, max * S) : s; g.fillText(t, x * S, y * S); return g.measureText(t).width / S; };
@@ -66,7 +78,7 @@ export function createScreen({ renderer, out, me, crew, calm = 1 }) {
   const follow = () => { const c = agents.find((a) => a.id === focus)?.car; if (!c) return; const x = c.x + out.shared.uBend.value * c.z * c.z * 2; side.position.set(x - 1.1, 3.1, c.z + 8.6); side.lookAt(x + 0.05, -0.25, c.z); side.updateMatrixWorld(); };
 
   const screen = {
-    map: page.texture, page, eye, way, get shown() { return shown; }, get size_() { return [W, H]; }, get inset() { return inset.visible && focus ? { id: focus, ...box() } : null; }, get top() { return words.top; }, get more() { return more; },
+    map: page.texture, page, boot, eye, way, get shown() { return shown; }, get size_() { return [W, H]; }, get inset() { return inset.visible && focus ? { id: focus, ...box() } : null; }, get top() { return words.top; }, get more() { return more; },
     size(w, h, ratio, visible) { on = visible; if (Math.abs(w / W - 1) < 0.04 && Math.abs(h / H - 1) < 0.04 && ratio === cam) return; /* the eye comes a little closer to read: no new buffers and no other layout for that */ cam = ratio; W = w; H = h; u = Math.max(0.6, H / 205); S = clamp(ratio * 1.25, 1.5, 1600 / W); const a = Math.round(W * S), b = Math.round(H * S), k = Math.min(1.2, 880 / (W * ratio)); page.setSize(a, b); far.setSize(Math.round(W * ratio * k), Math.round(H * ratio * k)); const q = box(); { const n = ratio * Math.min(1.7, 460 / (q.w * ratio)); near.setSize(Math.max(4, Math.round(q.w * n)), Math.max(4, Math.round(q.h * n))); } Object.assign(lens, { right: W, top: H }); lens.updateProjectionMatrix(); eye.aspect = W / H; eye.updateProjectionMatrix(); side.aspect = q.w / Math.max(1, q.h); side.updateProjectionMatrix(); picture.scale.set(W, H, 1); picture.position.set(W / 2, H / 2, 0); look.uUp.value = Math.min(0.34, (M() + px(30, 21)) / H); words.key = low.key = ""; for (const l of labels.values()) l.key = ""; stale = true; moved = 0.6; },
     /** Nobody can see it now: nothing is drawn. */ rest() { on = false; },
     /** The keyboard goes through what can be opened: the cars, then the list. */ choose(id) { if (chosen === id) return; chosen = id; moved = 1; }, get chosen() { return chosen; }, point(id) { if (pointed === id) return; pointed = id; moved = Math.max(moved, 1); }, stir(seconds = 0.6) { moved = Math.max(moved, seconds); },
@@ -86,9 +98,10 @@ export function createScreen({ renderer, out, me, crew, calm = 1 }) {
         const at = { tx: p.x, ty: p.y - sign.h * 0.3, w: sign.w - 10, h: sign.h - 8 }, hit = screen.items.some((i) => !i.hidden && Math.abs(i.tx - at.tx) < (i.w + at.w) / 2 && Math.abs(i.ty - at.ty) < (i.h + at.h) / 2); if (!hit && at.ty < bottom - 4 && at.ty > words.top.h && q) { sign.m.visible = true; lay(sign.m, at.tx, at.ty); } }
     },
     /** Every second picture at most, and slower when nothing happens. With reduced motion only when something has changed. */
+    /** While it comes out: the programs of what is about to be seen are translated beside the page, one pass with each picture, so that the first one has little to wait for. Not of what is hidden: that would be forty. */ warm() { warming ??= [[far, scene, eye], [near, scene, side], [page, stage, lens]]; },
     again() { stale = true; }, draw(frame) {
-      if (!on || !view) return false; const lively = view.busy || view.waiting || agents.length || pointed; if (still ? moved < 0 && seen.far < 60 : seen.far < (lively ? 0.03 : 0.062) && !stale) return false; if (frame % 2 && !stale) return false; stale = false; seen.far = 0;
-      renderer.setRenderTarget(far); renderer.render(scene, eye); if (inset.visible && seen.near > 0.075) { seen.near = 0; follow(); renderer.setRenderTarget(near); renderer.render(scene, side); } renderer.setRenderTarget(page); renderer.render(stage, lens); return true;
+      if (!on && warming?.length) prepare(...warming.shift()); if (!on || !view) return false; wake(); const lively = view.busy || view.waiting || agents.length || pointed, due = !(still ? moved < 0 && seen.far < 60 : seen.far < (lively ? 0.03 : 0.062) && !stale) && !(frame % 2 && !stale); if (!due && !up) return false;
+      if (due && !(up && boot.cover === 1)) { stale = false; seen.far = 0; /* nobody sees the road under a cover that is still shut */ renderer.setRenderTarget(far); renderer.render(scene, eye); if (inset.visible && seen.near > 0.075) { seen.near = 0; follow(); renderer.setRenderTarget(near); renderer.render(scene, side); } } renderer.setRenderTarget(page); renderer.render(stage, lens); return true;
     },
     pick(uv) {
       const x = uv.x * W, y = (1 - uv.y) * H, b = screen.inset, hit = aim(screen.items ?? [], x, y); if (b && x > b.x && y > b.y && x < b.x + b.w && y < b.y + b.h) return { id: b.id }; if (hit) return { id: hit.id }; return { list: true };
