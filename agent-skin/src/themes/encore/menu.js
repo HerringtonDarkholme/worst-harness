@@ -1,5 +1,5 @@
 // The menu: a set list. One sheet of paper, taped to the glass of the big set, with everything on it that can be done. It is laid there at once; nothing unfolds that one would have to wait for.
-import { FACE, FAINT, PENCIL, RED, clamp, ease, fit, inside, scrawl, tape } from "./words.js";
+import { FAINT, PENCIL, RED, clamp, ease, fit, inside, print, scrawl, tape, typed } from "./words.js";
 
 const WIDE = 940, HEAD = 74, ROW = 33, GROUP = 46, FOOT = 46, IN = 46; // points of the sheet
 export function createMenu({ paper, still }) {
@@ -18,12 +18,12 @@ export function createMenu({ paper, still }) {
         g.translate(10, top * k); g.scale(k, k); g.save(); g.shadowColor = "rgba(0,0,0,.75)"; g.shadowBlur = 22; g.shadowOffsetY = 8; g.fillStyle = "#d8cbab"; g.fillRect(0, 0, w, h); g.restore(); const v = g.createLinearGradient(0, 0, w, h); v.addColorStop(0, "rgba(255,248,226,.30)"); v.addColorStop(0.6, "rgba(255,248,226,0)"); v.addColorStop(1, "rgba(80,50,20,.20)"); g.fillStyle = v; g.fillRect(0, 0, w, h);
         for (const y of [0.333, 0.667]) { const f = g.createLinearGradient(0, h * y - 5, 0, h * y + 5); f.addColorStop(0, "rgba(90,60,30,0)"); f.addColorStop(0.48, "rgba(90,60,30,.16)"); f.addColorStop(0.55, "rgba(255,250,235,.35)"); f.addColorStop(1, "rgba(255,250,235,0)"); g.fillStyle = f; g.fillRect(0, h * y - 5, w, 10); } // it was folded twice in a pocket
         tape(g, w * 0.12 + 55, 1, 110, 27, { seed: 61, age: 0.5, tilt: -0.02 }); tape(g, w * 0.78 + 52, 1, 104, 26, { seed: 77, age: 0.3, tilt: 0.015 }); g.lineJoin = "round"; const hand = (t, x, y, px, color) => scrawl(g, t, x, y, px, color);
-        hand(last.title, IN, 52, 34, PENCIL); if (last.sub) { g.font = `500 16px ${FACE}`; g.fillStyle = FAINT; g.textAlign = "right"; g.fillText(fit(g, last.sub, w * 0.6), w - IN, 48); g.textAlign = "left"; }
+        hand(last.title, IN, 52, 34, PENCIL); if (last.sub) { g.font = typed(15.5); g.fillStyle = FAINT; g.textAlign = "right"; g.fillText(fit(g, last.sub, w * 0.6), w - IN, 48); g.textAlign = "left"; }
         for (const r of rows) {
           if (r.head) { hand(r.head, r.x0, r.y, 20, RED); g.fillStyle = "rgba(141,28,18,.5)"; g.fillRect(r.x0, r.y + 7, r.x1 - r.x0, 1.2); continue; } const { it, x0, x1, y } = r, on = !!it.name, base = y + ROW * 0.68, lit = over === `menu ${r.key}` && on; if (lit) { g.fillStyle = "rgba(214,150,60,.38)"; g.fillRect(x0 - 8, y + 2, x1 - x0 + 16, ROW - 4); }
-          let right = x1; if (it.detail) { g.font = `500 16px ${FACE}`; const t = fit(g, it.detail, (x1 - x0) * (it.long ? 0.34 : 0.52)); g.fillStyle = FAINT; g.textAlign = "right"; g.fillText(t, x1, base); g.textAlign = "left"; right = x1 - g.measureText(t).width - 14; } g.font = `500 18.5px ${FACE}`; g.fillStyle = on ? PENCIL : "#6d5f4f"; g.fillText(fit(g, it.label, right - x0), x0, base);
+          let right = x1; if (it.detail) { g.font = typed(15.5); const t = fit(g, it.detail, (x1 - x0) * (it.long ? 0.34 : 0.52)); g.fillStyle = FAINT; g.textAlign = "right"; g.fillText(t, x1, base); g.textAlign = "left"; right = x1 - g.measureText(t).width - 14; } g.font = print(18); g.fillStyle = on ? PENCIL : "#6d5f4f"; g.fillText(fit(g, it.label, right - x0), x0, base);
         }
-        if (last.foot) { g.font = `500 15px ${FACE}`; g.fillStyle = FAINT; g.fillText(fit(g, last.foot, w - 2 * IN), IN, h - 18); }
+        if (last.foot) { g.font = typed(14.5); g.fillStyle = FAINT; g.fillText(fit(g, last.foot, w - 2 * IN), IN, h - 18); }
       }).alpha = shown * ease(time);
     }, dispose() {},
   };

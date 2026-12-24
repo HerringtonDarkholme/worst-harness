@@ -16,9 +16,9 @@ export function createProse({ g, ink, marks = {}, soft = null, compact = false, 
   const c = { ground: "rgba(9,8,8,.62)", chip: "rgba(9,8,8,.62)", head: marks.strong ?? ink.say, link: ink.code, quote: ink.tool, line: ink.dim, key: ink.ask, str: ink.ok, num: ink.warn, rem: ink.dim, strong: null, add: ink.add, cut: ink.cut, deep: null, ...marks };
   const weight = soft?.weight ?? 400, bold = marks.bold ?? (soft ? Math.min(800, weight + 200) : 700), scale = soft?.scale ?? 1, thick = marks.code ?? 400;
   let pen = marks.pen ?? null, em = 0, cell = 0, env = null, widths = new Map(), stampOf = "";
-  const face = (px, x) => (x.code ? `${x.i ? "italic " : ""}${x.b ? 600 : thick} ${px * (soft ? 0.92 : 1)}px ${TEXT}` : soft ? `${x.i ? "italic " : ""}${x.b ? bold : weight} ${px * scale}px ${soft.face}` : `${x.i ? "italic " : ""}${x.b ? 700 : 400} ${px}px ${TEXT}`);
+  const face = (px, x) => (x.head && soft?.head && !x.code ? `${soft.head.weight} ${px * soft.head.scale}px ${soft.head.face}` : x.code ? `${x.i ? "italic " : ""}${x.b ? 600 : thick} ${px * (soft ? soft.code ?? 0.92 : 1)}px ${TEXT}` : soft ? `${x.i ? "italic " : ""}${x.b ? bold : weight} ${px * scale}px ${soft.face}` : `${x.i ? "italic " : ""}${x.b ? 700 : 400} ${px}px ${TEXT}`);
   const measure = (font, text) => { const k = `${font}|${text}`; let n = widths.get(k); if (n === undefined) { const q = g(); if (q.font !== font) q.font = font; n = q.measureText(text).width; if (widths.size > 6000) widths.clear(); widths.set(k, n); } return n; };
-  const looks = (x, o) => ({ font: face(env.px * (o.size ?? 1), { code: x.code, i: x.i || o.i, b: x.b || o.b }), fill: x.link ? c.link : x.code ? ink.code : x.img ? c.quote : x.s ? ink.dim : o.b ? o.fill ?? c.strong ?? ink.say : (x.b && c.strong) || (o.fill ?? ink.say), chip: !!x.code && !x.link, strike: !!x.s, under: !!x.link && /^https?:/i.test(x.url ?? "http:"), url: x.link ? x.url : undefined });
+  const looks = (x, o) => ({ font: face(env.px * (o.size ?? 1), { code: x.code, i: x.i || o.i, b: x.b || o.b, head: o.head }), fill: x.link ? c.link : x.code ? ink.code : x.img ? c.quote : x.s ? ink.dim : o.b ? o.fill ?? c.strong ?? ink.say : (x.b && c.strong) || (o.fill ?? ink.say), chip: !!x.code && !x.link, strike: !!x.s, under: !!x.link && /^https?:/i.test(x.url ?? "http:"), url: x.link ? x.url : undefined });
 
   /** Spans in lines between two edges. Each line: { runs, text, right }. */
   const flow = (spans, left, right, o = {}) => {
@@ -66,7 +66,7 @@ export function createProse({ g, ink, marks = {}, soft = null, compact = false, 
   const block = (b) => {
     const step = em * 1.55, shift = b.quote * em * 1.05, left = LEFT + shift + b.level * step, far = env.w - 44, right = env.column && b.type !== "code" && b.type !== "table" ? Math.min(far, LEFT + env.column) : far, base = b.quote ? { quote: b.quote } : {}, fill = b.quote ? c.quote : ink.say;
     if (b.type === "code") return code(b, left, right, base); if (b.type === "table") return table(b, left, right, base); if (b.type === "rule") return [row({ ...NONE, right: right }, { ...base, line: [left, right] })];
-    if (b.type === "head") return flow(b.spans, left, right, { size: SIZE[b.depth - 1], b: true, fill: c.head }).map((l) => row(l, { ...base, head: b.depth }));
+    if (b.type === "head") return flow(b.spans, left, right, { size: SIZE[b.depth - 1], b: true, head: true, fill: c.head }).map((l) => row(l, { ...base, head: b.depth }));
     if (b.type === "item") {
       const font = face(env.px, {}), wide = b.mark === "•" ? 0 : measure(font, b.mark), x = Math.max(left + step, left + wide + em * 0.45), lines = flow(b.spans, x, right, { fill }); if (!lines.length) lines.push(NONE);
       return lines.map((l, i) => row(i ? l : { ...l, text: l.text || " " }, { ...base, ...(!i && { mark: b.task !== null ? { box: b.task, x: x - em * 1.05 } : b.mark === "•" ? { dot: b.level % 3, x: x - em * 0.78 } : { text: b.mark, x: x - em * 0.45 - wide, font, fill } }) }));
@@ -96,7 +96,7 @@ export function createProse({ g, ink, marks = {}, soft = null, compact = false, 
         if (box === undefined) { if (dot === 1) { q.lineWidth = e * 0.07 + more; q.arc(x, y, e * 0.12, 0, 7); q.stroke(); } else if (dot === 2) q.fillRect(x - e * 0.14 - more / 2, y - thin * 0.6 - more / 2, e * 0.28 + more, thin * 1.2 + more); else { q.arc(x, y, e * 0.12 + more / 2, 0, 7); q.fill(); } }
         else { const s = e * 0.64; q.lineWidth = e * 0.065 + more; q.roundRect(x - s * 0.35, y - s / 2, s, s, e * 0.12); q.stroke(); if (box) { q.strokeStyle = more ? fill : c.str; q.lineWidth = e * 0.11 + more; q.lineCap = q.lineJoin = "round"; q.beginPath(); q.moveTo(x - s * 0.13, y + s * 0.02); q.lineTo(x + s * 0.1, y + s * 0.24); q.lineTo(x + s * 0.55, y - s * 0.36); q.stroke(); } } } }
     });
-    if (m.label && !drawn) { q.font = `600 ${px * 0.6}px ${LABEL}`; q.fillStyle = c.rem; q.fillText(m.label, m.code[0] + e * 0.5, low - lh * 0.2); }
+    if (m.label && !drawn) { q.font = soft?.small ? `${soft.small.weight} ${px * 0.72}px ${soft.small.face}` : `600 ${px * 0.6}px ${LABEL}`; q.fillStyle = c.rem; q.fillText(m.label, m.code[0] + e * 0.5, low - lh * 0.2); }
     if (m.mark?.text) { q.font = m.mark.font; q.fillStyle = m.mark.fill; q.fillText(m.mark.text, m.mark.x, at); }
     for (const x of m.runs) { q.font = x.font; if (m.head && c.deep) { q.fillStyle = c.deep; q.fillText(x.text, x.x + e * 0.028, at + e * 0.05); } q.fillStyle = x.fill; q.fillText(x.text, x.x, at); if (m.head && c.deep) q.fillText(x.text, x.x, at - e * 0.012); }
     if (!own(true)) calm(() => { for (const x of m.runs) { if (x.under) bar(x.x, Math.round(at + e * 0.12), x.w, thin, x.fill, 0.75); if (x.strike) bar(x.x, Math.round(at - e * 0.27), x.w, thin * 1.2, x.fill); } });

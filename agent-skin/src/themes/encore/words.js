@@ -6,13 +6,14 @@
 //   windowOf, wholeOf   the tasks
 import * as THREE from "three";
 import { fold, rowOf } from "../../engine/edit.js";
-import { LABEL, onFonts, polyglot, TEXT } from "../../engine/fonts.js";
+import { onFonts, polyglot, TEXT } from "../../engine/fonts.js";
 import { breakLines, cut, langOf, plain, head } from "../../engine/script.js";
-import { createText } from "../../engine/text.js";
+import { createText, trim } from "../../engine/text.js";
+import { CUTS, HAND, LOUD, POSTER, print, SAID, SHEET, typed, TYPED } from "./faces.js";
 import { MARGIN, strip } from "./strip.js";
 import { swap } from "./swap.js";
 
-export const FACE = LABEL, HAND = "'Encore Hand', 'National Park', sans-serif", TYPED = "'Encore Type', 'Sometype Mono', monospace";
+export * from "./faces.js";
 export const LIGHT = "#ffe3ac", DIM = "#b8a47c", ASK = "#ffbd5c", GOOD = "#b4dc8c", BAD = "#ff9478", WASH = "rgba(255,200,110,.20)"; // on the glass: warm phosphor
 export const PENCIL = "#2a211b", FAINT = "#5d5043", MARKER = "#120d09", RED = "#8d1c12"; // on paper and tape
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), ease = (t) => { const k = clamp(t); return k * k * (3 - 2 * k); };
@@ -25,7 +26,7 @@ export function createPaper() {
   /** Lays a plane of size one on a rectangle of the window. */
   const lay = (mesh, [a, b, c, d]) => { mesh.position.set((a + c) / 2, H - (b + d) / 2, 0); mesh.scale.set(Math.max(0.01, c - a), Math.max(0.01, d - b), 1); };
   const sheet = (order = 10) => {
-    const canvas = document.createElement("canvas"), g = polyglot(canvas.getContext("2d")); let map = null, key = null;
+    const canvas = document.createElement("canvas"), g = trim(polyglot(canvas.getContext("2d")), CUTS); let map = null, key = null;
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, toneMapped: false })); mesh.renderOrder = order; mesh.visible = false; mesh.frustumCulled = false; scene.add(mesh);
     const s = {
       mesh, canvas, g, box: [0, 0, 0, 0], stale() { key = null; },
@@ -57,21 +58,24 @@ export const rowsOf = (g, text, w, most = Infinity) => {
   if (out.length <= most) return out; const rows = out.slice(0, most); rows[most - 1] = fit(g, `${rows[most - 1]} ${out[most]}`, w, true); return rows;
 };
 export const fit = (g, text, w, more = false) => { if (text.length > FAR * 2) text = head(text, FAR * 2); if (!more && g.measureText(text).width <= w) return text; const n = longest([...text].length, (k) => g.measureText(cut(text, k)).width <= w), t = cut(text, n); return t.endsWith("…") ? t : `${t}…`; };
+/** What was typed, on one line: `code` in the face of code, and an ellipsis where it does not fit. */
+export const typedLine = (g, text, x, y, w, px, color) => { for (const [i, part] of text.split(/`([^`]+)`/).entries()) { if (!part) continue; g.font = i % 2 ? `400 ${px * 1.12}px ${TEXT}` : `400 ${px * POSTER}px ${LOUD}`; const t = fit(g, part, w), m = g.measureText(t).width, pad = i % 2 ? px * 0.16 : 0; if (pad) { g.fillStyle = MARKS.chip; g.beginPath(); g.roundRect(x, y - px * 0.92, m + 2 * pad, px * 1.24, px * 0.2); g.fill(); } g.fillStyle = i % 2 ? INK.code : color; g.fillText(t, x + pad, y); x += m + 2 * pad; w -= m + 2 * pad; if (t !== part || w < px) return; } };
 // ---------------------------------------------------------------- the big glass
 const INK = { you: "#ffc877", say: LIGHT, tool: DIM, dim: DIM, ask: ASK, option: LIGHT, code: "#ffd592", warn: ASK, ok: GOOD, add: GOOD, bad: BAD, cut: BAD };
 // A tool call is a line between two thin rules, as on a set list. No box, no tag.
 /** Which rows of calls are lit just now, by the id of the call: the paper at their end goes on with it. */ export const washed = new Map();
-const PLATE = { fill: "rgba(0,0,0,0)", tag: "#0000", name: "#ffcf86", text: "#ecd2a0", note: "#c2ad84", run: "#ffb84d", ok: GOOD, bad: BAD, ask: ASK, off: DIM, skill: ["#4a3a1c", "#ffe3ac"],
+const TAIL = { px: 0 }; // room at the end of a row of calls, for the yellow paper
+const PLATE = { fill: "rgba(0,0,0,0)", tag: "#0000", name: "#ffcf86", text: "#ecd2a0", note: "#c2ad84", run: "#ffb84d", ok: GOOD, bad: BAD, ask: ASK, off: DIM, skill: ["#4a3a1c", "#ffe3ac"], tail: () => TAIL.px,
   draw(g, { x, top, right, lh, px, state, first, last, on, call }) { washed.set(call?.id, on); if (on) { g.fillStyle = "rgba(255,200,110,.10)"; g.fillRect(x - 6, top, right - x + 12, lh); } g.fillStyle = state === "ask" ? "rgba(255,189,92,.75)" : state === "bad" ? "rgba(255,148,120,.6)" : "rgba(255,222,165,.36)"; const t = Math.max(1, px * 0.05); if (first) g.fillRect(x, top, right - x, t); if (last) g.fillRect(x, top + lh - t, right - x, t); } };
 const MARKS = { ground: "rgba(255,214,140,.07)", chip: "rgba(255,214,140,.10)", head: "#fff0cc", strong: "#fff0cc", link: "#a9d3e8", quote: "#d6bf92", line: "#8d7c5b", key: "#ffb877", str: GOOD, num: "#a9d3e8", rem: "#a8956f", bold: 700, code: 400 };
-const createSlate = (paper) => { const t = createText({ swap, colors: INK, panel: PLATE, marks: MARKS, size: [10, 10], page: [1600, 800], glow: 1, fade: [1, 1], words: { face: FACE, weight: 500, scale: 1.04, bold: { you: 600, ask: 600 } } }); t.shade.value = 0; t.mesh.children[0].visible = false; t.mesh.frustumCulled = false; t.mesh.renderOrder = 6; t.mesh.visible = false; t.mesh.material.toneMapped = false; paper.scene.add(t.mesh); return t; };
+const createSlate = (paper) => { const t = createText({ swap, colors: INK, panel: PLATE, marks: MARKS, size: [10, 10], page: [1600, 800], glow: 1, fade: [1, 1], words: { face: SAID, weight: 400, flush: true, scale: SHEET, code: SHEET * 0.98, bold: { ask: 700 }, own: { you: { face: LOUD, weight: 400, scale: POSTER, long: 0.8, code: SHEET * 0.98 } }, head: { face: LOUD, weight: 400, scale: POSTER }, small: { face: SAID, weight: 700, scale: 0.84 }, cuts: CUTS } }); t.shade.value = 0; t.mesh.children[0].visible = false; t.mesh.frustumCulled = false; t.mesh.renderOrder = 6; t.mesh.visible = false; t.mesh.material.toneMapped = false; paper.scene.add(t.mesh); return t; };
 // What waits for the person, and what answers them, is also written where they are. Everything else stays in the main conversation.
 const PERSONAL = /^(gate\.ask|gate\.answer|plan\.show|plan\.end|ask|ask\.answer|form|form\.end|link|withdraw|notice|connection|files|mcp|draft|editor|queue\.back|keys|history)$/;
 const COMMON = "The timer of the second attempt stops the first one, so nothing is left to wait for."; // ordinary words, to know how wide a letter is
 
 export function createBoard({ paper }) {
-  const own = createSlate(paper), ruler = document.createElement("canvas").getContext("2d"); let guest = null, front = own, event = null, menus = () => false, area = null, wants = null, seen = null, rise = 0, px = 20, gone = 1, note = "", mark = [0, 0], letter = 0.5, listing = false, advice = "";
-  const measure = () => { ruler.font = `500 104px ${FACE}`; letter = ruler.measureText(COMMON).width / COMMON.length / 100; }, offFonts = onFonts(measure); measure(); // letter: as a share of the size of the writing
+  const own = createSlate(paper), ruler = trim(document.createElement("canvas").getContext("2d"), CUTS); let guest = null, front = own, event = null, menus = () => false, area = null, wants = null, seen = null, rise = 0, px = 20, gone = 1, note = "", mark = [0, 0], letter = 0.5, listing = false, advice = "";
+  const measure = () => { ruler.font = `400 ${SHEET * 100}px ${SAID}`; letter = ruler.measureText(COMMON).width / COMMON.length / 100; }, offFonts = onFonts(measure); measure(); // letter: as a share of the size of the writing
   const here = () => front !== own && (!event || PERSONAL.test(event.type)), talk = (n) => (...a) => { if (here()) front[n](...a); return own[n](...a); }, both = (n) => (...a) => { guest?.[n](...a); return own[n](...a); };
   const framed = (t) => { t.frame = () => (seen && t === front && area ? { at: seen, clip: [area[0], limit[0], area[2], limit[1]] } : null); return t; }; let limit = [0, 0]; framed(own); // for the hand that marks words: src/engine/marking.js
   const board = {
@@ -91,7 +95,8 @@ export function createBoard({ paper }) {
     lay(rect, want, least, exact = 0) {
       const w = rect[2] - rect[0], k = Math.max(1.25, paper.ratio), side = 74 / k; px = exact || Math.max(least, (w - side) / (want * letter)); const wide = exact ? w : Math.min(w, letter * px * 108 + side); /* a command that waits for an answer may use all of it */ const lh = px * 1.42, more = board.foot ? lh * 0.3 + 34 / k : 0; /* the engine leaves more than a line free above the words, and room for a prompt under them, which here stands on the pad */ limit = [rect[1], rect[3] + 2]; area = [rect[0], rect[1] - lh * 1.05, rect[0] + wide, rect[3] + more]; wants = [Math.round(wide * k), Math.max(60, Math.round((area[3] - area[1]) * k))]; board.zoom = (px * k) / 10; /* the sheet gets this size in update: a frame may lay it twice, first to see what fits */
     },
-    zoom: 1, foot: false, /** true: the words stand at the foot, right above the answers. */ low: false, /** How many letters fit in a line. */ get letters() { return area ? (area[2] - area[0] - 74 / Math.max(1.25, paper.ratio)) / (letter * px) : 0; }, get size() { return px; }, get area() { return area; }, /** Pixels of the sheet for a point of the window. */ get scale() { return Math.max(1.25, paper.ratio); }, /** How many rows of a text there would be at this size of writing. */ rows: (text, size, mono) => { const n = Math.max(20, (area[2] - area[0] - 60) / (size * (mono ? 0.52 : letter))); return String(text ?? "").split("\n").reduce((k, l) => k + Math.max(1, Math.ceil(l.length / n)), 0); },
+    /** Room at the end of the rows of calls, in points. */ set tail(v) { const k = Math.max(1.25, paper.ratio), px_ = Math.round(v * k); if (px_ !== TAIL.px) { TAIL.px = px_; own.redraw(); guest?.redraw(); } }, get tail() { return TAIL.px / Math.max(1.25, paper.ratio); },
+    zoom: 1, foot: false, /** true: the words stand at the foot, right above the answers. */ low: false, /** How many letters fit in a line. */ get letters() { return area ? (area[2] - area[0] - 74 / Math.max(1.25, paper.ratio)) / (letter * px) : 0; }, get size() { return px; }, get area() { return area; }, /** Pixels of the sheet for a point of the window. */ get scale() { return Math.max(1.25, paper.ratio); }, /** How many rows of a text there would be at this size of writing. */ rows: (text, size, mono) => { const n = Math.max(20, (area[2] - area[0] - 60) / (size * (mono ? 0.52 : letter)) - 4 /* a line ends with a whole word */); return String(text ?? "").split("\n").reduce((k, l) => k + Math.max(1, Math.ceil(l.length / n)), 0); },
     pick(x, y) { if (!inside(seen, x, y) || !front.mesh.visible) return null; const uv = { x: (x - seen[0]) / (seen[2] - seen[0]), y: (y - seen[1]) / (seen[3] - seen[1]) }; return front.pick({ intersectObject: () => [{ uv }] }); },
     update(dt, { idle, shown = 1, still = false }) { gone = still ? 1 : Math.min(1, gone + dt / 0.3); for (const t of [own, guest]) if (t) { t.mesh.visible = t === front && shown * gone > 0.01 && !!area; t.mesh.material.opacity = shown * gone; if (wants && (t.sheet.width !== wants[0] || t.sheet.height !== wants[1])) { [t.sheet.width, t.sheet.height] = wants; t.mesh.material.map.dispose(); t.redraw(); } } front.update(dt, 0, idle, board.zoom); if (!area) return; const free = (1 - front.area.top) * (area[3] - area[1]) - px * 1.42 * 1.3; rise = board.low ? 0 : Math.max(0, Math.round(free * paper.ratio) / paper.ratio); /* the words begin at the top of the board, and the next line comes under them */ seen = [area[0], area[1] - rise, area[2], area[3] - rise]; paper.lay(front.mesh, seen); },
   };
@@ -164,11 +169,11 @@ export const tape = (g, x, y, w, h, { seed = 1, tilt = 0, color = MARKER, write 
 
 // ---------------------------------------------------------------- the answers of a question
 export function createOptions({ paper }) {
-  const sheets = [], ruler = polyglot(document.createElement("canvas").getContext("2d")); let up = 0, high = 0, plan = null, last = "";
-  const measure = (a, w, px) => a.options.map((o, i) => { ruler.font = `600 ${px}px ${FACE}`; const name = rowsOf(ruler, o, w - px * 3.4); ruler.font = `600 ${px * 0.86}px ${FACE}`; const detail = a.details?.[i] ? rowsOf(ruler, a.details[i], w - px * 3.4) : []; return { name, detail, h: (name.length * 1.24 + detail.length * 1.08 + 0.9) * px + 6 }; });
+  const sheets = [], ruler = trim(polyglot(document.createElement("canvas").getContext("2d")), CUTS); let up = 0, high = 0, plan = null, last = "";
+  const measure = (a, w, px) => a.options.map((o, i) => { ruler.font = typed(px, 700); const name = rowsOf(ruler, o, w - px * 3.4); ruler.font = typed(px * 0.9); const detail = a.details?.[i] ? rowsOf(ruler, a.details[i], w - px * 3.4) : []; return { name, detail, h: (name.length * 1.24 + detail.length * 1.08 + 0.9) * px + 6 }; });
   return {
-    /** How high all of them stand on this part of the board. null: they do not fit, so the whole question stays there as text, where it can be scrolled. */
-    lay(a, rect, size) { if (!a?.options.length) { plan = null; last = ""; return (high = 0); } const w = rect[2] - rect[0], h = rect[3] - rect[1], key = [w, h, size, a.question, ...a.options, ...(a.details ?? [])].join("|"); if (key === last) { if (plan) Object.assign(plan, { a, rect }); return high; } last = key; for (const k of [1, 0.9, 0.8, 0.72]) { const px = size * k, list = measure(a, w, px), sum = list.reduce((n, o) => n + o.h, 0); if (px >= 12 && sum <= h * 0.7) { plan = { a, rect, px, list }; return (high = sum); } } plan = null; return (high = null); },
+    /** How high all of them stand on this part of the board; need: what the question above them takes. null: they do not fit, so the whole question stays there as text, where it can be scrolled. */
+    lay(a, rect, size, need = 0) { if (!a?.options.length) { plan = null; last = ""; return (high = 0); } const w = rect[2] - rect[0], h = rect[3] - rect[1], key = [w, h, size, need, a.question, ...a.options, ...(a.details ?? [])].join("|"); if (key === last) { if (plan) Object.assign(plan, { a, rect }); return high; } last = key; for (const k of [1, 0.9, 0.8, 0.72]) { const px = size * k, list = measure(a, w, px), sum = list.reduce((n, o) => n + o.h, 0); if (px >= 12 && sum <= Math.min(h * 0.7, h - need)) { plan = { a, rect, px, list }; return (high = sum); } } plan = null; return (high = null); },
     get up() { return up > 0.5 && !!plan; }, pick(x, y) { return plan && up > 0.5 ? plan.list.findIndex((_, i) => sheets[i]?.hit(x, y)) : -1; },
     update(dt, { on, hot, chosen, still, shown = 1 }) {
       up = still ? (on && plan ? 1 : 0) : damp(up, on && plan ? 1 : 0, 14, dt); if (!plan || up < 0.02) { for (const s of sheets) s.show(false); return; } const { a, rect, px, list } = plan; let y = a.top ?? rect[3] - high;
@@ -176,8 +181,8 @@ export function createOptions({ paper }) {
         const s = (sheets[i] ??= paper.sheet(9)), lit = hot === i, marked = chosen.has(i), v = y + (1 - up) * 12 * (i + 1); s.at([rect[0], v, rect[2], v + o.h]); y += o.h;
         s.draw(`${a.options[i]}|${a.details?.[i]}|${lit}|${marked}|${a.multi}`, (g, w, h) => {
           if (lit || marked) { g.fillStyle = lit ? WASH : "rgba(255,200,110,.11)"; g.beginPath(); g.roundRect(2, 1, w - 4, h - 3, 5); g.fill(); }
-          const cx = px * 1.5, cy = px * 1.12, r = px * 0.62; g.strokeStyle = g.fillStyle = ASK; g.lineWidth = Math.max(1.4, px * 0.09); const send = a.send === i; if (!send) { g.beginPath(); if (a.multi) g.roundRect(cx - r, cy - r, r * 2, r * 2, px * 0.2); else g.arc(cx, cy, r, 0, 7); if (marked) g.fill(); else g.stroke(); g.fillStyle = marked ? "#0a0d0c" : ASK; g.font = `800 ${px * 0.8}px ${FACE}`; g.textAlign = "center"; g.fillText(`${i + 1}`, cx, cy + px * 0.28); g.textAlign = "left"; }
-          g.fillStyle = send ? ASK : LIGHT; g.font = `${send ? 800 : 600} ${px}px ${FACE}`; o.name.forEach((t, k) => g.fillText(t, px * 2.7, px * (1.45 + k * 1.24))); g.fillStyle = DIM; g.font = `600 ${px * 0.86}px ${FACE}`; o.detail.forEach((t, k) => g.fillText(t, px * 2.7, px * (1.45 + o.name.length * 1.24 - 0.1 + k * 1.08)));
+          const cx = px * 1.5, cy = px * 1.12, r = px * 0.62; g.strokeStyle = g.fillStyle = ASK; g.lineWidth = Math.max(1.4, px * 0.09); const send = a.send === i; if (!send) { g.beginPath(); if (a.multi) g.roundRect(cx - r, cy - r, r * 2, r * 2, px * 0.2); else g.arc(cx, cy, r, 0, 7); if (marked) g.fill(); else g.stroke(); g.fillStyle = marked ? "#0a0d0c" : ASK; g.font = typed(px * 0.8, 700); g.textAlign = "center"; g.fillText(`${i + 1}`, cx, cy + px * 0.28); g.textAlign = "left"; }
+          g.fillStyle = send ? ASK : LIGHT; g.font = typed(px, 700); o.name.forEach((t, k) => g.fillText(t, px * 2.7, px * (1.45 + k * 1.24))); g.fillStyle = DIM; g.font = typed(px * 0.9); o.detail.forEach((t, k) => g.fillText(t, px * 2.7, px * (1.45 + o.name.length * 1.24 - 0.1 + k * 1.08)));
         }); s.alpha = up * shown;
       });
       for (let i = list.length; i < sheets.length; i++) sheets[i].show(false);

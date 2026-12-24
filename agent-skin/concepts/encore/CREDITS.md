@@ -44,8 +44,9 @@ Ten things in the room, and some small events by chance, remember records and mu
 
 All under the SIL Open Font License 1.1, from the npm packages `@fontsource/...`:
 
-- National Park (what you read and write, letters of the plate): The National Park Project Authors, https://github.com/benhoepner/National-Park
-- Sometype Mono (code, names of files): The Sometype Mono Project Authors, https://github.com/googlefonts/sometype-mono
+- Rokkitt (your messages, headings, everything printed; "Encore Loud" in the code): The Rokkit Project Authors, https://github.com/googlefonts/RokkittFont
+- Courier Prime (answers, code, names of files, everything typed; "Encore Text" and "Encore Code"): The Courier Prime Project Authors, https://github.com/quoteunquoteapps/CourierPrime
+- National Park (letters of the plate): The National Park Project Authors, https://github.com/benhoepner/National-Park
 - Kalam (writing on tape and cardboard; "Encore Hand" in the code): Indian Type Foundry
 - Cutive Mono (what is typed in the notebook; "Encore Type" in the code): The Cutive Project Authors, https://github.com/googlefonts/cutivemono
 - Barlow Condensed (model plate, scale of the knob): The Barlow Project Authors, https://github.com/jpt/barlow

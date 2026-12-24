@@ -1,6 +1,6 @@
 // The sessions: tape boxes. The present one lies on top with its lid open; two more lie under it, up to five older ones stand beside them. A new session: a plain white sleeve, its words stamped into the card, and the record that waits in it.
 import { CARD, createShelf, LIE, STAND } from "../shelf.js";
-import { FACE, fit, flat, HAND, MARKER, scrawl } from "../words.js";
+import { fit, flat, HAND, MARKER, print, scrawl } from "../words.js";
 import { clamp, damp, ease } from "./kit.js";
 import { create as createSlide } from "../models/slide.js";
 const WIDE = 348, HIGH = 280, one = (t) => `${t ?? ""}`.replace(/\s+/g, " ").trim(), ago = (at) => { const m = Math.round((Date.now() - at) / 60000); return !at ? "" : m < 60 ? `${Math.max(1, m)} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
@@ -23,7 +23,7 @@ export const sessions = (kit) => {
       shelf.words(sheet.draw(id, WIDE, HIGH, Math.min(3.4, u * renderer.getPixelRatio() * 1.3), (g) => {
         g.textBaseline = "alphabetic"; g.textAlign = "left"; const write = (t, x, y, w, px) => { t = one(t) || "Untitled"; g.font = `400 ${px}px ${HAND}`; const least = 11.5 / u; let p = px; while (g.measureText(t).width > w && p * 0.94 >= Math.max(least, px * 0.76)) { p *= 0.94; g.font = `400 ${p}px ${HAND}`; } let s = fit(g, t, w); if (s !== t) { const k = s.lastIndexOf(" "); if (k > s.length * 0.6) s = `${s.slice(0, k).replace(/[\s,.:;]+$/, "")}…`; } scrawl(g, s, x, y + p * 0.33, p, MARKER); };
         lying.forEach((q, i) => write(q.title, 20 + [0, -3, 3][i], i * 24 + 12, 206, clamp(11.5 / u, 17, 20.5))); standing.forEach((q, i) => { const px = clamp(11.5 / u, 13, 15), y = 72 + i * 36 + 15.5; g.font = `400 ${px}px ${HAND}`; const all = one(q.title) || "Untitled", list = all.split(" "); let a = all, b = ""; if (g.measureText(all).width > 86) { a = list.shift(); while (list.length && g.measureText(`${a} ${list[0]}`).width <= 82) a += ` ${list.shift()}`; b = list.join(" "); } if (!b) write(a, 10.5, y, 86, px); else { const p2 = Math.max(10.8 / u, px * 0.88); write(a, 13, y - 0.5 - p2 * 0.35, 82, p2); write(b, 13, y - 0.5 + p2 * 0.38, 82, p2); } }); // two lines, before a name is cut
-        g.textAlign = "center"; g.fillStyle = "#000"; const px = Math.max(12 / u, 16.5); g.font = `600 ${px}px ${FACE}`; const fits = Math.min(1, 92 / g.measureText("New session").width); g.font = `600 ${px * fits}px ${FACE}`; g.fillText("New session", 244 + CARD.w / 2, 47); g.font = `600 ${clamp(px, 9.5, 11)}px ${FACE}`; g.fillText(number, 244 + CARD.w / 2, 86);
+        g.textAlign = "center"; g.fillStyle = "#000"; const px = Math.max(12.5 / u, 17); g.font = print(px); g.letterSpacing = `${px * -0.02}px`; const fits = Math.min(1, 92 / g.measureText("New session").width); g.font = print(px * fits); g.fillText("New session", 244 + CARD.w / 2, 47); g.letterSpacing = "0px"; g.font = print(clamp(px, 9.5, 11)); g.fillText(number, 244 + CARD.w / 2, 86);
       }));
       // ---- the bodies
       shelf.begin();

@@ -63,7 +63,9 @@
 [data-theme=pixel] .guide-sheet { border-width: 0; border-radius: 0; box-shadow: inset 4px 4px 0 #fff, inset -4px -4px 0 #6a6a6a, 0 0 0 3px #0b0b0d, 0 20px 60px rgba(0, 0, 0, .55); }
 
 /* Encore: a set list on old paper */
-[data-theme=encore] :is(.guide, .door) { --ink: #2a211b; --soft: #54483b; --head: #7d1a11; --mark: #7d1a11; --paper: #d8cbab; --lit: #c99a4c; --lit-ink: #1d1712; --edge: #a8976f; --key: #e8ddc2; --round: 2px; --skin: linear-gradient(135deg, rgba(255, 248, 226, .3), rgba(80, 50, 20, .16)); }
+[data-theme=encore] :is(.guide, .door) { --face: "Encore Text", "Courier New", monospace; --ink: #2a211b; --soft: #54483b; --head: #7d1a11; --mark: #7d1a11; --paper: #d8cbab; --lit: #c99a4c; --lit-ink: #1d1712; --edge: #a8976f; --key: #e8ddc2; --round: 2px; --skin: linear-gradient(135deg, rgba(255, 248, 226, .3), rgba(80, 50, 20, .16)); }
+
+[data-theme=encore] :is(.guide, .door) { letter-spacing: -.04em; } [data-theme=encore] :is(.guide, .door) :is(h2, h3, kbd, button) { font-family: "Encore Loud", "Rockwell", serif; letter-spacing: -.01em; } [data-theme=encore] .guide h2 { font-size: 32px; } [data-theme=encore] .guide h3 { font-size: 19px; } [data-theme=encore] .guide-words { font-size: 18.5px; line-height: 1.24; } [data-theme=encore] .guide-words span, [data-theme=encore] .guide-find { font-size: 16.5px; } [data-theme=encore] .guide-row code { font: 700 16.5px/1.3 "Encore Text", monospace; } [data-theme=encore] .guide-row kbd, [data-theme=encore] .guide-close { font-size: 17px; }
 
 /* Falling Blocks: a sheet of smoked glass with a ground edge */
 [data-theme=blocks] :is(.guide, .door) { --ink: #eef3f5; --soft: #c3ccd1; --head: #ffffff; --mark: #ffcf87; --paper: #070b11; --lit: #1b3a4c; --lit-ink: #ffffff; --edge: #a9cfdc; --key: #16212b; --round: 5px; --skin: linear-gradient(135deg, rgba(120, 175, 205, .13), rgba(120, 175, 205, 0) 42%, rgba(150, 195, 225, .08)); }
