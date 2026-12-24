@@ -5,6 +5,7 @@
 const SERIF = "'Alegreya', 'National Park', serif", HAND = "'Kitchen Hand', 'National Park', sans-serif";
 /** The face of each kind: weight, family, how much larger it must be written to look as large as before, how far under the middle it stands. */
 export const FACES = { enamel: ["800", SERIF, 1.15, 0.30], tag: ["700", HAND, 1.10, 0.33], stitch: ["italic 800", SERIF, 1.12, 0.29], cloth: ["800", SERIF, 1.14, 0.29], stamp: ["700", SERIF, 1.16, 0.30] };
+const CAP = 0.65, TAIL = 0.22; // of Alegreya: how high its capitals stand and how deep a tail hangs, in parts of the size
 let there = 0;
 /** The faces are read when the theme begins; what was drawn before is drawn anew. */
 export const loadLetters = () => Promise.all([`800 40px 'Alegreya'`, `700 40px 'Alegreya'`, `italic 800 40px 'Alegreya'`, `700 40px 'Kitchen Hand'`, `600 40px 'Alegreya'`, `italic 600 40px 'Alegreya'`].map((f) => document.fonts.load(f))).then(() => { there++; }, () => {});
@@ -16,7 +17,9 @@ const KINDS = {
   enamel(g, text, { a, b, y, z, color, k, nails = true }, r) {
     const shape = (d, w = 0) => { g.beginPath(); g.roundRect(-a + d, -b + d * 0.9, 2 * (a - d), 2 * (b - d * 0.9), Math.max(2, b * 0.8 - d)); };
     const run = g.createLinearGradient(0, -b, 0, b); run.addColorStop(0, "rgba(0,0,10,.10)"); run.addColorStop(0.35, "rgba(0,0,10,0)"); run.addColorStop(1, "rgba(0,0,10,.28)"); shape(3.2); g.fillStyle = color; g.fill(); g.fillStyle = run; g.fill();
-    g.globalCompositeOperation = "destination-out"; g.fillStyle = "#000"; g.fillText(text, 0, y); if (k > 0.36) { g.strokeStyle = "rgba(0,0,0,.72)"; g.lineWidth = 1.7; shape(7.2); g.stroke(); for (let i = 0; i < 5; i++) { const s = r() < 0.5 ? -1 : 1; g.globalAlpha = 0.7; g.beginPath(); g.ellipse((r() * 2 - 1) * (a - b), s * (b - 3.5 - r() * 1.5), 1 + r() * 2.6, 0.7 + r() * 1.0, r() * 0.6, 0, 7); g.fill(); } for (const s of nails ? [-1, 1] : []) { g.globalAlpha = 1; g.beginPath(); g.arc(s * (a - b * 0.60), 0, 4.2, 0, 7); g.fill(); } } g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; // chips at the edge, and the two nails
+    g.globalCompositeOperation = "destination-out"; g.fillStyle = "#000"; const half = b - 3.6, tail = /[gjpqy]/.test(text) && y + z * TAIL > half; // on a low plate in a small window a word with a tail is pressed a little flat: "Deny" would lose the end of its y
+    if (tail) { const q = Math.max(0.78, Math.min(1, (2 * half) / (z * (CAP + TAIL)))); g.save(); g.translate(0, half - z * TAIL * q); g.scale(1, q); g.fillText(text, 0, 0); g.restore(); } else g.fillText(text, 0, y);
+    if (k > 0.36) { g.strokeStyle = "rgba(0,0,0,.72)"; g.lineWidth = 1.7; shape(7.2); g.stroke(); for (let i = 0; i < 5; i++) { const s = r() < 0.5 ? -1 : 1; g.globalAlpha = 0.7; g.beginPath(); g.ellipse((r() * 2 - 1) * (a - b), s * (b - 3.5 - r() * 1.5), 1 + r() * 2.6, 0.7 + r() * 1.0, r() * 0.6, 0, 7); g.fill(); } for (const s of nails ? [-1, 1] : []) { g.globalAlpha = 1; g.beginPath(); g.arc(s * (a - b * 0.60), 0, 4.2, 0, 7); g.fill(); } } g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; // chips at the edge, and the two nails
   },
   /** The back of a tag that belongs to nobody now: brown card, nothing on it, not even a place for a name. end: at which side its eyelet is */
   back(g, text, { a, b, end }) { const w = a / 0.84, x0 = -w + end * a * 0.17, x1 = w + end * a * 0.17, c = b * 0.6, L = end < 0 ? c : 0, R = end > 0 ? c : 0; g.fillStyle = "#a9794a"; g.beginPath(); g.moveTo(x0 + L, -b); g.lineTo(x1 - R, -b); g.lineTo(x1, -b + R); g.lineTo(x1, b - R); g.lineTo(x1 - R, b); g.lineTo(x0 + L, b); g.lineTo(x0, b - L); g.lineTo(x0, -b + L); g.fill(); },

@@ -15,13 +15,13 @@ import { loadFonts, useFonts } from "./engine/fonts.js";
 const ALL = { // draft: not finished. It comes only when its name is asked for, never by chance
   blocks: { word: "blocks", name: "Falling Blocks", label: "Falling Blocks", line: "A cabinet of glass, with the words on a sheet of smoked glass", title: "Falling Blocks: worst-harness", hash: "#blocks" },
   encore: { word: "encore", name: "Encore", label: "Encore", line: "A rock club after midnight, and your words on an old television set", title: "Encore: worst-harness", hash: "#encore" },
-  pixel: { word: "pixel", name: "Pixel Quest", label: "Pixel Quest", line: "A coast of blocks, with the words cut into the rock", title: "Pixel Quest: worst-harness", hash: "#pixel", draft: true },
+  pixel: { word: "pixel", name: "Pixel Quest", label: "Pixel Quest", line: "A coast of blocks, with the words cut into the rock", title: "Pixel Quest: worst-harness", hash: "#pixel" },
   cockpit: { word: "car", name: "the car", label: "The Car", line: "A drive at night, with the words on the windscreen", title: "Night Shift: worst-harness", hash: "" },
   abyss: { word: "abyss", name: "Abyss", label: "Abyss", line: "A submarine that goes deeper as the context fills", title: "Abyss: worst-harness", hash: "#abyss" },
   season: { word: "season", name: "Season One", label: "Season One", line: "A visual novel, in a workshop by the sea", title: "Season One: worst-harness", hash: "#season" },
   tower: { word: "tower", name: "The Tower", label: "The Tower", line: "A wizard's desk, where the prompt goes into a book", title: "The Tower: worst-harness", hash: "#tower" },
   tree: { word: "tree", name: "The Tree", label: "The Tree", line: "High up in an old oak, with the words cut into the wood", title: "The Tree: worst-harness", hash: "#tree" },
-  kitchen: { word: "kitchen", name: "The Kitchen", label: "The Kitchen", line: "A kitchen at work, with the words on baking paper", title: "The Kitchen: worst-harness", hash: "#kitchen", draft: true },
+  kitchen: { word: "kitchen", name: "The Kitchen", label: "The Kitchen", line: "A kitchen at work, with the words on baking paper", title: "The Kitchen: worst-harness", hash: "#kitchen" },
   town: { word: "town", name: "Tiny Town", label: "Tiny Town", line: "A model railway, with the words on the station board", title: "Tiny Town: worst-harness", hash: "#town" },
 };
 const SETTLE = 350, WARM = 1, LIMIT = 20000; // ms before a key may answer a request; seconds the next theme has to light up, unseen; ms that it may take to get ready
