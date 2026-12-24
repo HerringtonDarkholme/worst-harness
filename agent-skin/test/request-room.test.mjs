@@ -27,7 +27,7 @@ test("a long warning opens, and what is read then says what stands above it", ()
 });
 test("a page to open keeps its address, and a plan its question, above their answers", () => {
   const t = createText({ size: [PX, PX], page: [900, 400] }), end = (t) => t.add("option", "Allow (Y)", "answers", { foot }); t.add("ask", "login wants you to open a page: Sign in"); t.add("option", `https://login.example/${"path/".repeat(300)}`, undefined, { target: true }); end(t); const link = see(t); assert.match(link[0], /^https:\/\/login\.example/); assert.match(link[1], /^\d+ more lines above$/); assert.match(link.at(-2), /Allow/);
-  const p = createText({ size: [PX, PX], page: [900, 400] }); p.add("ask", "Plan, ready for your approval:"); p.stream("plan", lines(60).map((l) => l.slice(2)).join("\n\n")); end(p); const plan = see(p); assert.match(plan[0], /Plan, ready/); assert.match(plan[1], /more lines above/);
+  const p = createText({ size: [PX, PX], page: [900, 400] }); p.add("ask", "Plan, ready for your approval:"); p.stream("plan", lines(60).map((l) => l.slice(2)).join("\n\n")); end(p); const plan = see(p); assert.match(plan[0], /Plan, ready/); assert.match(plan[1], /^Plan starts \d+ lines up$/);
 });
 test("in the smallest window the reason goes before the warnings, and is counted", () => {
   const said = see(ask(8, { ...BASH, flags: hosts(60), note: "word ".repeat(80) }, { answers: ["Open all of it", "Allow (Y)", "Deny (N)"] })).join("\n"); assert.ok(said.includes("curl https://a.example") && said.includes("Runs outside the sandbox") && !said.includes("word word") && !said.includes("above"), said); assert.match(said, /\d+ more lines\. Ctrl\+O shows them/);

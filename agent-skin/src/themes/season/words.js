@@ -57,7 +57,7 @@ export function createWords() {
     keep: () => own.tall.keep(), restore(k) { own.restore(k, glass.streaming(), left); left = null; }, /** The id of the reply that is still being written. */ streaming() {}, dispose() { left = own.pager.mark(); own.dispose(); guest?.dispose(); guest = null; front = own; }, // for a change of theme
     menu(items, at, note) { if (menu(items, at, note)) both("menu")([], 0, note); else both("menu")(items, at, note); },
     unfold(id, cell) { front.low.unfold(id, cell); const open = front.tall.unfold(id, cell); if (open) glass.grow(); return open; },
-    leap(by) { glass.grow(); front.tall.leap(by); }, scroll(by) { if (by > 0 && by < 1e5) glass.grow(); front.tall.scroll(by); }, update(dt, o) { front.update(dt, o); },
+    leap(by) { glass.grow(); front.tall.leap(by); }, scroll(by) { if (by > 0 && by < 1e5) glass.grow(); front.tall.scroll(by); }, bring(what) { front.tall.bring(what); }, update(dt, o) { front.update(dt, o); },
     /** Shows a second conversation in the same place, or with false the main one again. made(pair): its sheets are new. */
     turn(on, made) { if (on && !guest) { guest = createPair(); made(guest); } const to = on ? guest : own; if (to === front) return; const old = front.low, [from, at] = old.caret; to.low.write(old.prompt, at, from); to.tall.write(old.prompt, at, from); front.show(false); front = to; },
   };

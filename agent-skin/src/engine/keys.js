@@ -106,7 +106,7 @@ const HELP = [
   ["A command or skill", "=/"], ["A shell command", "=!"], ["A file", "=@"], ["An emoji", "=:"], ["Search your earlier prompts", "history:search", true], ["An earlier prompt", "=Up, Down"], ["Put the prompt aside, or back", "chat:stash", true], ["Write in your editor", "chat:externalEditor", true],
   ["Send what is queued now", "chat:sendNow", true], ["Send when the turn is over", "chat:queueSubmit"], ["A new line", "=\\ Enter, Shift+Enter, Ctrl+J"], ["Undo", "chat:undo"], ["Paste a picture", "chat:imagePaste"], ["Cut to the end or start of the line", "=Ctrl+K, Ctrl+U"], ["Cut a word", "=Ctrl+W"], ["Paste what was cut, then older cuts", `=Ctrl+Y, ${SIGNS.alt}+Y`], ["A word back or on", `=${SIGNS.alt}+B, ${SIGNS.alt}+F`],
   ["Copy what the mouse marked: drag, two clicks a word, three a paragraph", "selection:copy"],
-  ["The latest artifact", "app:openArtifact", true], ["Draw everything again", "chat:clearInput", true], ["Scroll", "=PageUp, PageDown"],
+  ["The latest artifact", "app:openArtifact", true], ["Draw everything again", "chat:clearInput", true], ["Scroll", "=PageUp, PageDown"], ["The first line of a plan or question that waits", "=Home"],
 ];
 /** The signs of an action's keys, as the person has bound them. */
 const keysFor = (bindings, action) => [...bindings.keysOf(action), ...Object.keys(FIXED).filter((k) => FIXED[k] === action)];
@@ -322,7 +322,7 @@ export function createKeys({ input, game, glass, menu, helper, tell, act, submit
       const own = names.map((k) => over.own?.[k]).find(Boolean); if (own) return run(own, e); if (over.digits && /^[1-9]$/.test(e.key) && over.items[e.key - 1]) { over.at = e.key - 1; paint(); take(); return true; } if (over.items.length && over.contexts[0] === "Confirmation" && GATE[names[0]]) { run(GATE[names[0]], e); return true; }
       if (over.ask && s().ask?.multi && e.key === " ") { if (over.items[over.at]) choose(over.items[over.at].i); return true; } if (!over.ask) return plain || !!NAMED[e.key]; if (plain || !NAMED[e.key]) drop();
     }
-    if (!input.value && !over && !helper.form) { const g = names.map((k) => GATE[k]).find(Boolean); if (question() && g && run(g, e)) return true; if (question() && e.key === "1") return run("skin:allow", e); if (question() && /^[23]$/.test(e.key)) { answers(Number(e.key) - 1); return true; } if (front()?.kind === "ask" && /^[1-9]$/.test(e.key)) { choose(Number(e.key) - 1); return true; } }
+    if (!input.value && !over && !helper.form) { if (names.includes("home") && /^(plan|ask)$/.test(front()?.kind ?? "")) { glass.bring("first"); view.focus(20); return true; } /* the first line of what waits; Ctrl+Home is the start of everything */ const g = names.map((k) => GATE[k]).find(Boolean); if (question() && g && run(g, e)) return true; if (question() && e.key === "1") return run("skin:allow", e); if (question() && /^[23]$/.test(e.key)) { answers(Number(e.key) - 1); return true; } if (front()?.kind === "ask" && /^[1-9]$/.test(e.key)) { choose(Number(e.key) - 1); return true; } }
     for (const k of names) if (FIXED[k] && run(FIXED[k], e)) return true;
     input.focus(); return false;
   };

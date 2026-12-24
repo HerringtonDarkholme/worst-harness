@@ -3,7 +3,7 @@
 // A press without a move stays what it was: links, tool calls and Season's click to go on work as before. What stands in front of the words (a lever, a dial) goes first. A finger scrolls, it marks nothing.
 import { pointed } from "./pointed.js";
 import { sheets } from "./marks.js";
-const FAR = 4, ON_WORDS = new Set([undefined, null, "unfold", "follow", "copy.text", "newest", "next", "on", "press"]);
+const FAR = 4, ON_WORDS = new Set([undefined, null, "unfold", "follow", "copy.text", "newest", "first", "next", "on", "press"]);
 export function createMarking({ root, scroll = () => {}, focus = () => {} }) {
   if (!root?.getBoundingClientRect || !globalThis.addEventListener) return { text: "", clear() {}, copied: () => false, take: () => "", update() {}, dispose() {} };
   let from = null, sheet = null, busy = false, skip = false, last = null, looked = 0, step = 0; const box = () => root.getBoundingClientRect();
@@ -11,7 +11,7 @@ export function createMarking({ root, scroll = () => {}, focus = () => {} }) {
   const find = (x, y) => { const b = box(); for (const s of sheets) { const p = s.at(x, y, b); if (p?.on) return [s, p]; } return null; };
   let gone = 0; const clear = () => { sheet?.mark(null); sheet = null; gone = 0; }; // gone: copied with Ctrl+C, the mark is still to be seen this long, but counts no more
   const down = (e) => {
-    skip = false; if (busy) return; from = null; if (e.button !== 0 || e.pointerType === "touch" || !here(e)) return; const got = free() && !["copy.text", "newest"].includes(pointed.control?.name) ? find(e.clientX, e.clientY) : null; if (e.detail < 2 && !twice(e)) clear(); if (got) from = { sheet: got[0], at: got[1], x: e.clientX, y: e.clientY, id: e.pointerId };
+    skip = false; if (busy) return; from = null; if (e.button !== 0 || e.pointerType === "touch" || !here(e)) return; const got = free() && !["copy.text", "newest", "first"].includes(pointed.control?.name) ? find(e.clientX, e.clientY) : null; if (e.detail < 2 && !twice(e)) clear(); if (got) from = { sheet: got[0], at: got[1], x: e.clientX, y: e.clientY, id: e.pointerId };
   };
   let past = null; const twice = (e) => { const again = !!past && e.timeStamp - past.t < 500 && Math.hypot(e.clientX - past.x, e.clientY - past.y) < 6; past = { t: e.timeStamp, x: e.clientX, y: e.clientY }; return again; };
   const move = (e) => {
