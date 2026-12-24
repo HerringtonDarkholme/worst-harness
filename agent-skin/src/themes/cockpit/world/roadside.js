@@ -64,7 +64,9 @@ export const halos = (rig, list) => {
 export function buildRoadside(rig, scene, rnd, glows) {
   const parts = partsMaterial(rig, { loop: L }), posts = along(L, 30); scene.add(instances(bay(), parts, posts)); const wall = crowd(noiseWall(), parts, L / 30); scene.add(wall.mesh);
   const far = partsMaterial(rig, { loop: FAR }), over = { road: crowd(bridge(), far, 4), foot: crowd(footbridge(), far, 4), rail: crowd(railway(), far, 4), pipes: crowd(pipes(), far, 4) }; for (const k in over) scene.add(over[k].mesh);
-  const heads = createKit(); for (const x of [-4.55, 8.15]) heads.slab(0.62, 0.05, 0.24, 0.02, { color: 0xffb673, glow: 24 }, [x, 8.89, 0]); const lamps = instances(heads.build(), parts, posts); scene.add(lamps);
+  const heads = createKit(); for (const x of [-4.55, 8.15]) heads.slab(0.62, 0.05, 0.24, 0.02, { color: 0xffb673, glow: 24 }, [x, 8.89, 0]); // Far away a lamp is thinner than a pixel and would come and go as we drive: there it stays about a pixel high, and shines less by the same measure.
+  const pixel = { value: 0 }, thin = partsMaterial(rig, { loop: L, uniforms: { uPixel: pixel }, vert: `attribute vec3 aTint; attribute vec4 aMat; varying vec3 vTint; varying vec4 vMat; uniform float uPixel; void main(){ vTint=aTint; vMat=aMat; place(position,normal); float k=uPixel*length(cameraPosition-vB)/.06; if(k>1.){ vMat.z/=k; place(vec3(position.x,8.89+(position.y-8.89)*k,position.z),normal); } }` });
+  const lamps = instances(heads.build(), thin, posts); scene.add(lamps);
   const beams = halos(rig, posts.flatMap(([[, , z]]) => [-4.55, 8.15].map((x) => ({ p: [x, 8.8, z], c: x < 0 ? [0.34, 0.19, 0.085] : [0.44, 0.245, 0.11], r: 9, k: 0.012, down: 1, loop: L })))); scene.add(beams);
 
   // bare trees on the verge, drawn once and lit by the same lamps
@@ -91,7 +93,7 @@ export function buildRoadside(rig, scene, rnd, glows) {
   const composeOver = (n, d) => { if (n < nextOver) return null; nextOver = n + d.int(9, 34); const m = weave.mood; return lately(d, [["road", 2], ["foot", 1.6 + m.crew], ["rail", 1.6], ["pipes", 0.4 + 2.5 * m.run]]); }; // 270 m to a kilometre apart
   const verges = weave.belt({ name: "verge", loop: L, size: 30, behind: 90, clear: 34, compose: composeVerge, place: (k, r) => { const at = (l) => l.map((e) => ({ ...e, p: [e.p[0], e.p[1], e.p[2] - k * 30] })); wall.put(k, at(r.wall)); trees.put(k, at(r.trees)); parked.put(k, at(r.cars)); } });
   const bridges = weave.belt({ name: "over", loop: FAR, size: 30, behind: 90, clear: 34, compose: composeOver, place: (k, r) => { for (const q in over) over[q].put(k, r === q ? [{ p: [0, 0, -k * 30 - 15] }] : []); } });
-  const follow = (s, period) => { verges(s, period); bridges(s, period); }; follow(rig.uScroll.value); lamps.onBeforeRender = () => follow(rig.uScroll.value, 13440);
+  const follow = (s, period) => { verges(s, period); bridges(s, period); }; follow(rig.uScroll.value); lamps.onBeforeRender = (renderer, _, camera) => { follow(rig.uScroll.value, 13440); pixel.value = 2 / (camera.projectionMatrix.elements[5] * (renderer.getRenderTarget()?.height ?? renderer.domElement.height)); thin.uniformsNeedUpdate = true; };
   return { lamps, beams, hidden };
 }
 
