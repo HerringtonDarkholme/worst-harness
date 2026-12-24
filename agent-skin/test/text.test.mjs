@@ -32,3 +32,7 @@ test("the lines of the chalk have the same form every time", async () => {
   const { frame, stroke, tick } = await import("../src/themes/town/chalk.js"), draw = (y) => { const at = [], g = { beginPath() {}, closePath() {}, fill() {}, moveTo: (a, b) => at.push([a, b - y]), lineTo: (a, b) => at.push([a, b - y]) }; stroke(g, 0, y, 300, y, 3, "#fff", "a"); frame(g, 5, y, 60, 20, 2, "#fff", "b"); tick(g, 9, y, 10, 2, "#fff"); return at.map((p) => p.map((v) => +v.toFixed(6))); };
   assert.deepEqual(draw(10), draw(400)); assert.ok(draw(0).every((p) => p.every(Number.isFinite)));
 });
+test("a cell of calls says that calls failed: a test run of its own may count failed tests beside it", () => {
+  const said = [], real = document.createElement; document.createElement = () => { const c = real(), g = c.getContext(); c.getContext = () => new Proxy(g, { get: (o, k) => (k === "fillText" ? (t) => said.push(String(t)) : o[k]), set: (o, k, v) => { o[k] = v; return true; } }); return c; };
+  try { for (const [n, words] of [[1, "1 call failed"], [2, "2 calls failed"]]) { const { t, see } = make(); said.length = 0; for (let i = 0; i < 3; i++) t.call({ id: `c${i}`, name: "Bash", detail: "npm test", state: i < n ? "bad" : "ok", note: i < n ? "2 failed" : "" }); see(); assert.ok(said.includes(words), said.join(" | ")); assert.ok(!said.includes(`${n} failed`)); } } finally { document.createElement = real; }
+});
