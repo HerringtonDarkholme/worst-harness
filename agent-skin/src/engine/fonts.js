@@ -10,7 +10,7 @@ const SETS = {
   kitchen: { text: "Sometype Mono", label: "National Park", weights: [500, 600, 800], cuts: ["500 40px 'Sometype Mono'", "700 40px 'Sometype Mono'", "italic 400 40px 'Sometype Mono'"], east: "season" }, // a clear hand on slate and paper; code stays even
   town: { text: "Town Mono", label: "National Park", weights: [500, 600, 700, 800], cuts: ["700 40px 'Town Mono'", "400 40px 'Town Chalk'", "800 40px 'Town Chalk'", ["400 40px 'Town Mono'", "\u00e9\u0151\u2500"], ["400 40px 'Town Chalk'", "\u0151"], ["800 40px 'Town Chalk'", "\u0151"], "400 40px 'Town Plate'", "700 40px 'Town Plate'", ["400 40px 'Town Plate'", "\u0151"], ["700 40px 'Town Plate'", "\u0151"], "400 40px 'Sometype Mono'", "500 40px 'Sometype Mono'"], east: "season" }, // chalk on the board, letters like those on enamel signs everywhere else; its faces: src/themes/town/fonts.css
   pixel: { text: "Sometype Mono", label: "National Park", weights: [500, 600, 700, 800], cuts: ["500 40px 'Sometype Mono'", "700 40px 'Sometype Mono'", "italic 400 40px 'Sometype Mono'"], east: "season" }, // a clear hand in the rock; the pixel letters of the labels are drawn by the theme itself
-  encore: { text: "Encore Code", label: "Encore Loud", weights: [400], cuts: [...["400", "700", "italic 400", "italic 700"].map((w) => `${w} 40px 'Encore Text'`), "700 40px 'Encore Code'"], east: "season" }, // wood type above a typed lyric sheet; its faces: src/themes/encore/fonts.css and faces.js
+  encore: { text: "Encore Code", label: "Encore Loud", weights: [400], cuts: [...["400", "700", "italic 400", "italic 700"].map((w) => `${w} 40px 'Encore Text'`), "700 40px 'Encore Code'", "400 40px 'Encore Hand'", "400 40px 'Encore Type'"], east: "season" }, // wood type above a typed lyric sheet; its faces: src/themes/encore/fonts.css and faces.js
   blocks: { text: "Falling Code", label: "Falling Label", weights: [500, 600, 700], cuts: ["500 40px 'Falling Text'", "700 40px 'Falling Text'", "700 40px 'Falling Code'"], east: "season" }, // round letters that stay clear on glass; narrow ones on the plates. Its faces: src/themes/blocks/fonts.css
   tower: { text: "Tower Mono", label: "Alegreya", weights: [500, 600, 700, 800], cuts: ["italic 600 40px 'Alegreya'"], // a book hand, and a typewriter with some weight
     system: { ja: ["Hiragino Mincho ProN", "YuMincho", "Noto Serif CJK JP", "Songti SC"], zh: ["Kaiti SC", "Songti SC", "KaiTi", "Noto Serif CJK SC"], ko: ["AppleMyungjo", "Batang", "Noto Serif CJK KR"] } },
@@ -20,7 +20,7 @@ let theme, now; export let TEXT, LABEL; const stacks = new Map();
 /** Takes the faces of a theme. A theme's files read TEXT and LABEL when they are first imported, so this comes before that. */
 export const useFonts = (name) => { theme = name; now = SETS[name] ?? SETS.cockpit; TEXT = `'${now.text}', 'IBM Plex Mono', monospace`; LABEL = `'${now.label}', 'Barlow Condensed', sans-serif`; stacks.clear(); };
 useFonts(globalThis.document?.documentElement?.dataset?.theme);
-export const loadFonts = () => Promise.all([`400 40px '${now.text}'`, ...now.weights.map((w) => `${w} 40px '${now.label}'`), ...(now.cuts ?? []), ...(now.title ? [400, 700].map((w) => `${w} 40px '${now.title}'`) : [])].map((f) => document.fonts.load(...[f].flat()))); // a cut may say with which letters: files that hold only some of them are else not read
+export const loadFonts = () => (watch(), Promise.all([`400 40px '${now.text}'`, ...now.weights.map((w) => `${w} 40px '${now.label}'`), ...(now.cuts ?? []), ...(now.title ? [400, 700].map((w) => `${w} 40px '${now.title}'`) : [])].map((f) => document.fonts.load(...[f].flat())))); // a cut may say with which letters: files that hold only some of them are else not read
 
 // ---- Japanese, Chinese and Korean. These faces are large, so they lie beside the page (fonts/<theme>/, or the folder that `east` names) and are only read when such letters first appear. Until
 // then, and in scenes without their own, the system's faces are used, the right one for the language.
@@ -31,9 +31,13 @@ const LIGHT = "Hiragino Maru Gothic ProN"; // it has no heavy cut
 const asked = new Set(), told = new Set(); let version = 0;
 /** Counts up when a face has arrived: what was measured or drawn before is out of date. */
 export const fontVersion = () => version, onFonts = (fn) => { told.add(fn); return () => told.delete(fn); };
+const arrived = () => { version++; for (const fn of told) fn(); };
+// The faces of the page itself: one that nothing asked for before its first letter comes late, and that letter stands in another face until it is written again.
+const seen = new WeakSet(); let soon = 0;
+const watch = () => { for (const face of document.fonts) if (!seen.has(face)) { seen.add(face); if (face.status !== "loaded") face.loaded.then(() => { soon ||= setTimeout(() => { soon = 0; arrived(); }, 20); }, () => {}); } };
 const read = async (name, i) => {
   const [file, weight] = FILES[name][i], id = `${name} ${i}`; if (asked.has(id)) return; asked.add(id);
-  try { const face = new FontFace(name, `url("${new URL(`fonts/${now.east === true ? theme : now.east}/${file}`, location.href)}")`, { weight }); await face.load(); document.fonts.add(face); version++; for (const fn of told) fn(); } catch { /* the system's face stays */ }
+  try { const face = new FontFace(name, `url("${new URL(`fonts/${now.east === true ? theme : now.east}/${file}`, location.href)}")`, { weight }); await face.load(); document.fonts.add(face); arrived(); } catch { /* the system's face stays */ }
 };
 /** Asks for the faces of a language. The net under them, with every rare character, comes after them and in a quiet moment. */
 export const need = async (lang, even = false, weight = 500) => { if (!now.east || !lang || !globalThis.document) return; const [first, ...rest] = (even ? EVEN : OWN)[lang]; await read(first, weight >= 600 && FILES[first][1] ? 1 : 0); if (lang === "ja") setTimeout(() => read(rest[0], 0), 1500); };

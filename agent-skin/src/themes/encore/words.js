@@ -6,7 +6,7 @@
 //   windowOf, wholeOf   the tasks
 import * as THREE from "three";
 import { fold, rowOf } from "../../engine/edit.js";
-import { onFonts, polyglot, TEXT } from "../../engine/fonts.js";
+import { fontVersion, onFonts, polyglot, TEXT } from "../../engine/fonts.js";
 import { breakLines, cut, langOf, plain, head } from "../../engine/script.js";
 import { createText, trim } from "../../engine/text.js";
 import { CUTS, HAND, LOUD, POSTER, print, SAID, SHEET, typed, TYPED } from "./faces.js";
@@ -173,7 +173,7 @@ export function createOptions({ paper }) {
   const measure = (a, w, px) => a.options.map((o, i) => { ruler.font = typed(px, 700); const name = rowsOf(ruler, o, w - px * 3.4); ruler.font = typed(px * 0.9); const detail = a.details?.[i] ? rowsOf(ruler, a.details[i], w - px * 3.4) : []; return { name, detail, h: (name.length * 1.24 + detail.length * 1.08 + 0.9) * px + 6 }; });
   return {
     /** How high all of them stand on this part of the board; need: what the question above them takes. null: they do not fit, so the whole question stays there as text, where it can be scrolled. */
-    lay(a, rect, size, need = 0) { if (!a?.options.length) { plan = null; last = ""; return (high = 0); } const w = rect[2] - rect[0], h = rect[3] - rect[1], key = [w, h, size, need, a.question, ...a.options, ...(a.details ?? [])].join("|"); if (key === last) { if (plan) Object.assign(plan, { a, rect }); return high; } last = key; for (const k of [1, 0.9, 0.8, 0.72]) { const px = size * k, list = measure(a, w, px), sum = list.reduce((n, o) => n + o.h, 0); if (px >= 12 && sum <= Math.min(h * 0.7, h - need)) { plan = { a, rect, px, list }; return (high = sum); } } plan = null; return (high = null); },
+    lay(a, rect, size, need = 0) { if (!a?.options.length) { plan = null; last = ""; return (high = 0); } const w = rect[2] - rect[0], h = rect[3] - rect[1], key = [fontVersion(), w, h, size, need, a.question, ...a.options, ...(a.details ?? [])].join("|"); if (key === last) { if (plan) Object.assign(plan, { a, rect }); return high; } last = key; for (const k of [1, 0.9, 0.8, 0.72]) { const px = size * k, list = measure(a, w, px), sum = list.reduce((n, o) => n + o.h, 0); if (px >= 12 && sum <= Math.min(h * 0.7, h - need)) { plan = { a, rect, px, list }; return (high = sum); } } plan = null; return (high = null); },
     get up() { return up > 0.5 && !!plan; }, pick(x, y) { return plan && up > 0.5 ? plan.list.findIndex((_, i) => sheets[i]?.hit(x, y)) : -1; },
     update(dt, { on, hot, chosen, still, shown = 1 }) {
       up = still ? (on && plan ? 1 : 0) : damp(up, on && plan ? 1 : 0, 14, dt); if (!plan || up < 0.02) { for (const s of sheets) s.show(false); return; } const { a, rect, px, list } = plan; let y = a.top ?? rect[3] - high;

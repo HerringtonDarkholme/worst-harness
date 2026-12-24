@@ -2,6 +2,7 @@
 //   Context is tape: what is used has gone from the left reel to the right one. The reels turn while the agent works, each as fast as its own winding asks for. Rewind turns them back, fast, for a moment.
 // Places are points from the upper left corner of the case. It is seen from above: a circle is FLAT as high as it is wide.
 import * as THREE from "three";
+import { onFonts } from "../../../engine/fonts.js";
 import { print as printed } from "../faces.js";
 const FLAT = 0.335, REEL = 75, GAP = 8.5, WAY = 5, POSTS = [[209, 55], [250, 55]], RED = 0.725, SWING = 0.80, DIAL = [340.5, 67, 408.5, 118], DEEP = 3.4, LOW = (REEL * FLAT).toFixed(3); // REEL: radius. GAP: how far the lower flange is seen under the upper one. DEEP: how far a key goes down. DIAL: the meter, let into the metal plate on the right
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), wound = (much) => Math.sqrt(0.115 + 0.585 * much); // radius of the tape on a reel, as a share of the reel
@@ -66,7 +67,7 @@ export function create(kit) {
     const W = (DIAL[2] - DIAL[0]) * u, H = (DIAL[3] - DIAL[1]) * u, R = 25.6, P = (v, r) => { const a = -SWING + 2 * SWING * v; return [W / 2 + Math.sin(a) * r * u, 40 * u - Math.cos(a) * r * u]; }, A = (v) => -Math.PI / 2 - SWING + 2 * SWING * v, ink = "#2a1812", red = "#a3170c";
     scale.draw(W, H, (g) => { const arc = (r, a, b, w, c) => { g.lineWidth = w * u; g.strokeStyle = c; g.beginPath(); g.arc(W / 2, 40 * u, r * u, A(a), A(b)); g.stroke(); }; arc(R, 0, RED, 0.55, ink); arc(R + 0.75, RED, 1, 2, red); for (let i = 0; i <= 20; i++) { const v = spot(i / 20, warned), long = i % 5 === 0 || i === 16, c = i / 20 >= warned - 1e-6 ? red : ink; g.lineWidth = (long ? 0.7 : 0.42) * u; g.strokeStyle = c; g.beginPath(); g.moveTo(...P(v, R)); g.lineTo(...P(v, R + (long ? 3 : 1.7))); g.stroke(); } g.textAlign = "center"; const px = 5.6 * u; if (px * kit.renderer.getPixelRatio() > 6.5) for (const [v, t] of [[0, "0"], [0.25, "25"], [0.5, "50"], [1, "100"]]) { g.font = printed(px); g.fillStyle = v === 1 ? red : ink; const [x, y] = P(spot(v, warned), R + (v ? 5.6 : 6)); g.fillText(t, x, y + px * 0.34); } g.font = printed(7 * u); g.fillStyle = ink; g.fillText("%", W / 2 - 12 * u, 29 * u); });
   };
-  document.fonts?.ready.then(() => { if (L) letter(); });
+  const offFonts = onFonts(() => { if (L) letter(); });
   return {
     quads: [top, dial, halo, ...keys.map((k) => k.quad)], get moving() { return moving; }, /** How far a key is down, in window pixels: its word goes with it. */ shift: (name) => (keys.find((k) => k.name === name)?.at ?? 0) * DEEP * (L?.u ?? 1), /** Where the needle is, 0 to 1. */ get needle() { return needle; }, /** The meter in the window: for the hand. */ get dial() { const u = L?.u ?? 1; return [D[0] + DIAL[0] * u, D[1] + DIAL[1] * u, D[0] + DIAL[2] * u, D[1] + DIAL[3] * u]; },
     lay(l) {
@@ -82,6 +83,6 @@ export function create(kit) {
       if (warn !== warned) { warned = warn; letter(); } const aim = used === null ? 0 : spot(used, warn); if (still) needle = aim; else for (let t = d; t > 1e-5; t -= 1 / 120) { const s = Math.min(t, 1 / 120); nv += ((aim - needle) * 46 - nv * 6.4) * s; needle += nv * s; } dial.u.swing.value = -SWING + 2 * SWING * clamp(needle, -0.02, 1.03); dial.u.shown.value = shown;
       for (const [i, n] of ["x", "y"].entries()) look.value[n] = damp(look.value[n], still ? 0 : to[i], 5, dt); return (moving = busy || Math.abs(aim - needle) > 0.002);
     },
-    dispose() { for (const w of [scale, ...keys.map((k) => k.word)]) w.t.dispose(); },
+    dispose() { offFonts(); for (const w of [scale, ...keys.map((k) => k.word)]) w.t.dispose(); },
   };
 }
