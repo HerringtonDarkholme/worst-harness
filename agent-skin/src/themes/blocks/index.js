@@ -53,7 +53,6 @@ export function mount({ root, game }) {
   try { size = SIZES[localStorage.getItem(TEXT_KEY)] ? localStorage.getItem(TEXT_KEY) : "normal"; } catch { /* a private window forgets */ }
   const offHear = game.on((e) => { glass.hear(e); if (/^(gate\.ask|plan\.show|ask|link|form)$/.test(e.type)) { seenAt = now; keyed = null; again = false; menu.toggle(false); } });
   // A key or a click that was meant for something else must not answer what has just appeared: nothing answers in the first moment, and nothing that began before it.
-  let planned = 0;
   const tooSoon = (since) => !!harness.waiting && (now - seenAt < GUARD || since <= seenAt), fresh = () => { stale ||= 0.05; };
   // The answers stand on the sheet already. The arrow keys light them up there.
   const markRow = glass.menus = (items, i) => {
@@ -82,7 +81,7 @@ export function mount({ root, game }) {
     reset() { climax.cue(null); cabs.length = 0; waits = []; shapes.clear(); keyed = null; crew(); queue(); if (laid) { wells.calm(); wells.level = 0; } }, choices(e, s) { take(s.choices, s.loadout); }, loadout(e, s) { take(s.choices, s.loadout); for (const n of ["mode", "effort"]) if (e[n] !== undefined) drag?.settled(n); if ((e.mode ?? e.effort ?? e.haste) !== undefined && !e.replay) say("set"); },
     prompt(e) { const w = waits.find((w) => w.text === e.text); queue(); if (!e.replay && laid) wells.say(w ?? null); }, queue, "queue.back": queue, tool: begins, scry: begins, "tool.end": (e) => ends(e), "tool.error": (e) => ends(e, false), denied: (e) => ends(e, false), diff(e) { if (!e.id && !e.replay) begins({ ...e, id: `edit ${++turns}`, name: "Edit", done: true }); ends(e); },
     "text.stream"(e) { if (!e.replay && laid) wells.write(true); }, text(e) { wells.write(false); void e; }, "minion.start"(e) { crew(); if (!e.replay && laid && !e.by) wells.call(`agent ${e.id}`, "agent", { at: 0, ends: true }); /* it lands at once: from now on the work goes on in a well of its own */ }, "minion.end"() { crew(); }, "minion.update": () => crew(),
-    "gate.answer"(e) { answered(e.choice); }, "plan.end"(e) { answered(e.ok ? "allow" : "deny"); }, "form.end"(e) { answered(e.ok ? "allow" : "deny"); }, withdraw() { keyed = null; again = false; }, "plan.show"() { glass.bring("question"); planned = 0.4; }, ask() { glass.bring("question"); },
+    "gate.answer"(e) { answered(e.choice); }, "plan.end"(e) { answered(e.ok ? "allow" : "deny"); }, "form.end"(e) { answered(e.ok ? "allow" : "deny"); }, withdraw() { keyed = null; again = false; }, "plan.show"() { glass.bring("question"); }, ask() { glass.bring("question"); },
     "goal.end"(e) { if (e.met && !e.replay) climax.goal(recorded && sound.on && loudness.on ? 1 : 0); }, "goal.set"() { climax.cue(null); },
     "turn.end": done, "quest.end"(e, s) { if (e.ok !== false && !s.known.turn) done(e); }, "rest.start"(e) { climax.cue(null); if (!e.replay) wells.compact(true); }, "rest.end"() { wells.compact(false, depth.used !== null && depth.used * TALL < wells.height - 1 ? depth.used : null); }, interrupt() { climax.cue(null); keyed = null; wells.write(false); wells.calm(false); wells.compact(false, null); crew(); }, connection(e) { wells.cut = e.state === "lost" || e.state === "ended"; },
   };
@@ -227,7 +226,6 @@ export function mount({ root, game }) {
     // ---- what is lit: one thing at a time
     { if (flash && (flash.t -= dt) <= 0) flash = null; const key = flash?.on ?? (hot === "always" ? null : hot), c = key ? (key === "deny" ? [1, 0.62, 0.56] : [0.6, 1, 0.78]) : [0.78, 0.92, 1], h = drag.held ? grabbed : hover, box = key ? rectOf(key) : h?.at && h.name && h.name !== "chat" && !h.line && !menu.open && !/^(shells|loose|diff|pr)$/.test(h.over) ? h.at : null; front.light(box && [box[0] - 3, box[1] - 3, box[2] + 3, box[3] + 3], dt, still, c); }
     door.update(dt); { const g = P.gate, r = P.rect(g.x, g.y, g.x + g.s * 3, g.y + g.s * 2, g.z), m = Math.max(0, (28 - (r[3] - r[1])) / 2); door.place(on && laid && !menu.open ? [r[0] - 4, r[1] - m, r[2] + 4, r[3] + m] : null, "over"); }
-    if (planned > 0) { planned -= dt; if (glass.scrolled > 0 && glass.scrolled <= 5) { glass.scroll(-1e9); planned = 0; } } /* a long plan is read from its start; one that is only a little too long shows its end, or "no" would be hidden and "yes" not */
     climax.update(dt); sound.update?.({ pan: 0, sim: 0, calm: 1 });
   };
   const render = () => { if (soon && !stage.shown) return; glass.send(); chat.send(); if (signs.take()) stage.touch(); if (front.take()) stage.touch(); if (drawnAt === now) stage.touch(); /* somebody asks for this very picture once more */ drawnAt = now; stage.draw({ still: wells.still, moving: wells.air, dt: dt_, samples: wells.air.length > 3 || (wells.glow && wells.air.length > 2) ? 2 : wells.air.length > 2 ? 4 : 8, fine: 10, words: [[signs.scene], [front.scene, front.camera]], reduced: still }); dt_ = 0; };
