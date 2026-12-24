@@ -109,7 +109,7 @@ export function mount({ root, game }) {
     if (casts.fire && !mine) desk.burn(0.10 + 0.05 * Math.sin(now * 17)); { const at = mine ? desk.pen : null; set.quill(...(at ?? [0.72, 0.44]), casts.fire ? 1.4 : at ? 0.35 : clamp(shown / 150), at && desk.lines > 1 ? 1 : 0); }
     desk.update(dt, s, { text: mine, caret: glass.prompt ? glass.caret : [mine.length, mine.length], compose: mark, typing: !!glass.prompt, hint: onPage ? idle : "", foot: on && !cut && !waiting, over: hover, marked: harness.marked ?? null, waiting: !!waiting, chosen: harness.chosen, again, lit: on ? 0.25 + 0.75 * clamp(started - 0.8) : 0.25, surge: boost, fire, lamp: magic.lamp }); magic.flush();
 
-    camera.updateMatrixWorld(); door.update(dt); casts.gaze = door.heat; door.place(on ? around(camera, BOWL, 0.078, root.clientWidth, root.clientHeight, 0.5) : null);
+    camera.updateMatrixWorld(); door.update(dt); casts.gaze = door.heat; casts.asks = door.hint; door.place(on ? around(camera, BOWL, 0.078, root.clientWidth, root.clientHeight, 0.5) : null);
 
     // ---- company
     knights.sync(s.minions); knights.leisure(quietFor > 150 && !still); if (quietFor > 150) met("Two knights went for a walk."); if (quietFor > 60 && new Date().getHours() === 3 && !seen.has("Somebody put the books back in order.")) { met("Somebody put the books back in order."); casts.memory(); } knights.update(dt);
