@@ -34,7 +34,7 @@ Shows Claude Code or Codex at work in the current folder as a place in your brow
   --append-system-prompt text    added to the agent's own system prompt in every session it starts
   --plain-voice                  the agent talks as usual, not in the voice of the theme
   --demo                         shows it with a pretend session; no agent is needed or started
-  --film [session]               plays a finished Claude Code session of this folder as a film of 20 to 30 seconds, in Falling Blocks.
+  --film [session]               plays a finished Claude Code session of this folder as a film of about 30 seconds, in Falling Blocks.
                                  Without a name the last one, else its id or its file. It is only read, and no message, answer,
                                  command, name or path is in the film
   --film-words                   the film also shows the beginning of your own messages, the names of files and the text of the goal.

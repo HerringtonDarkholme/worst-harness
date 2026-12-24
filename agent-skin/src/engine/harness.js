@@ -87,7 +87,7 @@ export function createHarness({ game, input, glass, live, sound, words, effects 
     withdraw(e) { glass.drop("gate"); answers(); glass.settle(e.id, { state: "off", word: "withdrawn" }); helper.withdraw(e.id); if (!waiting()) { say("dim", "The agent no longer needs an answer."); view.release(); } },
     interrupt(e) { answers(); glass.quiet((id) => e.keep?.includes(id)); say("bad", "Interrupted."); draft = null; helper.withdraw(); glass.note(""); glass.write(input.value); view.focus(6); },
     ...tale.on,
-    "goal.set"(e) { say("ask", `Goal: ${e.text}`); view.focus(4); }, "goal.check"(e) { say("dim", `Goal check ${e.checks}: not there yet.${e.reason ? ` ${stop(clip(e.reason))}` : ""}`); },
+    "goal.set"(e) { say("ask", e.text ? `Goal: ${e.text}` : "Goal set"); view.focus(4); }, "goal.check"(e) { say("dim", `Goal check ${e.checks}: not there yet.${e.reason ? ` ${stop(clip(e.reason))}` : ""}`); },
     "goal.end"(e) { say(e.met ? "ok" : e.cleared ? "dim" : "bad", e.met ? `Goal reached${e.checks > 1 ? ` after ${e.checks} checks` : ""}. ${clip(e.reason)}`.trim() : e.cleared ? "Goal cleared." : `The goal was given up. ${clip(e.reason)}`.trim()); view.focus(9); },
     ship(e) { glass.add("ok", `${e.text}.`, undefined, e.url && { press: { name: "follow", payload: { url: e.url } } }); aloud(e.text); }, memory(e) { say("dim", `Remembered: ${e.list.slice(0, 4).join(", ")}${e.list.length > 4 ? ` and ${e.list.length - 4} more` : ""}.`); },
     retry(e) { say("warn", `The API did not answer (${e.reason}). Try ${e.attempt}${e.of ? ` of ${e.of}` : ""}${e.wait >= 1 ? ` in ${time(Math.round(e.wait))}` : ""}.`); }, swap(e) { say("warn", `Moved ${e.from ? `from ${e.from} ` : ""}to ${e.to}. ${e.reason ?? ""}`.trim()); },

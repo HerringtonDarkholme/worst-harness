@@ -4,13 +4,16 @@ import { createGame } from "../src/core.js"; import { FilmError, filmOf, findSes
 const box = (t) => { const dir = mkdtempSync(join(tmpdir(), "film-")); t.after(() => rmSync(dir, { recursive: true, force: true })); return dir; }, of = (film, type) => film.events.filter(([, e]) => e.type === type).map(([, e]) => e);
 test("20 to 30 seconds, in order, with counted numbers", async (t) => {
   for (const kind of ["goal", "plain", "broken-end"]) {
-    const path = writeSession(box(t), kind), { events, length, counts } = await filmOf(path), film = { events }; assert.ok(length >= 19 && length <= 30, `${kind}: ${length} s`); assert.ok(events.every(([at], i) => !i || at >= events[i - 1][0]));
+    const path = writeSession(box(t), kind), { events, length, counts } = await filmOf(path), film = { events }; assert.ok(length >= 19 && length <= 31, `${kind}: ${length} s`); assert.ok(events.every(([at], i) => !i || at >= events[i - 1][0]));
     const lines = readFileSync(path, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)), main = lines.flatMap((l) => (l.type === "assistant" ? l.message.content : [])).filter((p) => p.type === "tool_use").length;
     assert.equal(counts.calls, main + 6 + 9); assert.equal(counts.files, 3 + 4); assert.equal(counts.agents, 2); assert.deepEqual([counts.added, counts.removed], [12 + 5 + 4 * 20 + 4 * 6, 4 + 9 + 4 * 2 + 4]); assert.equal(counts.messages, 2);
     const plates = of(film, "session").filter((e) => e.film).map((e) => parseInt(e.film.left, 10)); assert.equal(plates.at(-1), counts.calls, "every call is counted at the end"); assert.ok(plates.every((n, i) => !i || n >= plates[i - 1]));
     assert.ok(of(film, "tool.error").length); assert.ok(of(film, "tool.end").some((e) => e.note === "passed")); assert.equal(of(film, "rest.start").length, 1); assert.equal(of(film, "minion.start").length, 2);
     assert.equal(of(film, "goal.end").length, kind === "broken-end" ? 0 : 1, "no light when the last test failed"); assert.equal(of(film, "goal.set").length, kind === "goal" ? 1 : 0); assert.match(of(film, "session").at(-1).card.facts.flat().join(" "), /tool calls 7 files changed 2 subagents .* agent time/);
     const game = createGame(); for (const [, e] of events) game.send(e); assert.equal(game.state.tools.size, 0, "no call is left open"); assert.equal(game.state.minions.size, 0);
+    // The light needs a full well, and the numbers that grow end where the last picture stands
+    const at = events.findIndex(([, e]) => e.type === "goal.end"), rows = (e) => (1 - e.health) * 16.5, heights = events.filter(([, e]) => e.type === "usage"); if (at > 0) assert.ok(rows(events.slice(0, at).findLast(([, e]) => e.type === "usage")[1]) > 15, "full when the goal is reached"); const low = events.findIndex(([, e]) => e.type === "rest.end"); assert.ok(rows(events.slice(0, low).findLast(([, e]) => e.type === "usage")[1]) < 3, "a compaction empties it"); assert.ok(heights.every(([t, e], i) => !i || rows(e) - rows(heights[i - 1][1]) < 1), "it never jumps up");
+    const last = of(film, "session").filter((e) => e.film).at(-1).film.facts; for (const f of last) assert.ok(of(film, "session").at(-1).card.facts.some((g) => g.join() === f.join()), f.join(" "));
   }
 });
 test("nothing private in it, and with words only the named things", async (t) => {

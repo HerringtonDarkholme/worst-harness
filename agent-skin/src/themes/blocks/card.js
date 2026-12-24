@@ -1,23 +1,49 @@
 // The last picture of a film (server/film.js): the name, what was counted in the session, and the command that starts it. The room stays behind it, out of the light.
-//   createCard(front).update(dt, { title, subtitle, command, facts: [[number, what]] }, [W, H, U], still)
+// The name is built of the blocks themselves (glass.js), square by square, and they fall into their places.
+//   createCard({ front, renderer, glass })      ready(card, [W, H], k)   makes the pieces before they are needed      update(dt, { title, subtitle, command, facts: [[number, what]] }, [W, H], k, still)      scene   comes over everything else
+import * as THREE from "three";
 import { TEXT } from "../../engine/fonts.js";
-import { clamp, ease, INK, put, tiny, wide } from "./words.js";
-import { KIND } from "./glass.js";
-const LOOKS = [[[[0, 0], [1, 0], [2, 0], [2, 1]], KIND.read], [[[0, 0], [1, 0], [1, 1], [2, 1]], KIND.search], [[[0, 0], [1, 0], [0, 1], [1, 1]], KIND.edit], [[[0, 0], [1, 0], [2, 0], [1, 1]], KIND.bash], [[[0, 1], [1, 1], [1, 0], [2, 0]], KIND.agent]], MONO = () => TEXT;
-export function createCard(front) {
-  const leaf = front.leaf(30); let t = 0;
+import { clamp, ease, INK, put, wide } from "./words.js";
+import { shades } from "./glass.js";
+import { TONE } from "./tone.js";
+const LOOKS = ["read", "edit", "bash", "search", "agent", "web", "skill"], FALL = 0.42, STEP = 0.03, FINE = 14, GAP = 0.55;
+/** Letters of squares: rows from the top, the small ones five high, t and h seven */
+const FONT = { a: "111 001 111 101 111", b: "100 100 111 101 101 101 111", c: "111 100 100 100 111", d: "001 001 111 101 101 101 111", e: "111 101 111 100 111", g: "111 101 111 001 111", h: "100 100 111 101 101 101 101", i: "1 0 1 1 1 1 1", k: "100 100 101 110 100 110 101", l: "1 1 1 1 1 1 1", m: "11111 10101 10101 10101 10101", n: "111 101 101 101 101", o: "111 101 101 101 111", p: "111 101 111 100 100", r: "111 100 100 100 100", s: "111 100 111 001 111", t: "010 010 111 010 010 010 011", u: "101 101 101 101 111", v: "101 101 101 101 010", w: "10101 10101 10101 10101 11111", y: "101 101 111 001 111", "-": "11 00 00", " ": "00" };
+/** The letters as pieces of at most four by four squares that hang together: [{ cells, x, y, letter, part }] */
+const build = (text) => { let x = 0; const out = []; [...text].forEach((l, letter) => { const rows = FONT[l].split(" ").reverse(), w = rows[0].length, left = new Set(); rows.forEach((row, y) => [...row].forEach((c, i) => { if (c === "1") left.add(`${i},${y}`); })); const cut = rows.length > 5 ? 4 : 2; let part = 0;
+  while (left.size) { const first = [...left][0], [a0, b0] = first.split(",").map(Number), zone = (a, b) => Math.floor(a / 3) * 2 + (b >= cut ? 1 : 0), q = [first], cells = []; left.delete(first); while (q.length) { const [a, b] = q.pop().split(",").map(Number); cells.push([a, b]); for (const n of [`${a + 1},${b}`, `${a - 1},${b}`, `${a},${b + 1}`, `${a},${b - 1}`]) if (left.has(n) && zone(...n.split(",").map(Number)) === zone(a0, b0)) { left.delete(n); q.push(n); } } const mx = Math.min(...cells.map((c) => c[0])), my = Math.min(...cells.map((c) => c[1])); out.push({ cells: cells.map(([a, b]) => [a - mx, b - my]), x: x + mx, y: my, letter, part: part++ }); }
+  x += w + GAP; }); return { parts: out, w: x - GAP, h: Math.max(...[...text].map((l) => FONT[l].split(" ").length)) }; };
+export function createCard({ front, renderer: r, glass }) {
+  const leaf = front.leaf(30), scene = new THREE.Scene(), stuff = new THREE.Scene(), cam = new THREE.PerspectiveCamera(), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), qs = new THREE.Scene().add(quad), qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); quad.frustumCulled = false; let t = 0, made = "", pieces = [], at = null, sheets = [], one = null, settled = false;
+  const add = new THREE.ShaderMaterial({ uniforms: { t: { value: null }, k: { value: 1 } }, vertexShader: "varying vec2 v; void main() { v = uv; gl_Position = vec4(position.xy, 0., 1.); }", fragmentShader: "varying vec2 v; uniform sampler2D t; uniform float k; void main() { gl_FragColor = min(texture2D(t, v), vec4(12.)) * k; }", depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor });
+  const rt = (w, h, deep) => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: deep }), wipe = (x) => { r.setRenderTarget(x); r.clear(); };
+  /** A part of the window with glass in it. rect: in pixels of the window, from its top */
+  const sheet = (rect, W, H, k) => { const w = Math.round((rect[2] - rect[0]) * k), h = Math.round((rect[3] - rect[1]) * k), sum = rt(w, h, false), mat = new THREE.ShaderMaterial({ uniforms: { t: { value: sum.texture }, a: { value: 1 } }, vertexShader: "varying vec2 v; void main() { v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: `varying vec2 v; uniform sampler2D t; uniform float a; ${TONE} void main() { vec4 c = texture2D(t, v); gl_FragColor = vec4(tone(c.rgb, vec2(.5)) * step(.002, c.a), c.a) * a; }`, depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }), m = new THREE.Mesh(new THREE.PlaneGeometry(rect[2] - rect[0], rect[3] - rect[1]), mat); m.position.set((rect[0] + rect[2]) / 2, H - (rect[1] + rect[3]) / 2, 0); m.frustumCulled = false; scene.add(m);
+    return { m, draw(list, n) { stuff.clear(); for (const p of list) stuff.add(p); if (!one || one.width < w || one.height < h) { one?.dispose(); one = rt(Math.max(w, one?.width ?? 1), Math.max(h, one?.height ?? 1), true); } wipe(sum); for (let i = 1; i <= n; i++) { const j = (b) => { let f = 1, x = 0; for (let q = i; q > 0; q = Math.floor(q / b)) { f /= b; x += f * (q % b); } return (x - 0.5) / k; }; cam.setViewOffset(W, H, rect[0] + j(2), rect[1] + j(3), one.width / k, one.height / k); wipe(one); r.render(stuff, cam); add.uniforms.t.value = one.texture; add.uniforms.k.value = 1 / n; quad.material = add; sum.viewport.set(0, h - one.height, one.width, one.height); r.setRenderTarget(sum); r.render(qs, qc); sum.viewport.set(0, 0, w, h); } r.setRenderTarget(null); }, drop() { sum.dispose(); mat.dispose(); m.geometry.dispose(); scene.remove(m); } };
+  };
+  const clear = () => { for (const x of [...pieces, ...sheets]) x.drop(); pieces = []; sheets = []; };
+  const ready = ({ title, facts }, [W, H], k) => {
+    const key = `${title}|${facts}|${W}|${H}|${k}`; if (key === made) return; made = key; clear(); settled = false; const D = Math.max(W, H) * 3; cam.fov = (2 * Math.atan(H / 2 / D) * 180) / Math.PI; cam.aspect = W / H; cam.near = D * 0.5; cam.far = D * 1.5; cam.position.set(W / 2, H / 2, D); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    const flat = W >= H * 0.9, u = Math.min(W / (flat ? 17 : 10.5), H / 10), x = W / 2, rows = flat ? 1 : Math.ceil(facts.length / 2), per = flat ? facts.length : 2, step = flat ? u * (facts.length > 3 ? 3.5 : 4) : u * 4.4; at = { u, x, flat, per, step, facts: [] };
+    const known = [...title].every((l) => FONT[l]), plan = known ? build(title) : { parts: [], w: 1, h: 0 }, q = Math.round(Math.min(u * 0.34, (W * 0.86) / plan.w) * k) / k, high = known ? plan.h * q : u * 1.4, top = H / 2 - (high + u * (4.4 + (rows - 1) * 1.6)) / 2; at.title = known ? null : top + high; const x0 = x - (plan.w * q) / 2, base = H - top - high;
+    for (const o of plan.parts) { const look = LOOKS[o.letter % LOOKS.length], p = glass.block(look, o.cells, q, { bright: true, shade: o.part % shades(look).length }); p.to = [x0 + o.x * q, base + o.y * q]; p.late = o.letter * STEP + o.y * STEP * 0.8; pieces.push(p); }
+    at.sub = top + high + u * 0.9; const y0 = at.sub + u * 0.1; facts.forEach((f, i) => { const row = Math.floor(i / per), many = Math.min(per, facts.length - row * per); at.facts.push([x + ((i % per) - (many - 1) / 2) * step, y0 + u * (1.4 + row * 1.6)]); }); at.command = y0 + u * (2.95 + (rows - 1) * 1.6);
+    const px = (v) => Math.round(v * k) / k; sheets = [sheet([px(Math.max(0, x0 - q)), px(Math.max(0, top - q * 5)), px(Math.min(W, x + (plan.w * q) / 2 + q)), px(top + high + q)], W, H, k)]; sheets[0].draw(pieces, 1); at.q = q;
+  };
+  const show = (a) => { for (const s of sheets) { s.m.material.uniforms.a.value = a; s.m.visible = a > 0.004; } }; show(0);
   return {
-    update(dt, { title, subtitle = "", command, facts }, [W, H], still) {
-      t += dt; const wide_ = W >= H * 0.9, u = Math.min(W / (wide_ ? 17 : 10.5), H / 10), a = still ? 1 : ease(t / 0.7);
-      leaf.set(0, 0, W, H, `${title}|${subtitle}|${command}|${facts}|${W}|${H}`, (g, w, h) => {
+    scene, ready(...o) { ready(...o); show(0); }, get on() { return t > 0; }, /** Where there is still room: [y, size of letters] */ get below() { return [at.command + at.u * 0.95, at.u * 0.3]; }, hide() { t = 0; settled = false; leaf.show(0); show(0); },
+    update(dt, card, [W, H], k, still) {
+      const { title, subtitle = "", command, facts } = card; ready(card, [W, H], k); t += dt; const a = still ? 1 : ease(t / 0.35), { u, x, step, q } = at;
+      leaf.set(0, 0, W, H, `${subtitle}|${command}|${facts}|${W}|${H}`, (g, w, h) => {
         const v = g.createRadialGradient(w / 2, h / 2, u * 2, w / 2, h / 2, Math.hypot(w, h) / 2); v.addColorStop(0, "rgba(6,9,15,.965)"); v.addColorStop(0.55, "rgba(5,8,14,.93)"); v.addColorStop(1, "rgba(4,6,11,.72)"); g.fillStyle = v; g.fillRect(0, 0, w, h);
-        const x = w / 2, rows = wide_ ? 1 : Math.ceil(facts.length / 2), top = h / 2 - u * (2.5 + (rows - 1) * 0.75); let y = top;
-        LOOKS.forEach(([cells, c], i) => tiny(g, cells, x + (i - (LOOKS.length - 1) / 2) * u * 1.15, y, u * 0.27, c)); y += u * 1.6;
-        put(g, title, x, y, u * 1.36, { w: 700, al: "c", most: w * 0.88, least: 0.4 }); y += u * 0.72; put(g, subtitle, x, y, u * 0.42, { w: 500, al: "c", c: INK.soft, most: w * 0.88, least: 0.5 }); y += u * 0.12;
-        const per = wide_ ? facts.length : 2, step = wide_ ? u * 3.3 : u * 4.4; facts.forEach(([n, what], i) => { const r = Math.floor(i / per), in_ = Math.min(per, facts.length - r * per), cx = x + ((i % per) - (in_ - 1) / 2) * step, cy = y + u * (1.12 + r * 1.5); put(g, n, cx, cy, u * 0.74, { w: 700, al: "c", most: step * 0.94, least: 0.6 }); put(g, what, cx, cy + u * 0.52, u * 0.36, { w: 500, al: "c", c: INK.soft, most: step * 0.94, least: 0.7 }); }); y += u * (2.6 + (rows - 1) * 1.5);
-        const z = u * 0.5, cw = wide(g, command, z, 500, MONO()) + u * 1.1, ch = u * 1.12; g.save(); g.translate(x - cw / 2, y - ch / 2); g.beginPath(); g.roundRect(0, 0, cw, ch, u * 0.08); g.fillStyle = "rgba(14,22,34,.86)"; g.fill(); g.lineWidth = Math.max(1, u * 0.018); g.strokeStyle = "rgba(150,212,240,.5)"; g.stroke(); g.restore();
-        put(g, command, x, y + z * 0.35, z, { w: 500, al: "c", f: MONO(), c: "#d8f0ff", sp: 0 });
-      }).show(clamp(a));
+        if (at.title) put(g, title, x, at.title, u * 1.36, { w: 700, al: "c", most: w * 0.88, least: 0.4 }); put(g, subtitle, x, at.sub, u * 0.5, { w: 500, al: "c", c: INK.soft, most: w * 0.88, least: 0.5 }); facts.forEach(([n, what], i) => { const [a, b] = at.facts[i]; put(g, n, a, b, u * 0.94, { w: 700, al: "c", most: step * 0.94, least: 0.6 }); put(g, what, a, b + u * 0.54, u * 0.4, { w: 500, al: "c", c: INK.soft, most: step * 0.94, least: 0.7 }); });
+        const z = u * 0.52, y = at.command, cw = wide(g, command, z, 500, TEXT) + u * 1.1, ch = u * 1.12; g.save(); g.translate(x - cw / 2, y - ch / 2); g.beginPath(); g.roundRect(0, 0, cw, ch, u * 0.08); g.fillStyle = "rgba(14,22,34,.86)"; g.fill(); g.lineWidth = Math.max(1, u * 0.018); g.strokeStyle = "rgba(150,212,240,.5)"; g.stroke(); g.restore();
+        put(g, command, x, y + z * 0.35, z, { w: 500, al: "c", f: TEXT, c: "#d8f0ff", sp: 0 });
+      }).show(clamp(a)); show(clamp(a));
+      if (settled) return; let down = 0; for (const p of pieces) { const v = still ? 1 : clamp((t - 0.15 - p.late) / FALL), e = 1 - (1 - v) ** 2.2, since = t - 0.15 - p.late - FALL; p.position.set(p.to[0], p.to[1] + (1 - e) * q * 5, 0); p.u.uAlpha.value = ease(v * 2.2); p.u.uGlow.value = 0.95 + (still ? 0 : 1.1 * Math.exp(-((since / 0.22) ** 2))); if (since > 0.6) down++; }
+      settled = still || down === pieces.length; sheets[0].draw(pieces, settled ? FINE : 3); front.touch();
     },
+    dispose() { clear(); one?.dispose(); add.dispose(); quad.geometry.dispose(); },
   };
 }

@@ -81,14 +81,14 @@ export function createGlass(r) {
 // ---------------------------------------------------------------- where a piece comes to rest
 const tops = (g, W, H) => Array.from({ length: W }, (_, x) => { let t = 0; for (let y = 0; y < H + 6; y++) if (g[y]?.[x]) t = y + 1; return t; });
 /** The mean height of what lies in a well, in rows */ export const level = (g, W, H) => tops(g, W, H).reduce((a, b) => a + b, 0) / W;
-/** The best place for a shape: low, even, without holes. No row gets quite full, because a full row means that the context is being compacted. avoid: columns where another one is falling */
-export function place(g, W, H, cells, { avoid = [], rnd = Math.random } = {}) {
+/** The best place for a shape: low, even, without holes. No row gets quite full, because a full row means that the context is being compacted. avoid: columns where another one is falling. even: how much a level stack counts */
+export function place(g, W, H, cells, { avoid = [], rnd = Math.random, even = 0.5 } = {}) {
   const now = tops(g, W, H); let b = null;
   for (let n = 0; n < 4; n++) { const c = turn(cells, n), [w] = sizeOf(c); for (let x = 0; x + w <= W; x++) {
     const free = (y) => c.every(([a, q]) => y + q >= 0 && !g[y + q]?.[x + a]); let y = H + 1; while (free(y - 1)) y--; let holes = 0, full = 0, meet = 0;
     for (const [a, q] of c) { for (let k = y + q - 1; k >= 0 && !g[k][x + a] && !c.some(([p, z]) => p === a && z + y === k); k--) holes++; if (avoid.includes(x + a)) meet++; }
     for (let k = y; k < y + 4; k++) if ((g[k] ?? []).filter(Boolean).length + c.filter(([, q]) => q + y === k).length === W) full++;
-    const nh = [...now]; for (const [a, q] of c) nh[x + a] = Math.max(nh[x + a], y + q + 1); const mean = nh.reduce((p, q) => p + q, 0) / W, sc = nh.reduce((p, q) => p + (q - mean) ** 2, 0) * 0.5 + holes * 2.2 + full * 25 + meet * 9 + Math.max(0, y + sizeOf(c)[1] - H) * 12 /* nothing comes to rest above the rim, before the goal, when there is room below */ + rnd() * 0.6; if (!b || sc < b.sc) b = { sc, c, x, y };
+    const nh = [...now]; for (const [a, q] of c) nh[x + a] = Math.max(nh[x + a], y + q + 1); const mean = nh.reduce((p, q) => p + q, 0) / W, sc = nh.reduce((p, q) => p + (q - mean) ** 2, 0) * even + holes * 2.2 + full * 25 + meet * 9 + Math.max(0, y + sizeOf(c)[1] - H) * 12 /* nothing comes to rest above the rim, before the goal, when there is room below */ + rnd() * 0.6; if (!b || sc < b.sc) b = { sc, c, x, y };
   } }
   return b;
 }

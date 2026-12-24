@@ -84,7 +84,7 @@ export function createKit(ctx, { bpm = 104, seed = 7 } = {}) {
   const full = (o) => o.bus?.music && kit.voices > MAX_VOICES, quiet = { stop() {} };
 
   const kit = {
-    ctx, music, sfx, world, tone, master, hiss, rand, bake, strip, gain, biquad, voices: 0, mem: {}, now,
+    ctx, music, sfx, world, tone, master, /** All that is played, before the volume that the person has set: a recording (src/record.js) joins here */ tail: ceiling, hiss, rand, bake, strip, gain, biquad, voices: 0, mem: {}, now,
     pick: (list) => list[Math.floor(rand() * list.length)],
     // freq slides to `to` over the note; `from` and `glide` slide into it instead. `wave` takes a PeriodicWave.
     osc(o) {
