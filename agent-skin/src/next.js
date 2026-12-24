@@ -13,7 +13,7 @@ import { setTitle } from "./engine/sign.js";
 import { loadFonts, useFonts } from "./engine/fonts.js";
 
 const ALL = { // draft: not finished. It comes only when its name is asked for, never by chance
-  blocks: { word: "blocks", name: "Falling Blocks", label: "Falling Blocks", line: "A cabinet of glass, with the words on a sheet of smoked glass", title: "Falling Blocks: worst-harness", hash: "#blocks", draft: true },
+  blocks: { word: "blocks", name: "Falling Blocks", label: "Falling Blocks", line: "A cabinet of glass, with the words on a sheet of smoked glass", title: "Falling Blocks: worst-harness", hash: "#blocks" },
   encore: { word: "encore", name: "Encore", label: "Encore", line: "A rock club after midnight, and your words on an old television set", title: "Encore: worst-harness", hash: "#encore", draft: true },
   pixel: { word: "pixel", name: "Pixel Quest", label: "Pixel Quest", line: "A coast of blocks, with the words cut into the rock", title: "Pixel Quest: worst-harness", hash: "#pixel", draft: true },
   cockpit: { word: "car", name: "the car", label: "The Car", line: "A drive at night, with the words on the windscreen", title: "Night Shift: worst-harness", hash: "" },
