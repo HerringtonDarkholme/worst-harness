@@ -14,7 +14,7 @@ const load = async (file) => { const at = files[file.replace(/\.\w+$/, "")]; if 
 const withMusic = () => {
   let player = null; const { sfx } = sounds, and = (name, f) => (k, e, s) => { sfx[name]?.(k, e, s); if (player) f(e); };
   return { ...sounds,
-    setup(k) { const begun = k.now(), out = k.gain(1, k.master); /* finished recordings: the bus for synthesised music would brighten and squeeze them */ player = null; beside(null); return { tick(s) { if (!loudness.on || k.now() - begun < FIRST) return; player ??= createPlayer({ ctx: k.ctx, out, pack, load, cue: (moments, clock) => omen.on?.(moments, clock) }); beside(player); player.set(mood(s)); player.crew(s.minions?.size ?? 0); player.fast(pace.fast(s)); player.pump(k.now() + (globalThis.document?.hidden ? 1.9 : 0.4)); }, get player() { return player; }, out }; },
+    setup(k) { const begun = k.now(), out = k.gain(1, k.master); /* finished recordings: the bus for synthesised music would brighten and squeeze them */ player = null; beside(null); return { tick(s) { if ((!loudness.on && !player) || k.now() - begun < FIRST) return; player ??= createPlayer({ ctx: k.ctx, out, pack, load, cue: (moments, clock) => omen.on?.(moments, clock) }); beside(player); player.set(mood(s)); player.crew(s.minions?.size ?? 0); player.fast(pace.fast(s)); player.pump(k.now() + (globalThis.document?.hidden ? 1.9 : 0.4)); }, get player() { return player; }, out }; },
     off() { player?.asleep?.(); }, // the sound was switched off: a goal that is on its way must not come late
     tick(k, { state }, music) { k.mem.music = music; music.tick(state); },
     sfx: { ...sfx, done: and("done", () => player.done()), "goal.end": and("goal.end", (e) => { if (e.met) player.goal(); }), stop: and("stop", () => player.stop()) } };

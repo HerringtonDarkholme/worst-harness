@@ -45,7 +45,7 @@ export function createKit(ctx, { bpm = 104, seed = 7 } = {}) {
   const ceiling = ctx.createWaveShaper(), curve = new Float32Array(4097);
   for (let i = 0; i < 4097; i++) { const x = i / 2048 - 1, a = Math.abs(x), k = 0.62; curve[i] = Math.sign(x) * (a < k ? a : k + (CEILING - k) * Math.tanh((a - k) / (CEILING - k))); }
   ceiling.curve = curve;
-  const fader = gain(1), master = gain(0.62), rumble = biquad("highpass", 28), limit = squash(-7, 20, 0.002, 0.14, 2), trim = gain(0.66);
+  let way = { from: 1, to: 1, at: 0, len: 1 }; const fader = gain(1), master = gain(0.62), rumble = biquad("highpass", 28), limit = squash(-7, 20, 0.002, 0.14, 2), trim = gain(0.66);
   master.connect(rumble).connect(limit).connect(trim).connect(ceiling).connect(fader).connect(ctx.destination);
 
   const music = gain(0.5), air = biquad("highshelf", 2200), tone = biquad("lowpass", 18000, 0.5), dip = gain(1), glue = squash(-20, 2.5, 0.012, 0.2, 12), pumped = gain(1, music);
@@ -117,13 +117,18 @@ export function createKit(ctx, { bpm = 104, seed = 7 } = {}) {
     duck(amount = 0.5, hold = 0.5) { const t = now(), m = kit.mem, level = Math.min(1 - amount, t < (m.duckEnd ?? 0) ? m.duckTo : 1); m.duckEnd = Math.max(t + hold, m.duckEnd ?? 0); m.duckTo = level; dip.gain.cancelScheduledValues(t); dip.gain.setTargetAtTime(level, t, 0.025); dip.gain.setTargetAtTime(1, m.duckEnd, 0.3); },
     level(v, at = now(), tau = 0.35) { kit.glide(music.gain, v, tau, at); },
     space(amount, hush = 0) { kit.glide(tone.frequency, 18000 * (650 / 18000) ** Math.max(amount, hush), 0.35); kit.glide(musicCave.gain, amount * 0.9, 0.4); kit.glide(worldCave.gain, amount * 0.8, 0.25); },
-    fade(v, tau = 0.02) { fader.gain.cancelScheduledValues(now()); fader.gain.setTargetAtTime(v, now(), tau); },
+    // Even for the ear: steps of loudness are heard by their ratio, so the root of the strength moves evenly. A new fade begins where the last one is, in the middle of it too.
+    fade(v, len = 0.05) {
+      const t = now(), g = fader.gain, k = Math.min(1, Math.max(0, (t - way.at) / way.len)), a = way.from + (way.to - way.from) * k, b = Math.sqrt(v); way = { from: a, to: b, at: t, len };
+      g.cancelScheduledValues(t); g.setValueAtTime(a * a, t); for (let i = 1; i <= 16; i++) g.linearRampToValueAtTime((a + ((b - a) * i) / 16) ** 2, t + (len * i) / 16);
+    },
   };
   return kit;
 }
 
 // How loud it is, the same in every theme and kept for the next visit. Off is silence and no work: the clock of the sound stands still.
 //   loudness.on, loudness.level (0..1)     loudness.set({ on, level })
+/** Seconds in which everything fades in and out when the sound is switched */ export const FADE = { in: 1.6, out: 1.2 };
 const LOUD = "night-shift.sound", loud = { on: true, level: 1 }, ears = new Set();
 try { const k = JSON.parse(globalThis.localStorage?.getItem(LOUD) ?? "{}"); if (k.on === false) loud.on = false; if (k.level > 0 && k.level <= 1) loud.level = k.level; } catch { /* no memory in this browser */ }
 export const loudness = {
@@ -132,7 +137,7 @@ export const loudness = {
 };
 
 export function createSound(score) {
-  const { bpm, setup, tick, off, sfx = {}, ambience, enter = {}, levels = {}, gaps = {} } = score, /* off(kit): the sound was switched off, and in a moment its clock stands still with everything that is planned */ beat = 60 / bpm / 4;
+  const { bpm, setup, tick, off, sfx = {}, ambience, enter = {}, levels = {}, gaps = {} } = score, /* off(kit): the sound was switched off and has faded out, and in a moment its clock stands still with everything that is planned */ beat = 60 / bpm / 4;
   let kit = null, band = null, on = false, next = 0, state = null, live = null, timer = 0, sleep = 0, act = null, from = null, pos = 0, coming = null, togo = 0, mute = -1;
   const heard = {};
 
@@ -149,7 +154,12 @@ export function createSound(score) {
   const advance = (ahead = globalThis.document?.hidden ? 1.6 : 0.24) => { if (!on) return; const t = kit.ctx.currentTime; if (next < t) next = t + 0.05; while (next < t + ahead) step(); };
 
   // The ear hears steps of loudness by their ratio, so the middle of the scale is a quarter of the strength. own: written to a file, not heard.
-  let own = false; const tune = () => { if (!kit) return; clearTimeout(sleep); const v = own ? 1 : on && loud.on ? loud.level ** 2 : 0; kit.fade(v); if (own) return; if (v) return kit.ctx.resume(); off?.(kit); sleep = setTimeout(() => kit.ctx.suspend(), 160); }; ears.add(tune);
+  let own = false, heardLast = null; // null: not started yet, and then it begins as it is set, without a fade
+  const tune = () => {
+    if (!kit) return; const v = own ? 1 : on && loud.on ? loud.level ** 2 : 0, len = own || heardLast === null ? 0.05 : !v ? FADE.out : heardLast ? 0.12 : FADE.in; if (heardLast === false && !v) return; // it is fading out already, or silent
+    clearTimeout(sleep); heardLast = v > 0; kit.fade(v, len); if (own) return; if (v) return kit.ctx.resume();
+    sleep = setTimeout(() => { off?.(kit); sleep = setTimeout(() => kit.ctx.suspend(), 160); }, len * 1000); // the music plays on until nobody hears it
+  }; ears.add(tune);
 
   return {
     get on() { return on; }, get kit() { return kit; }, get act() { return act; }, advance,

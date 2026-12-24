@@ -1,8 +1,8 @@
 // The sound is switched off while the music of the Tower is on its way into the finale, and on again later. Run: node --test test/tower-music.test.mjs
 import assert from "node:assert/strict"; import test from "node:test"; import { readFileSync } from "node:fs";
-import { fakeContext, seeded } from "./fake-audio.mjs"; import { createSound, loudness } from "../src/engine/sound.js"; import { withMusic } from "../src/themes/tower/music/player.js"; import { createPower } from "../src/themes/tower/power.js"; import { score as sounds } from "../src/themes/tower/score.js";
+import { fakeContext, seeded } from "./fake-audio.mjs"; import { createSound, FADE, loudness } from "../src/engine/sound.js"; import { withMusic } from "../src/themes/tower/music/player.js"; import { createPower } from "../src/themes/tower/power.js"; import { score as sounds } from "../src/themes/tower/score.js";
 const pack = JSON.parse(readFileSync(new URL("../src/themes/tower/music/pack.json", import.meta.url), "utf8")), files = [...pack.pieces, ...Object.values(pack.bridge).filter((b) => b?.files)], role = (id) => (pack.pieces.find((p) => p.id === id) ?? pack.bridge.back).role;
-const magic = { circle() {}, lamp() {}, dust() {} }, rest = () => new Promise((r) => setTimeout(r, 200)); // the engine stops the clock after 160 ms
+const magic = { circle() {}, lamp() {}, dust() {} }, rest = () => new Promise((r) => setTimeout(r, FADE.out * 1000 + 260)); // the engine fades out, and stops the clock 160 ms later
 const start = async (t, seed) => {
   const ctx = fakeContext({ rate: 8000 }), state = { act: "calm", working: true, minions: new Map() }, cues = [], bursts = []; ctx.decodeAudioData = async (n) => ctx.createBuffer(2, n); let light = 0, g = { sink: 0, dark: 0, glow: 0 };
   const power = createPower({ magic, gem: null, strike: () => bursts.push(light) }), score = withMusic(sounds, { pack, dice: seeded(seed), strike: 2, load: async (f) => { const p = files.find((q) => q.files.all === f); return Math.round((p.len + p.pre + 0.12) * 8000); }, cue: (c, clock) => { cues.push(c); power.cue(c, clock); } }), sound = createSound(score);
