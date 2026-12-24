@@ -5,8 +5,7 @@
 //   cabin.face.driver.material = cabin.displayMaterial(canvasTexture);
 // Names, canvas sizes and zones are listed in art/cabin/PARTS.md.
 import * as THREE from "three";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { readModel } from "../../engine/model.js";
 import { breath } from "../../engine/breath.js";
 
 const TILE = { leather: 0.045, brushed: 0.16, carbon: 0.0192, suede: 0.055 }; // metres covered by one repeat
@@ -33,7 +32,7 @@ function createMaterials(tex, span) {
 
 export async function loadCabin(data) {
   const bytes = data instanceof ArrayBuffer ? data : data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength);
-  const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes, ""), root = gltf.scene, { textures, uvSpan } = gltf.asset.extras, tex = {};
+  const gltf = await readModel(bytes), root = gltf.scene, { textures, uvSpan } = gltf.asset.extras, tex = {};
   await Promise.all(textures.map(async (name, i) => { const t = tex[name] = await gltf.parser.getDependency("texture", i); t.name = name; t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; }));
   tex.occlusion.channel = tex.glow.channel = 1; tex.glow.colorSpace = THREE.SRGBColorSpace;
   await breath(); const material = createMaterials(tex, uvSpan), node = {}, face = {}, light = {}, meshes = [];

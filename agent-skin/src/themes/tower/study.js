@@ -8,8 +8,7 @@
 import * as THREE from "three";
 import { createPace } from "../../engine/film.js";
 import { createGaze } from "../../engine/gaze.js";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { readModel } from "../../engine/model.js";
 import { createBrazier, createFlames, createMana, gemMaterial, waterMaterial } from "./fire.js";
 import { at, createFinish, createLight, EYE, flicker, LAYERS } from "./light.js";
 import { createWorld } from "./world.js";
@@ -36,7 +35,7 @@ const RAD = Math.PI / 180, V = (x, y, z) => new THREE.Vector3(x, y, z), damp = (
 const bytes = (b) => (b instanceof ArrayBuffer ? b : b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
 const picture = async (url) => createImageBitmap(await (await fetch(url)).blob(), { colorSpaceConversion: "none", premultiplyAlpha: "none" }); // decoded beside the main thread
 async function load() {
-  await MeshoptDecoder.ready; const pics = { cold, candle, hearth, flames, brazier, gem, mana, tint, env, lut, haze, moon, fire, form }, glb = (b) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes(b), "");
+  const pics = { cold, candle, hearth, flames, brazier, gem, mana, tint, env, lut, haze, moon, fire, form }, glb = (b) => readModel(bytes(b));
   const [shell, parts, ...images] = await Promise.all([glb(shellData), glb(partsData), ...Object.values(pics).map(picture)]); return { plates, places, shell: shell.scene, parts: parts.scene, ...Object.fromEntries(Object.keys(pics).map((k, i) => [k, images[i]])) };
 }
 const kit = await load(); // read before the first frame, as in the other themes

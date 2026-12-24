@@ -1,5 +1,5 @@
 // The switch for the sound fades everything out and in, also when it is pressed again on the way.   node --test test/fade.test.mjs
-import assert from "node:assert/strict"; import test from "node:test"; import { fakeContext } from "./fake-audio.mjs"; import { createSound, FADE, loudness } from "../src/engine/sound.js";
+import assert from "node:assert/strict"; import test from "node:test"; import { fakeContext } from "./fake-audio.mjs"; import { createSound, FADE, loudness, soundAhead } from "../src/engine/sound.js";
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 /** A context whose gains remember their plan, so that their value can be asked for at any time */
 const withPlans = () => {
@@ -17,5 +17,13 @@ test("off fades out while the music plays on, then the clock stops; on fades in;
 });
 test("switched off from the beginning nothing is made at all; switched on it begins in silence and fades in", async (t) => {
   const made = withPlans(), { ctx } = made; let n = 0, plays = 0; globalThis.AudioContext = class { constructor() { n++; return ctx; } }; loudness.set({ on: false }); const sound = createSound({ bpm: 120, tick() { plays++; }, sfx: { tap() {} } }); t.after(() => { sound.dispose(); loudness.set({ on: true }); });
-  sound.start(() => ({ act: "calm" })); sound.event({ type: "tap" }); sound.update(1); sound.advance(); assert.equal(n, 0, "no context"); assert.equal(sound.on, true); loudness.set({ level: 0.7 }); assert.equal(n, 0); loudness.set({ on: true, level: 1 }); assert.equal(n, 1); assert.equal(made.out.at(ctx.currentTime), 0); ctx.currentTime += FADE.in; assert.equal(made.out.at(ctx.currentTime), 1); sound.advance(); assert.ok(plays > 0, "and the music begins"); loudness.set({ on: false }); loudness.set({ on: true }); assert.equal(n, 1, "one kit for the whole visit");
+  sound.start(() => ({ act: "calm" })); sound.event({ type: "tap" }); sound.update(1); sound.advance(); assert.equal(n, 0, "no context"); assert.equal(sound.on, true); loudness.set({ level: 0.7 }); assert.equal(n, 0); loudness.set({ on: true, level: 1 }); assert.equal(n, 1, "in the press itself"); await wait(30); assert.equal(made.out.at(ctx.currentTime), 0); ctx.currentTime += FADE.in; assert.equal(made.out.at(ctx.currentTime), 1); sound.advance(); assert.ok(plays > 0, "and the music begins"); loudness.set({ on: false }); loudness.set({ on: true }); assert.equal(n, 1, "one kit for the whole visit");
+});
+test("a world that is prepared gets its kit ahead: silent, its clock stands, and it begins with start()", async (t) => {
+  const all = []; globalThis.AudioContext = class { constructor() { const m = withPlans(); all.push(m); return m.ctx; } }; loudness.set({ on: true, level: 1 }); let baked = 0, plays = 0, hit = 0; const score = { bpm: 120, setup() { baked++; }, tick() { plays++; }, sfx: { tap() { hit++; } } }, list = []; t.after(() => { for (const s of list) s.dispose(); loudness.set({ on: true, level: 1 }); });
+  const first = createSound(score); list.push(first); first.start(() => ({ act: "calm" })); assert.equal(baked, 1, "without a preparation it is made at once");
+  const next = createSound(score); list.push(next); await soundAhead(); const { ctx } = all[1]; assert.equal(baked, 2); assert.equal(ctx.state, "suspended"); assert.equal(all[1].out.at(0), 0); next.event({ type: "tap" }); next.advance(); assert.equal(hit, 0); loudness.set({ level: 0.5 }); assert.equal(ctx.state, "suspended", "not begun by the volume");
+  const before = plays; next.start(() => ({ act: "calm" })); assert.equal(all.length, 2, "one kit"); assert.equal(baked, 2); assert.equal(ctx.state, "running"); next.event({ type: "tap" }); assert.equal(hit, 1); ctx.currentTime += 0.003; assert.equal(all[1].out.at(ctx.currentTime), 0.25, "as loud as it is set, at once"); next.advance(); assert.ok(plays > before);
+  const third = createSound(score); list.push(third); const half = soundAhead(); third.start(() => ({ act: "calm" })); assert.equal(baked, 3, "the rest at once when it begins too early"); await half; assert.equal(all.length, 3); assert.equal(all[2].ctx.state, "running");
+  loudness.set({ on: false }); const quiet = createSound(score); list.push(quiet); await soundAhead(); assert.equal(all.length, 3, "nothing with the sound off");
 });

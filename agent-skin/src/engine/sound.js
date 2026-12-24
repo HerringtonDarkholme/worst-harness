@@ -20,6 +20,7 @@
 // `send` (room, effects bus only) and `pan`. strip() makes a mixer channel, bake() computes a buffer, pump() is the kick's sidechain,
 // duck() dips the music under a cue, space() puts everything in a tunnel, rand() is a seeded random number,
 // and `mem` is yours to keep things in. Voices free themselves.
+import { breath } from "./breath.js";
 export const hz = (n) => 440 * 2 ** ((n - 69) / 12);
 
 const side = (pan) => Math.max(-1, Math.min(1, pan)); // the panner takes nothing beyond left and right
@@ -137,6 +138,9 @@ export const loudness = {
   set({ on = loud.on, level = loud.level }) { loud.on = !!on; if (Number.isFinite(level)) loud.level = Math.min(1, Math.max(0.05, level)); try { localStorage.setItem(LOUD, JSON.stringify(loud)); } catch { /* only for this visit */ } for (const f of ears) f(); },
 };
 
+// A world that is being prepared gets its kit then, and not in the moment when it appears: await soundAhead(). Only for the sound created last, and only when the page has been heard before; a browser gives no sound without a press.
+let newest = null, begun = false; export const soundAhead = () => newest?.();
+
 export function createSound(score) {
   const { bpm, level = 0, setup, tick, off, sfx = {}, ambience, enter = {}, levels = {}, gaps = {} } = score, /* off(kit): the sound was switched off and has faded out, and in a moment its clock stands still with everything that is planned */ beat = 60 / bpm / 4;
   let kit = null, band = null, on = false, next = 0, state = null, live = null, timer = 0, sleep = 0, act = null, from = null, pos = 0, coming = null, togo = 0, mute = -1;
@@ -157,12 +161,16 @@ export function createSound(score) {
   // The ear hears steps of loudness by their ratio, so the middle of the scale is a quarter of the strength. own: written to a file, not heard.
   let own = false, heardLast = null; // null: not started yet, and then it begins as it is set, without a fade
   // With the sound off nothing is made at all: a kit takes the page 100 to 200 ms, and a theme that nobody hears must not stop for it. It is made when the sound is switched on, and fades in as ever.
-  const make = (ctx, silent = false) => {
-    kit = createKit(ctx ?? new AudioContext(), { bpm, silent, level }); band = setup?.(kit); live = ambience?.(kit); next = kit.ctx.currentTime + 0.1;
-    if (!ctx) { timer = setInterval(() => advance(), 60); globalThis.document?.addEventListener("visibilitychange", wake); }
-  };
-  const tune = () => {
-    if (!kit && on && loud.on) { make(null, true); heardLast = false; } if (!kit) return; const v = own ? 1 : on && loud.on ? loud.level ** 2 : 0, len = own || heardLast === null ? 0.05 : !v ? FADE.out : heardLast ? 0.12 : FADE.in; if (heardLast === false && !v) return; // it is fading out already, or silent
+  // In steps, because in one go it stops the page. All of them at once only when somebody starts it before they are done. Until the last step there is no kit.
+  let steps = null, held = false, gone = false, context = null; // held: made ahead, silent and with its clock standing, until start()
+  const plan = (ctx, silent) => { let k; steps = [() => { context = ctx ?? new AudioContext(); if (held) { hold(); context.onstatechange = hold; } }, () => { k = createKit(context, { bpm, silent, level }); }, () => { band = setup?.(k); }, () => { live = ambience?.(k); }, () => { kit = k; steps = null; if (!held) run(!ctx); }]; };
+  const hold = () => { if (held && context.state === "running") context.suspend(); }, all = () => { while (steps) steps.shift()(); };
+  const slowly = async () => { while (steps) { steps.shift()(); if (steps) await breath(); if (gone) { steps = null; context?.close?.(); return false; } } return !!kit; };
+  const run = (clock) => { next = kit.ctx.currentTime + 0.1; if (clock) { begun = true; timer = setInterval(() => advance(), 60); globalThis.document?.addEventListener("visibilitychange", wake); } };
+  newest = async () => { if (kit || steps || on || gone || !loud.on || !begun) return; held = true; plan(null, true); await slowly(); };
+  const tune = (ahead = false) => {
+    if (held) return; // not begun yet: start() asks how loud it is
+    if (!kit && on && loud.on && !steps) { heardLast = false; plan(null, true); steps.shift()(); context.resume?.(); /* still in the press that wants it */ Promise.resolve(breath()).then(slowly).then((done) => { if (!done) return; if (on && loud.on) tune(); else kit.ctx.suspend(); }); } if (!kit) return; const v = own ? 1 : on && loud.on ? loud.level ** 2 : 0, len = own || heardLast === null ? (ahead ? 0.002 : 0.05) : !v ? FADE.out : heardLast ? 0.12 : FADE.in; if (heardLast === false && !v) return; // it is fading out already, or silent
     clearTimeout(sleep); heardLast = v > 0; kit.fade(v, len); if (own) return; if (v) return kit.ctx.resume();
     sleep = setTimeout(() => { off?.(kit); sleep = setTimeout(() => kit.ctx.suspend(), 160); }, len * 1000); // the music plays on until nobody hears it
   }; ears.add(tune);
@@ -172,8 +180,9 @@ export function createSound(score) {
     // Pass an OfflineAudioContext to render to a file. Then call advance() yourself from ctx.suspend(time).
     start(getState, ctx = null) {
       clearTimeout(sleep);
-      if (!kit) { state = getState; if (ctx || loud.on) make(ctx); }
-      on = true; own = !!ctx; tune();
+      const ahead = held; held = false; if (context && ahead) context.onstatechange = null;
+      if (!kit || ahead) { state = getState; if (kit) run(true); else if (steps) all(); else if (ctx || loud.on) { plan(ctx, false); all(); } }
+      on = true; own = !!ctx; tune(ahead);
     },
     toggle(getState) { if (on) { on = false; tune(); } else this.start(getState); return on; },
     event(e) {
@@ -182,7 +191,7 @@ export function createSound(score) {
       heard[e.type] = t; sfx[e.type](kit, e, state());
     },
     update(now) { if (on) live?.(now); },
-    dispose() { on = false; ears.delete(tune); clearInterval(timer); clearTimeout(sleep); globalThis.document?.removeEventListener("visibilitychange", wake); kit?.ctx.close?.(); },
+    dispose() { on = false; gone = true; held = false; ears.delete(tune); clearInterval(timer); clearTimeout(sleep); globalThis.document?.removeEventListener("visibilitychange", wake); kit?.ctx.close?.(); },
   };
   function wake() { advance(); }
 }

@@ -1,12 +1,11 @@
 // The models of rock and wreck, their skins, and the seabed. Models: art/abyss/ocean/. storeys.js puts the walls together from them.
 import * as THREE from "three";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { readModel } from "../../../engine/model.js";
 import floorFile from "../../../../assets/abyss/ocean-floor.glb";
 import cliffFile from "../../../../assets/abyss/ocean-cliffs.glb";
 import { W, wet } from "./water.js";
 
-export const parts = async (bytes) => { const u = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes), g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(u.buffer.slice(u.byteOffset, u.byteOffset + u.byteLength), ""), out = {}; g.scene.updateMatrixWorld(true); g.scene.traverse((o) => { if (o.isMesh) out[o.name] = o; }); return out; };
+export const parts = async (bytes) => { const u = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes), g = await readModel(u.buffer.slice(u.byteOffset, u.byteOffset + u.byteLength)), out = {}; g.scene.updateMatrixWorld(true); g.scene.traverse((o) => { if (o.isMesh) out[o.name] = o; }); return out; };
 const [floor, cliffs] = await Promise.all([parts(floorFile), parts(cliffFile)]);
 
 const ROCK = /* glsl */ `vec3 q=vO*.2,m=n; float t=tri(tRock,q,n,1.9),spots=smoothstep(.70,.95,t); t=min(t,.62); vec3 q2=vO*.047; float far=tri(tRock,q2+.3,n,.9); vec4 big=texture2D(tNoise,vO.xz*.013+vO.y*.011);

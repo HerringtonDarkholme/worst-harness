@@ -1,12 +1,11 @@
 // The vessels, modelled elsewhere, in the water's own material: textured skins keep their maps, everything else is one mesh.
 import * as THREE from "three";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { readModel } from "../../../engine/model.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import file from "../../../../assets/abyss/fleet.glb";
 import { wet } from "./water.js";
 
-const bytes = file instanceof Uint8Array ? file : new Uint8Array(file), gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), "");
+const bytes = file instanceof Uint8Array ? file : new Uint8Array(file), gltf = await readModel(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
 const GLOW = { glow_lamp: 1, glow_window: 2, glow_red: 3, glow_green: 4 }, maps = {}; let windows = null;
 gltf.scene.traverse((o) => { const m = o.material; if (!m) return; if (m.map) maps[m.name] = m; if (m.name === "glow_window") windows = m.emissiveMap; for (const t of [m.map, m.normalMap, m.roughnessMap, m.emissiveMap]) if (t) t.anisotropy = 4; });
 const HEADS = { head: "attribute vec4 _tint; attribute vec3 _kind; varying vec3 vT,vK;", shape: "vT=_tint.rgb; vK=_kind;" };

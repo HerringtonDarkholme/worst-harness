@@ -9,8 +9,7 @@ import * as THREE from "three";
 import { breath } from "../../../engine/breath.js";
 import { FAR_ERROR, LIGHT, NEAR_ERROR } from "./lean.js";
 import { LABEL } from "../../../engine/fonts.js";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { readModel } from "../../../engine/model.js";
 
 export const PAINTS = { gt: 0x5c0a14, mid: 0x80490f, fastback: 0x0d2f52, truck: 0x2a2c2f };
 const GLOW = new THREE.Color(1, 0.014, 0.006);
@@ -53,8 +52,8 @@ export async function thin(scenes) {
 function leaner(g, far) { const lean = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(g.attributes)) lean.setAttribute(k, a); lean.setIndex(far); g.computeBoundingSphere(); lean.boundingSphere = g.boundingSphere; lean.userData.far = lean; g.userData.far = lean; }
 
 export async function parseVehicles(data) {
-  await MeshoptDecoder.ready; const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), files = {};
-  await Promise.all(Object.entries(data).map(async ([k, d]) => { const b = await bytes(d); await breath(); const { scene, parser } = await loader.parseAsync(b, ""), all = []; await breath(); files[k] = scene; scene.traverse((o) => { if (typeof o.geometry?.userData.far === "number") all.push(o.geometry); }); for (const g of all) if (typeof g.userData.far === "number") leaner(g, await parser.getDependency("accessor", g.userData.far)); })); await thin(Object.keys(files).filter((k) => k !== "truck").map((k) => files[k])); return files;
+  const files = {};
+  await Promise.all(Object.entries(data).map(async ([k, d]) => { const b = await bytes(d); await breath(); const { scene, parser } = await readModel(b), all = []; await breath(); files[k] = scene; scene.traverse((o) => { if (typeof o.geometry?.userData.far === "number") all.push(o.geometry); }); for (const g of all) if (typeof g.userData.far === "number") leaner(g, await parser.getDependency("accessor", g.userData.far)); })); await thin(Object.keys(files).filter((k) => k !== "truck").map((k) => files[k])); return files;
 }
 
 // The light rig adds its lamps and reflections after three.js has applied occlusion, so shade those by the baked map too.
