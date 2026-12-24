@@ -22,11 +22,12 @@ const KIND = {
 const STEP = 20, N = 28, ROWS = 19 /* points across the skin: with only two, every bend tore the painted skin into steps */, BASIS = { left: [1, 0, 0, 1], right: [-1, 0, 0, 1], top: [0, 1, 1, 0] };
 const VERT = "attribute vec2 at; attribute float up; uniform vec4 view; uniform vec2 slant; uniform float layer; varying vec2 v; varying float h; void main(){ v=uv; h=up; vec2 q=(at+slant*up-view.xy)/view.zw; gl_Position=vec4(q.x*2.-1.,1.-q.y*2.,layer,1.); }";
 
-export function createArms({ view }) {
+const LATE = new Set([take, ladle]); // these two are not on the worktop when it appears
+export function createArms({ view, late }) {
   const group = new THREE.Group(), arms = {}, waits = [], pics = new Map(); // one picture serves several arms
   for (const [name, K] of Object.entries(KIND)) {
     const { w, h, line } = LINES[K.line ?? name], root = K.mirror ? "right" : LINES[K.line ?? name].root, long = root === "top" ? h : w, wide = root === "top" ? w : h, cols = Math.ceil(long / STEP) + 1, rows = ROWS, B = BASIS[root];
-    const known = pics.get(K.file), map = known ?? new THREE.Texture(); if (!known) { pics.set(K.file, map); map.colorSpace = THREE.NoColorSpace; map.premultiplyAlpha = true; map.minFilter = THREE.LinearMipmapLinearFilter; map.anisotropy = 4;
+    const known = pics.get(K.file), pic = known ?? (LATE.has(K.file) ? late.picture(K.file, { anisotropy: 4 }) : { map: new THREE.Texture(), there: true }), { map } = pic; if (!known) pics.set(K.file, pic); if (!known && pic.there) { map.colorSpace = THREE.NoColorSpace; map.premultiplyAlpha = true; map.minFilter = THREE.LinearMipmapLinearFilter; map.anisotropy = 4;
     waits.push(new Promise((yes, no) => { const i = new Image(); i.onload = () => { map.image = i; map.needsUpdate = true; yes(); }; i.onerror = no; i.src = K.file; })); }
     const geo = new THREE.BufferGeometry(), at = new Float32Array(cols * rows * 2), up = new Float32Array(cols * rows), uv = new Float32Array(cols * rows * 2), index = [];
     for (let i = 0; i < cols; i++) { const a = Math.min(long, i * STEP); for (let j = 0; j < rows; j++) { const k = i * rows + j, f = j / (rows - 1), s = (root === "right") !== !!K.mirror ? 1 - a / long : a / long; uv.set(root === "top" ? [f, 1 - s] : [s, 1 - f], k * 2); if (i && j) index.push(k - rows - 1, k - rows, k - 1, k - rows, k, k - 1); } }
@@ -37,7 +38,7 @@ export function createArms({ view }) {
     const shade = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: { ...u, slant: { value: new THREE.Vector2(0.7, 1.05) }, layer: { value: 0.8 - Object.keys(arms).length * 0.08 }, deep: { value: 0.8 } }, vertexShader: VERT, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, depthTest: true, depthFunc: THREE.LessDepth, depthWrite: true, /* where the arm is bent sharply its skin lies double, but the shadow must not */ side: THREE.DoubleSide, fragmentShader: `varying vec2 v; varying float h; uniform sampler2D map; uniform vec2 sink; uniform float deep,under;
       void main(){ vec2 px=(5.+h*.30)/vec2(textureSize(map,0)); float l=clamp(log2(3.+h*.22),1.,6.),a=0.; for(int i=0;i<9;i++){ float t=float(i)*2.4,r=sqrt(float(i)/8.); a+=texture2D(map,v+vec2(cos(t),sin(t))*r*px,l).a; } a/=9.; a*=1.-.8*smoothstep(sink.x,sink.y,(${along})*${long.toFixed(1)})*under; if(a<.006) discard;
         gl_FragColor=vec4(mix(vec3(1.),vec3(.20,.12,.10),a*deep),1.); }` }));
-    shade.renderOrder = 2; skin.renderOrder = 3; skin.frustumCulled = shade.frustumCulled = false; group.add(shade, skin);
+    shade.renderOrder = 2; skin.renderOrder = 3; skin.visible = shade.visible = pic.there; skin.frustumCulled = shade.frustumCulled = false; group.add(shade, skin);
     const mid = (a) => { const i = Math.min(line.length - 2, Math.floor(a / 20)), f = a / 20 - i; return line[i] + (line[i + 1] - line[i]) * f; };
     const X = new Float32Array(cols), Y = new Float32Array(cols), T = new Float32Array(cols), g = Math.round(K.grip / STEP), P = new Float32Array(2 * (N + 2)), G = new Float32Array(2 * (N + 2)), D = new Float32Array(N + 2), way_ = new Float32Array(g + 1);
     // The painted arm is not straight. slope: how steep its middle line runs there, against the picture; way_: how long the painted way is from the grip to each spot
@@ -61,7 +62,7 @@ export function createArms({ view }) {
         for (let i = 0; i < cols; i++) { const a = Math.min(long, i * STEP), t = Math.max(0, (g - i) / g), m = mid(a), th = T[i], cs = Math.cos(th), sn = Math.sin(th), k = S * (1 + (thick - 1) * t); for (let j = 0; j < rows; j++) { const n = ((j / (rows - 1)) * wide - m) * k, ax = B[2] * n, ay = B[3] * n, q = i * rows + j; at[q * 2] = X[i] + cs * ax - sn * ay; at[q * 2 + 1] = Y[i] + sn * ax + cs * ay; up[q] = lift + K.high * scale * t * (0.6 + 0.4 * t) + 5; } }
         geo.attributes.at.needsUpdate = geo.attributes.up.needsUpdate = true;
       },
-      end: () => [X[0], Y[0]], show(on) { skin.visible = shade.visible = on; }, /** Is this point of the picture on the arm or its tool? Coarse: the band along its middle. */
+      end: () => [X[0], Y[0]], show(on) { if (on && !pic.there) pic.want(); skin.visible = shade.visible = on && pic.there; }, /** Its picture is needed soon. */ want() { pic.want?.(); }, /** Is this point of the picture on the arm or its tool? Coarse: the band along its middle. */
       hit(px, py) { if (!skin.visible) return false; for (let i = 0; i < cols; i++) { const t = Math.max(0, (g - i) / g), r = 62 * K.size * wide_ * (1 + 1.6 * t); if (Math.hypot(px - X[i], py - Y[i]) < r) return true; } return false; },
       dispose() { geo.dispose(); map.dispose(); skin.material.dispose(); shade.material.dispose(); },
     };

@@ -23,6 +23,7 @@ import { createWares } from "./wares.js";
 import { createHours } from "./hours.js";
 import { createTraces } from "./traces.js";
 import { createArms } from "./arms.js";
+import { createLate } from "./late.js";
 import { SHAPES, SHEETS, MARGIN } from "./places.js";
 
 const FILES = { tall: [tallPlate, tallParts, tallRelief], mid: [midPlate, midParts, midRelief], wide: [widePlate, wideParts, wideRelief] }, [BX, BY] = MARGIN, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -59,7 +60,7 @@ export function createStage({ renderer, still, ink }) {
       for(int i=0;i<3;i++) if(lamps[i].w>.003){ float d=length((p-lamps[i].xy)*vec2(1.,1.12))/lamps[i].z; if(d<9.) c=code(real(c)+lamps[i].w*(tint[i]*.85*exp(-d*d*2.2)+mix(tint[i],vec3(1.,.8,.55),.45)*.70*exp(-d*d*14.)+tint[i]*.10*exp(-d*.55)*(1.-smoothstep(6.,9.,d)))); } // the lamp beside the tap: something runs. The bells: somebody waits for you
       if(beyond>0.){ vec2 z=max(-M-p,p-size-M); float n=smoothstep(-270.,0.,max(z.x,z.y)); c=mix(c,vec3(.115,.050,.022),n); } // a window longer than any picture: the worktop runs out into the dark
       gl_FragColor=vec4(c,1.); }`, last);
-  const arms = createArms({ view: u.view }); last.add(arms.group);
+  const late = createLate(renderer), arms = createArms({ view: u.view, late }); last.add(arms.group);
   // ---- the places that change
   const parts = new Map(), CUT = { vertexShader: "uniform vec4 box,view; varying vec2 q; varying vec2 p; void main(){ q=vec2(uv.x,1.-uv.y); p=mix(box.xy,box.zw,q); vec2 s=(p-view.xy)/view.zw; gl_Position=vec4(s.x*2.-1.,1.-s.y*2.,0.,1.); }",
     fragmentShader: `varying vec2 q; varying vec2 p; uniform sampler2D sheet; uniform vec4 src,box,ring,spare[2]; uniform float on; void main(){ vec2 e=min(p-box.xy,box.zw-p); float a=smoothstep(0.,ring.z>0.?4.:${FEATHER}.,min(e.x,e.y)); if(ring.z>0.) a*=1.-smoothstep(.985,1.03,length((p-ring.xy)/ring.zw)); for(int i=0;i<2;i++) if(spare[i].z>0.) a*=smoothstep(1.02,1.12,length((p-spare[i].xy)/spare[i].zw)); vec2 s=src.xy+q*src.zw; gl_FragColor=vec4(texture2D(sheet,vec2(s.x,1.-s.y)).rgb,a*on); }` };
@@ -77,8 +78,8 @@ export function createStage({ renderer, still, ink }) {
   const [load, loaded] = map(carryParts); load.premultiplyAlpha = true; const cargo = new THREE.Group(), held = { map: { value: load }, src: v4(), box: v4(), off: v2(), lift: { value: 0 }, view: u.view, on: { value: 1 } };
   for (const dark of [true, false]) { const m = new THREE.Mesh(quad, new THREE.ShaderMaterial({ ...flat, transparent: true, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: held, vertexShader: `uniform vec4 box,view; uniform vec2 off; uniform float lift; varying vec2 q; void main(){ q=vec2(uv.x,1.-uv.y); vec2 s=(mix(box.xy,box.zw,q)+off+${dark ? "vec2(.7,1.05)*lift" : "vec2(0.,-.5)*lift"}-view.xy)/view.zw; gl_Position=vec4(s.x*2.-1.,1.-s.y*2.,0.,1.); }`,
     fragmentShader: `varying vec2 q; uniform sampler2D map; uniform vec4 src; uniform float lift,on; vec4 at(vec2 k,float l){ k=clamp(k,.004,.996); k=src.xy+k*src.zw; return textureLod(map,vec2(k.x,1.-k.y),l); } void main(){ ${dark ? "float a=0.; for(int i=0;i<9;i++){ float t=float(i)*2.4,r=sqrt(float(i)/8.); a+=at(q+vec2(cos(t),sin(t))*r*(4.+lift*.25)/320.,1.5).a; } gl_FragColor=vec4(vec3(.05,.02,.01),1.)*a/9.*.62*on;" : "gl_FragColor=at(q,0.)*on;"} }` })); m.frustumCulled = false; m.renderOrder = dark ? 2.2 : 2.6; cargo.add(m); } cargo.visible = false; last.add(cargo);
-  const berry = createBerry({ view: u.view, flat, still, file: berryParts, map }); last.add(berry.group); // it lies there by chance: guest.js
-  const wares = createWares({ view: u.view, flat, still, file: wareParts, map }), hours = createHours({ view: u.view, flat, still }); last.add(wares.group, hours.mesh); // what comes and goes over the pass: pass.js. The hour of the day: hours.js
+  const berry = createBerry({ view: u.view, flat, still, sheet: late.picture(berryParts) }); last.add(berry.group); // it lies there by chance: guest.js
+  const dishes = late.picture(wareParts), wares = createWares({ view: u.view, flat, still, sheet: dishes }), hours = createHours({ view: u.view, flat, still }); last.add(wares.group, hours.mesh); // what comes and goes over the pass: pass.js. The hour of the day: hours.js
   const cropOf = (v, sheet, key) => { const S = SHEETS[sheet], [x, y, w, h] = S.at[key], [a, b] = S.size; v.set(x / a, y / b, w / a, h / b); };
   let wake = true, was = "", now = "", kept = [], cuts = null, W = 1, H = 1, ratio = 1, L = null, level = -1, coming = 0, was_ = -1, turned = -1, seal = 0, heaped = -1; const [both, sheeted] = map(allParts); both.anisotropy = 2;
   const place = () => {
@@ -88,9 +89,10 @@ export function createStage({ renderer, still, ink }) {
     u.lamps.value[0].set(F.pilot[0], F.pilot[1], 13, 0); u.lamps.value[1].set(...F.allowdome.slice(0, 2), 46, 0); u.lamps.value[2].set(...F.denydome.slice(0, 2), 46, 0); [F.stock1, F.food0, F.food1, F.soup].forEach(([x, y, r], i) => u.pots.value[i].set(x, y, r, 0));
   };
   /** Brings the picture for a shape. The one that is there stays until the new one can be seen. */
-  let gone = false; const bring = async (shape) => { const n = ++seal, made = FILES[shape].map((f, i) => map(f, i === 2)); await Promise.all([...made.map((m) => m[1]), sheeted, loaded, berry.ready, wares.ready]); const [plate, sheet, relief] = made.map((m) => m[0]); if (n !== seal) return void [plate, sheet, relief].forEach((t) => t.dispose()); plate.anisotropy = 4; sheet.anisotropy = 2; kept.forEach((t) => t.dispose()); kept = [plate, sheet, relief]; u.plate.value = plate; u.relief.value = relief; cuts = sheet; now = shape; place(); L = null; wake = true; };
+  const bring = async (shape) => { const n = ++seal, made = FILES[shape].map((f, i) => map(f, i === 2)); await Promise.all([...made.map((m) => m[1]), sheeted, loaded]); const [plate, sheet, relief] = made.map((m) => m[0]); if (n !== seal) return void [plate, sheet, relief].forEach((t) => t.dispose()); plate.anisotropy = 4; sheet.anisotropy = 2; kept.forEach((t) => t.dispose()); kept = [plate, sheet, relief]; u.plate.value = plate; u.relief.value = relief; cuts = sheet; now = shape; place(); L = null; wake = true; };
+  renderer.setRenderTarget(null); renderer.compile(last, camera); // also what is still hidden: it is compiled beside the loading, and the first dish does not wait for it
   let asked = ""; const stage = {
-    arms: arms.arms, traces, uniforms: u, parts, ready: null, get wake() { return wake; }, passes: { table: 0, print: 0 },
+    arms: arms.arms, traces, uniforms: u, parts, late, ready: null, get wake() { return wake; }, passes: { table: 0, print: 0 },
     /** Where everything is in this window. */ get layout() { return (L ??= layout(W, H, now || undefined)); },
     resize(w, h) { W = w; H = h; ratio = renderer.getPixelRatio(); L = null; wake = true; const best = layout(W, H).shape; if (best !== asked) { asked = best; const p = bring(best); stage.ready ??= Promise.all([p, arms.ready]); if (stage.ready !== p) p.catch((e) => console.error(e)); } for (const t of [inked, laid, printed]) t.setSize(Math.round(w * ratio), Math.round(h * ratio)); },
     /** on: 0..1 how much of the other picture shows here. */ set(name, on, soon = false) { const o = parts.get(name); if (o) { o.to = on; if (soon) o.on = on; } },
@@ -100,7 +102,7 @@ export function createStage({ renderer, still, ink }) {
     carry(what, x = 0, y = 0, lift = 0) { cargo.visible = !!what; if (!what) return; cropOf(held.src.value, "carry", what); held.off.value.set(x, y); held.lift.value = lift; },
     /** What the arm brings by chance: { lift, tilt } or nothing. x, y: its place; dx, dy: how far from there it is now. */ berry(pose, x, y, dx, dy) { berry.set(now ? pose : null, x, y, dx, dy); }, berrySpot: (at) => berry.spot(SHAPES[now || "tall"], at), wares, hours,
     /** level: how full the pot is, knob: 0..1 how far it is turned, boil: [pot, pan 1, pan 2, pan 3] how much it simmers, spin: how far the soup has turned, steam: the same four, lamps: [run, allow, deny]. All 0..1. */
-    update(dt, { level: to = 0.3, knob: k = 0.5, boil = [0, 0, 0, 0], spin = 0, steam = [0, 0, 0, 0], lamps = [0, 0, 0], arms: move } = {}) {
+    update(dt, { level: to = 0.3, knob: k = 0.5, boil = [0, 0, 0, 0], spin = 0, steam = [0, 0, 0, 0], lamps = [0, 0, 0], arms: move } = {}, quiet = false) {
       u.now.value += dt; const P = stage.layout.P; berry.update(dt); wares.update(dt); hours.update(dt, P); u.view.value.set(-L.x0 / L.k, -L.y0 / L.k, W / L.k, H / L.k); u.beyond.value = L.beyond ? 1 : 0; if (!now) return;
       if (traced !== L) { traced = L; traces.lay(L, ratio); } if (traces.update(dt)) wake = true;
       for (const o of parts.values()) { if (o.fast === 0 || o.on === o.to) continue; o.on = still ? o.to : o.on + clamp(o.to - o.on, -dt * o.fast, dt * o.fast); o.u.on.value = o.on * o.on * (3 - 2 * o.on); o.m.visible = o.on > 0; wake = true; }
@@ -108,20 +110,16 @@ export function createStage({ renderer, still, ink }) {
       const q = clamp(to) * (POT - 1), base = Math.min(POT - 2, Math.floor(q)), part_ = q - base, ring = P.LABELS.potrim, runs = Math.abs(q - was_) > 1e-5; was_ = q; if (base !== level) { level = base; from(potA, "all", `pot${base}`, P.POTBOX, ring); from(potB, "all", `pot${base + 1}`, P.POTBOX, ring); potA.u.on.value = 1; potA.m.visible = true; coming = part_; }
       const want = runs && !still ? part_ : Math.round(part_), more = want === coming || still ? want : coming + clamp(want - coming, -dt * (runs ? 30 : 1.5), dt * (runs ? 30 : 1.5)); if (more !== coming || potB.u.on.value !== more) { coming = more; potB.u.on.value = coming; potB.m.visible = coming > 0; wake = true; }
       const s0 = P.LABELS.stock0, s1 = P.LABELS.stock1, m = clamp(to); u.food.value[0].set(...s0.map((v, i) => v + (s1[i] - v) * m)); const turnTo = Math.round(clamp(k) * (KNOB - 1)); if (turnTo !== turned) { turned = turnTo; from(knob, "all", `knob${turnTo}`, P.KNOBBOX, [P.LABELS.knob[0], P.LABELS.knob[1] - 8 * P.K, P.LABELS.knob[2] * 1.02, P.LABELS.knob[3] * 1.2]); knob.u.on.value = 1; knob.m.visible = true; }
-      boil.forEach((v, i) => { u.boil.value[i] = still ? 0 : v; }); u.spin.value = spin; steam.forEach((v, i) => { u.pots.value[i].w = v; }); lamps.forEach((v, i) => { u.lamps.value[i].w = i ? v * 0.3 : v; }); move?.(L);
+      boil.forEach((v, i) => { u.boil.value[i] = still ? 0 : v; }); u.spin.value = spin; steam.forEach((v, i) => { u.pots.value[i].w = v; }); lamps.forEach((v, i) => { u.lamps.value[i].w = i ? v * 0.3 : v; }); move?.(L); late.update(quiet);
     },
-    /** Once everything is loaded: hands the chip what is still out of sight, one picture at a time. Otherwise the first dish and the first arm would hold up the kitchen while we watch. */
-    async warm() {
-      if (gone) return; const all = new Set(); last.traverse((o) => { for (const { value } of Object.values(o.material?.uniforms ?? {})) if (value?.isTexture && value.image?.complete) all.add(value); });
-      renderer.setRenderTarget(null); renderer.compile(last, camera); for (const t of all) { if (gone) return; renderer.initTexture(t); await new Promise((r) => setTimeout(r, 0)); }
-    },
+    /** The goal is reached: the festive dish and the arm that brings it are needed next. */ hurry() { dishes.want(); arms.arms.give.want(); },
     render() {
       const before = renderer.autoClear; renderer.autoClear = false; let sum = 0; for (const m of ink.scene.children) if (m.visible) { const p = m.position, s = m.scale; sum = (sum * 31 + (m.material.map?.id ?? 0) * 7 + (m.material.map?.version ?? 0) + p.x * 3.1 + p.y * 5.3 + s.x * 1.7 + s.y * 2.9 + m.material.opacity * 11.3 + m.id) % 1e9; } const sign = `${sum}`, wet = sign !== was; was = sign;
       const go = (scene, cam, into) => { renderer.setRenderTarget(into); renderer.render(scene, cam); };
       if (wet) { renderer.setRenderTarget(inked); renderer.setClearColor(0, 0); renderer.clear(); go(ink.scene, ink.camera, inked); renderer.setClearColor(0, 1); } if (wake && now) { go(table, camera, laid); stage.passes.table++; } if ((wet || wake) && now) { go(print, camera, printed); stage.passes.print++; } wake = false;
       renderer.setRenderTarget(null); if (now) { renderer.clear(false, true, false); renderer.render(last, camera); } renderer.autoClear = before;
     },
-    dispose() { gone = true; seal++; traces.dispose(); berry.dispose(); wares.dispose(); hours.dispose(); kept.forEach((t) => t.dispose()); both.dispose(); load.dispose(); arms.dispose(); for (const t of [inked, laid, printed]) t.dispose(); for (const s of [table, print, last]) s.traverse((m) => m.material?.dispose()); quad.dispose(); },
+    dispose() { late.dispose(); seal++; traces.dispose(); berry.dispose(); wares.dispose(); hours.dispose(); kept.forEach((t) => t.dispose()); both.dispose(); load.dispose(); arms.dispose(); for (const t of [inked, laid, printed]) t.dispose(); for (const s of [table, print, last]) s.traverse((m) => m.material?.dispose()); quad.dispose(); },
   };
   return stage;
 }
