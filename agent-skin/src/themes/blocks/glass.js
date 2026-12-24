@@ -88,7 +88,7 @@ export function place(g, W, H, cells, { avoid = [], rnd = Math.random, even = 0.
     const free = (y) => c.every(([a, q]) => y + q >= 0 && !g[y + q]?.[x + a]); let y = H + 1; while (free(y - 1)) y--; let holes = 0, full = 0, meet = 0;
     for (const [a, q] of c) { for (let k = y + q - 1; k >= 0 && !g[k][x + a] && !c.some(([p, z]) => p === a && z + y === k); k--) holes++; if (avoid.includes(x + a)) meet++; }
     for (let k = y; k < y + 4; k++) if ((g[k] ?? []).filter(Boolean).length + c.filter(([, q]) => q + y === k).length === W) full++;
-    const nh = [...now]; for (const [a, q] of c) nh[x + a] = Math.max(nh[x + a], y + q + 1); const mean = nh.reduce((p, q) => p + q, 0) / W, sc = nh.reduce((p, q) => p + (q - mean) ** 2, 0) * even + holes * 2.2 + full * 25 + meet * 9 + Math.max(0, y + sizeOf(c)[1] - H) * 12 /* nothing comes to rest above the rim, before the goal, when there is room below */ + rnd() * 0.6; if (!b || sc < b.sc) b = { sc, c, x, y };
+    const nh = [...now]; for (const [a, q] of c) nh[x + a] = Math.max(nh[x + a], y + q + 1); const mean = nh.reduce((p, q) => p + q, 0) / W, sc = nh.reduce((p, q) => p + (q - mean) ** 2, 0) * even + holes * 2.2 + full * 999 /* never, as long as there is any other place */ + meet * 9 + Math.max(0, y + sizeOf(c)[1] - H) * 12 /* nothing comes to rest above the rim, before the goal, when there is room below */ + rnd() * 0.6; if (!b || sc < b.sc) b = { sc, c, x, y };
   } }
   return b;
 }
