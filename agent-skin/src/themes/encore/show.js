@@ -5,6 +5,8 @@ const real = () => performance.now() / 1000, ease = (a, b, x) => { const t = Mat
 const time = () => { if (!own && clock.state && clock.state !== "running") { own = true; wall = real() - seen; } return (seen = Math.max(seen, own ? real() - wall : clock.currentTime)); };
 /** moments: { heard, gather, breath, strike }, or null when it was called off; ctx: the clock they are on */
 export const onCue = (moments, ctx) => { back = moments || !cue ? null : { from: level, at: real() }; cue = moments; if (ctx) { clock = ctx; seen = ctx.currentTime; own = false; } };
+/** The four moments and what time it is on their clock, or null. */
+export const moments = () => (cue ? { ...cue, t: time() } : null);
 /** How bright the room is, 1 as always: it sinks while the music gathers, is nearly dark in the breath, opens with the strike and comes back slowly. Once for a goal, never a flicker. Called off, it comes back within a second. */
 export const house = () => (level = now());
 function now() {

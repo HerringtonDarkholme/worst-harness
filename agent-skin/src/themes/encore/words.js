@@ -9,6 +9,7 @@ import { fold, rowOf } from "../../engine/edit.js";
 import { LABEL, onFonts, polyglot, TEXT } from "../../engine/fonts.js";
 import { breakLines, cut, langOf, plain, head } from "../../engine/script.js";
 import { createText } from "../../engine/text.js";
+import { MARGIN, strip } from "./strip.js";
 import { swap } from "./swap.js";
 
 export const FACE = LABEL, HAND = "'Encore Hand', 'National Park', sans-serif", TYPED = "'Encore Type', 'Sometype Mono', monospace";
@@ -106,31 +107,46 @@ export const wholeOf = (s) => {
   return [`## Tasks${all.length ? ` ${all.filter((t) => t.done).length} of ${all.length}` : ""}`, all.length ? all.map((t, i) => `- [${t.done ? "x" : " "}] ${i === now ? `${line(t.text)} **(at work)**` : line(t.text)}`).join("\n") : "No tasks yet.", s.goal && part("Goal", [s.goal.text]), part("Skills in use", s.skills), part("Background commands", [...(s.spells?.values() ?? [])].map((e) => e.name)), part("Queued: read at the next step", s.queue)].filter(Boolean).join("\n\n");
 };
 
+// ---------------------------------------------------------------- a flat label for a model
+/** A picture of w by h points at k pixels a point, premultiplied, for a body that bends and lights it itself. draw() gives the texture; fn is only called when the name or the size is another one. */
+export const flat = () => {
+  const canvas = document.createElement("canvas"), g = polyglot(canvas.getContext("2d")); let map = null, key = null; const off = onFonts(() => { key = null; });
+  return { draw(name, w, h, k, fn) { const cw = Math.max(1, Math.round(w * k)), ch = Math.max(1, Math.round(h * k)), id = `${cw} ${ch} ${name}`; if (id === key) return map; key = id; if (!map || canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; map?.dispose(); map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.NoColorSpace; map.premultiplyAlpha = true; map.generateMipmaps = false; map.minFilter = THREE.LinearFilter; } g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cw, ch); g.setTransform(cw / w, 0, 0, ch / h, 0, 0); g.globalAlpha = 1; fn(g, w, h); map.needsUpdate = true; return map; }, dispose() { off(); map?.dispose(); } };
+};
+
 // ---------------------------------------------------------------- the notebook
-const PAGES = [[0.088, 0.474], [0.592, 0.918]], EDGE = [0.052, 0.690]; // where one writes, in shares of its picture
-export function createPad({ paper }) {
-  const s = paper.sheet(12), slip = paper.sheet(13); let blink = 0, turn = 1, cols = 24, rows_ = 5, spot = null, was = "";
+const BESIDE = 60, ROW = 1.30, INKED = "#120b07"; // BESIDE: the ribbon lies on the right page, its lines begin beside it. ROW: from line to line, for one size of the letters
+/** How far apart the lines of the notebook are, in flat points: the letters stay readable in a small window. u: size of a point of the layout. */
+export const ruled = (u) => Math.max(13 / u, 21) * ROW;
+export function createPad({ paper, book }) {
+  const canvas = document.createElement("canvas"), g = polyglot(canvas.getContext("2d")), slip = paper.sheet(13); let map = null, key = null, blink = 0, cols = 18, spot = null, was = ""; const off = onFonts(() => { key = null; });
+  /** The caret: one stroke of the pen, thinner at its lower end. */
+  const stroke = (x, y, px) => { g.beginPath(); g.moveTo(x + px * 0.085, y - px * 0.84); g.quadraticCurveTo(x + px * 0.045, y - px * 0.3, x + px * 0.005, y + px * 0.20); g.quadraticCurveTo(x - px * 0.02, y + px * 0.23, x - px * 0.045, y + px * 0.19); g.quadraticCurveTo(x - px * 0.055, y - px * 0.3, x - px * 0.035, y - px * 0.82); g.quadraticCurveTo(x + px * 0.03, y - px * 0.90, x + px * 0.085, y - px * 0.84); g.fill(); };
   return {
-    sheet: s, get cols() { return cols; }, get rows() { return rows_; }, get spot() { return spot; }, fits: (text) => fold(text, cols).length <= rows_ * 2, tear() { turn = 0; },
+    get cols() { return cols; }, get rows() { return book.rule.rows ?? 5; }, get spot() { return spot; }, fits: (text) => fold(text, cols).length <= (book.rule.rows ?? 5) * 2, tear() { book.turn(); }, dispose() { off(); map?.dispose(); },
     update(dt, { text, caret: [a, b], compose: [c0, c1], hint, note, on, rect, shown = 1, still }) {
-      blink = text === was ? blink + dt : 0; was = text; turn = Math.min(1, turn + dt / 0.34); s.at(rect); const w = s.box[2] - s.box[0], h = s.box[3] - s.box[1], g = s.g, px = Math.max(11.5, h * 0.108), page = h * (EDGE[1] - EDGE[0]); rows_ = Math.max(2, Math.floor(page / (px * 1.32))); const lh = page / rows_, mono = `400 ${px}px ${TYPED}`; g.font = mono; const wide = g.measureText("m").width; cols = Math.max(10, Math.floor(((PAGES[1][1] - PAGES[1][0] + 0.02) * w) / wide)); /* the bookmark lies on the right page: its lines begin beside it */
-      const lit = still || Math.floor(blink * 2) % 2 === 0, rows = fold(text, cols), here = rowOf(rows, b), from = Math.min(a, b), to = Math.max(a, b), left = (i) => PAGES[i < rows_ ? 0 : 1][0] * w, base = (i) => h * EDGE[0] + ((i % rows_) + 0.78) * lh; const put = (g, t, x, y) => { g.fillText(t, x, y); g.strokeText(t, x, y); };
-      s.draw(`${text}|${a}|${b}|${c0}|${c1}|${lit && on}|${hint}`, (g) => {
-        if (!text && hint) { const e = px * 1.16; g.font = `400 ${e}px ${HAND}`; rowsOf(g, hint, (PAGES[0][1] - PAGES[0][0]) * w - e, 3).forEach((r, i) => scrawl(g, r, left(0) + px * 0.55, base(i), e, "#2b221a")); } g.font = mono; g.lineWidth = px * 0.035; g.lineJoin = "round";
+      const u = (rect[2] - rect[0]) / 620, P = book.sheet, R = book.rule, rows_ = R.rows ?? 5, px = R.step / ROW, K = clamp(u * paper.ratio * 1.15, 1, 4); if (text === "" && was.length > 1 && !still) book.keep(); blink = text === was ? blink + dt : 0; was = text;
+      const cw = Math.round(P.w * 2 * K), ch = Math.round(P.h * K), mono = `400 ${px}px ${TYPED}`; if (!map || canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; map?.dispose(); map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.NoColorSpace; map.premultiplyAlpha = true; map.generateMipmaps = false; map.minFilter = THREE.LinearFilter; key = null; book.words(map); }
+      g.font = mono; const wide = g.measureText("m").width; cols = Math.max(10, Math.floor(Math.min(R.right - R.left, P.w - 18 - BESIDE) / wide));
+      const lit = still || Math.floor(blink * 2) % 2 === 0, rows = fold(text, cols), here = rowOf(rows, b), from = Math.min(a, b), to = Math.max(a, b), page = (i) => (i < rows_ ? 0 : 1), left = (i) => (page(i) ? BESIDE : R.left), base = (i) => R.first + (i % rows_) * R.step - px * 0.03, id = `${cw}|${px}|${text}|${a}|${b}|${c0}|${c1}|${lit && on}|${hint}`;
+      if (id !== key) {
+        key = id; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cw, ch); g.setTransform(cw / (P.w * 2), 0, 0, ch / P.h, 0, 0); g.globalAlpha = 1; g.textBaseline = "alphabetic"; g.textAlign = "left"; const x0 = (i) => page(i) * P.w + left(i);
+        if (!text && hint) { let e = px * 1.10; const room = R.right + 4 - R.left - px * 0.5, lines = () => { g.font = `400 ${e}px ${HAND}`; return rowsOf(g, hint, room, Math.min(3, rows_)); }; while (lines().length > 2 && e > px * 0.93) e -= px * 0.04; lines().forEach((r, i) => scrawl(g, r, x0(i) + px * 0.5, base(i), e, INKED)); } g.font = mono; g.lineWidth = px * 0.055; g.lineJoin = "round";
         rows.slice(0, rows_ * 2).forEach((l, i) => {
-          const y = base(i), at = (n) => left(i) + g.measureText(text.slice(l.from, n)).width; if (from < to && to > l.from && from < l.to) { g.fillStyle = "rgba(214,150,60,.45)"; g.fillRect(at(Math.max(from, l.from)), y - px * 0.86, at(Math.min(to, l.to)) - at(Math.max(from, l.from)), px * 1.14); }
-          g.fillStyle = g.strokeStyle = PENCIL; put(g, text.slice(l.from, l.to), left(i), y); g.fillStyle = RED; if (c0 < c1 && c1 > l.from && c0 < l.to) g.fillRect(at(Math.max(c0, l.from)), y + px * 0.16, at(Math.min(c1, l.to)) - at(Math.max(c0, l.from)), Math.max(1.5, px * 0.07)); if (i === here && lit && on) g.fillRect(at(b), y - px * 0.86, Math.max(1.6, px * 0.1), px * 1.14);
-        });
-      });
-      s.alpha = shown * (0.2 + 0.8 * ease(turn)); const row = rows[here] ?? rows[0], at = Math.min(rows_ * 2 - 1, here); g.font = mono; spot = { x: rect[0] + left(at) + g.measureText(text.slice(row.from, b)).width, top: rect[1] + base(at) - px, high: px * 1.2 };
+          const y = base(i), at = (n) => x0(i) + g.measureText(text.slice(l.from, n)).width; if (from < to && to > l.from && from < l.to) { g.fillStyle = "rgba(214,150,60,.45)"; g.fillRect(at(Math.max(from, l.from)), y - px * 0.86, at(Math.min(to, l.to)) - at(Math.max(from, l.from)), px * 1.12); }
+          const t = text.slice(l.from, l.to); g.fillStyle = g.strokeStyle = INKED; g.fillText(t, x0(i), y); g.strokeText(t, x0(i), y); g.fillStyle = RED; if (c0 < c1 && c1 > l.from && c0 < l.to) g.fillRect(at(Math.max(c0, l.from)), y + px * 0.15, at(Math.min(c1, l.to)) - at(Math.max(c0, l.from)), Math.max(1.2, px * 0.07)); if (i === here && lit && on) stroke(at(b), y, px);
+        }); map.needsUpdate = true;
+      }
+      book.ink(shown * book.clear); const row = rows[here] ?? rows[0], n = Math.min(rows_ * 2 - 1, here); g.font = mono; const x = left(n) + g.measureText(text.slice(row.from, b)).width, top = book.at(page(n), x, base(n) - px * 0.9), foot = book.at(page(n), x, base(n) + px * 0.25); spot = { x: top[0], top: top[1], high: foot[1] - top[1] };
       // A hint that comes while something stands in the notebook gets a strip of its own on the upper edge.
-      if (text && note) { const e = Math.max(12, px * 0.95); g.font = `400 ${e}px ${HAND}`; const long = Math.min(w, g.measureText(note).width + e * 2.4); slip.at([rect[0] + w * 0.06, rect[1] - e * 1.7, rect[0] + w * 0.06 + long, rect[1] + e * 0.15]); slip.draw(note, (g, sw, sh) => { tape(g, 0, 0, sw, sh, 1); g.font = `400 ${e}px ${HAND}`; scrawl(g, fit(g, note, sw - e * 1.8), e * 1.1, sh * 0.68, e, MARKER); }); slip.alpha = shown; } else slip.show(false);
+      if (text && note) { const w = rect[2] - rect[0], e = Math.max(12, px * u * 0.95); const long = Math.min(w, (() => { g.font = `400 ${e}px ${HAND}`; return g.measureText(note).width; })() + e * 2.4); slip.at([rect[0] + w * 0.06 - e * 0.5, rect[1] - e * 2.2, rect[0] + w * 0.06 + long + e * 0.5, rect[1] + e * 0.65]); slip.draw(note, (g, sw, sh) => tape(g, sw / 2, sh / 2, sw - e, e * 1.85, { seed: 41, age: 0.35, write: (o) => { o.font = `400 ${e}px ${HAND}`; scrawl(o, fit(o, note, sw - e * 2.8), 0, e * 0.33, e, "#000000", "center"); } })); slip.alpha = shown; } else slip.show(false);
     },
   };
 }
 
 // ---------------------------------------------------------------- a marker
-const roll = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }, seedOf = (t) => { let n = 2166136261; for (const c of t) n = Math.imul(n ^ c.codePointAt(0), 16777619); return n; };
+const roll = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }, seedOf = (t) => { let n = 2166136261; for (const c of t) n = Math.imul(n ^ c.codePointAt(0), 16777619); return n >>> 0; };
+export { seedOf };
 /** Writing by hand with a felt pen: no letter is the same twice, the line wanders a little, and the ink is not even. The same words always look the same. */
 export const scrawl = (g, text, x, y, px, color, align = "left") => {
   g.save(); g.font = `400 ${px}px ${HAND}`; g.textAlign = "left"; g.fillStyle = g.strokeStyle = color; g.lineJoin = g.lineCap = "round"; const w = g.measureText(text).width, x0 = align === "center" ? x - w / 2 : align === "right" ? x - w : x, r = roll(seedOf(text)), base = g.globalAlpha, list = plain(text) ? [...text] : [text]; let before = "", drift = 0, ink = 0.9;
@@ -138,10 +154,12 @@ export const scrawl = (g, text, x, y, px, color, align = "left") => {
   g.restore();
 };
 // ---------------------------------------------------------------- tape
-const strips = []; /** The six photographed strips, given by index.js when they are there. */ export const giveTape = (list) => { strips.length = 0; strips.push(...list); };
-/** A strip of masking tape: its torn ends keep their shape, only the middle is as long as the word needs. */
-export const tape = (g, x, y, w, h, n = 0, light = 0) => {
-  const i = strips[n % 6]; if (!i?.width) { g.fillStyle = "#b9a67e"; g.fillRect(x, y, w, h); return; } const e = Math.min(w / 3, h * 0.62), s = (i.height * 0.62), W = i.width, H = i.height; g.save(); g.filter = `brightness(${1.02 + light * 0.22}) saturate(1.1)`; g.drawImage(i, 0, 0, s, H, x, y, e, h); g.drawImage(i, s, 0, W - 2 * s, H, x + e - 0.5, y, w - 2 * e + 1, h); g.drawImage(i, W - s, 0, s, H, x + w - e, y, e, h); g.restore();
+const below = document.createElement("canvas"), over = document.createElement("canvas"); let own = null; const pen = () => (own ??= polyglot(over.getContext("2d", { willReadFrequently: true }))) /* once: it wraps the pen, and wrapped anew for every strip each word would take longer than the one before */, rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+/** A strip of masking tape round (x, y), w long and h wide, in window pixels; it needs h * MARGIN of room on every side. write(g): what stands on it, drawn round (0, 0) in black; the ink sinks into the paper. How it is made: strip.js. */
+export const tape = (g, x, y, w, h, { seed = 1, tilt = 0, color = MARKER, write = null, ...more } = {}) => {
+  const t = g.getTransform(), k = t.a || 1, room = h * MARGIN + 1, s = Math.abs(Math.sin(tilt)), X = Math.floor((x - w / 2 - room - (s * h) / 2) * k), Y = Math.floor((y - h / 2 - room - (s * w) / 2) * k), W = Math.ceil((w + 2 * room + s * h) * k) + 1, H = Math.ceil((h + 2 * room + s * w) * k) + 1, cx = x * k - X, cy = y * k - Y; let ink = null;
+  if (write) { over.width = W; over.height = H; const o = pen(); o.setTransform(k, 0, 0, k, cx, cy); o.rotate(tilt); o.fillStyle = o.strokeStyle = "#000000"; o.textBaseline = "alphabetic"; write(o); const d = o.getImageData(0, 0, W, H).data; ink = new Float32Array(W * H); for (let i = 0; i < ink.length; i++) ink[i] = d[i * 4 + 3] / 255; }
+  below.width = W; below.height = H; below.getContext("2d").putImageData(new ImageData(strip(W, H, cx, cy, w * k, h * k, { seed, tilt, ink, inkColor: rgb(color), ...more }), W, H), 0, 0); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(below, X, Y); g.restore();
 };
 
 // ---------------------------------------------------------------- the answers of a question

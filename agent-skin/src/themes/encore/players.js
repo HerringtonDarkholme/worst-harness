@@ -4,7 +4,7 @@ const DATA = {"rows":{"organ":0,"drums":1,"bass":2,"sax":3,"guitar":4,"tambourin
 export const SEATS = DATA.players.map((p) => p.id);
 export class Player {
   constructor(id, { state = "playing", random = Math.random } = {}) {
-    this.p = DATA.players.find((p) => p.id === id); this.random = random; this.state = state; this.next = null; this.snow = 0; this.last = []; this.begin();
+    this.p = DATA.players.find((p) => p.id === id); this.random = random; this.state = state; this.next = null; this.snow = 0; this.lively = 1; /* 0: long pauses between the phrases, 1: hardly any */ this.last = []; this.begin();
     for (let i = Math.floor(random() * 40); i > 0; i--) this.tick();          // each set starts somewhere else
     this.snow = 0;
   }
@@ -19,7 +19,22 @@ export class Player {
   tick() {
     if (this.snow) this.snow--;
     if (this.next && --this.wait <= 0) { this.steps = []; this.left = 0; }
-    while (this.left <= 0) { if (!this.steps.length) this.choose(); const [f, a, b = a] = this.steps.shift(); this.frame = f; this.left = a + Math.floor(this.random() * (b - a + 1)); }
+    while (this.left <= 0) { if (!this.steps.length) this.choose(); const [f, a, b = a] = this.steps.shift(); this.frame = f; const n = a + Math.floor(this.random() * (b - a + 1)); this.left = this.state === "playing" && n > 5 ? Math.max(3, Math.round(n * (1 - 0.62 * this.lively))) : n; }
     this.left--; return this.frame;
+  }
+}
+
+let lastCut = -9;
+// What the camera at each of them shows: [middle x, middle y, how near], as shares of the picture. all, hands, head; `nod`: where the head is and how large
+export const SHOTS = { organ: { hands: [0.70, 0.70, 1.62], head: [0.44, 0.30, 1.55], nod: [0.42, 0.24, 0.26] }, drums: { hands: [0.32, 0.70, 1.5], head: [0.56, 0.34, 1.6], nod: [0.58, 0.27, 0.27] }, bass: { hands: [0.42, 0.70, 1.55], head: [0.52, 0.32, 1.55], nod: [0.50, 0.24, 0.26] }, sax: { hands: [0.52, 0.66, 1.5], head: [0.44, 0.32, 1.6], nod: [0.40, 0.22, 0.27] }, guitar: { hands: [0.60, 0.70, 1.5], head: [0.56, 0.32, 1.6], nod: [0.55, 0.27, 0.28] }, tambourine: { hands: [0.56, 0.68, 1.5], head: [0.50, 0.32, 1.6], nod: [0.48, 0.24, 0.25] } };
+/** The camera at one set: it stands on all of him most of the time, goes to the hands or to the head now and then, on a bar line, and never stands quite still. */
+export class Camera {
+  constructor(id, random = Math.random) { this.s = SHOTS[id]; this.random = random; this.bar = null; this.phase = random() * 9; this.seat = Object.keys(SHOTS).indexOf(id); this.cut("all"); }
+  cut(kind) { const r = this.random, [x, y, z] = kind === "all" ? [0.5, 0.5, 1.07] : this.s[kind], way = r() * 6.28; this.kind = kind; this.at = [x, y, z]; this.go = [Math.cos(way) * 0.0032, Math.sin(way) * 0.002, (r() < 0.5 ? 1 : -1) * 0.006 * (kind === "all" ? 0.6 : 1)]; this.t = 0; this.left = (kind === "all" ? 4 : 2) + Math.floor(r() * 5); }
+  /** gives [x, y, near, sway, nod, dip] */
+  update(dt, pulse, calm) {
+    this.t += dt; if (pulse.barNo !== this.bar) { this.bar = pulse.barNo; if (--this.left <= 0 && Math.abs(pulse.now - lastCut) > 0.9) { lastCut = pulse.now; /* one set at a time: cameras that all cut together look like one machine */ this.cut(calm ? "head" : this.kind !== "all" ? "all" : this.random() < 0.55 ? "hands" : "head"); this.fresh = true; } }
+    const { at, go, seat, phase } = this, s = Math.min(this.t, 16), play = pulse.play * (calm ? 0.15 : 1), b = pulse.beat - 0.03 * seat, near = Math.max(1.05, at[2] + go[2] * s), room = 0.5 / near, on = Math.exp(-(b - Math.floor(b)) * 3.2) - 0.28, breath = Math.sin(pulse.now * 1.5 + phase);
+    const hold = (v) => Math.min(1 - room, Math.max(room, v)); return [hold(at[0] + go[0] * s), hold(at[1] + go[1] * s), near, Math.sin(b * Math.PI / (seat % 2 ? 2 : 1) * 0.5 + phase) * 0.017 * play * (0.5 + pulse.full) + breath * 0.0022, on * 0.13 * play * (0.4 + pulse.full) + Math.sin(pulse.now * 0.43 + phase) * 0.03, on * 0.010 * play * (0.4 + pulse.full) - breath * 0.0018];
   }
 }

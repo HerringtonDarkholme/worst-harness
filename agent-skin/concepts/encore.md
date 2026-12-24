@@ -52,9 +52,9 @@ The generator gives 1586 x 992. `layout-d4.jpg` is 3140 x 1964, but only words a
 **Drawn by code:** all words, tape labels, knob scale, the pictures on every set.
 **Real 3D, because one touches it:** reels, keys, the three knobs, footswitches, page of the notebook, prism.
 **Light on top:** beams with haze, coloured patches on the sets, glow of the glass on the case, oil light, valves.
-**Moves:** reels while the agent works; haze and oil slowly; a beam when a subagent starts or ends; one soft switch when the big set changes. Nothing else.
+**Moves:** the people, the things one touches, haze and oil slowly. Nothing loops in a way one can see, and nothing quick happens beside the words.
 
-**The moving players, solved simply:** they move only on their small sets. A bluish, coarse 120-line picture at 12 frames hides what would look false at full size; two photographed loops each (playing, resting) of 6 to 8 seconds with changing order and pauses are enough. The players in the haze stay still, blurred, in moving light. The **singer** has four still poses from behind (at the microphone, reading the sheet, listening, turned to the band); he changes pose only when the light dips for a moment, and breathes by a movement of one or two pixels. If that breathing looks false, leave it out.
+**The people:** see "The living stage" below.
 
 **Can wait:** eras, lorry, surprises, music beyond one bed of sound, studio as second place.
 **Eras:** later, three or four at most, changed only inside the compaction scene; each needs its own plates. They say nothing about the state.
@@ -80,11 +80,48 @@ In the project as a draft theme. All things in the room have a job (see `encore-
 
 Third line 4.5 to 1, "Here sat" 3.9 to 1, at the bright parts of the letters. One large soft warm lamp above the table, no hard lamp; old brass is rough and brown gold. Small and blurred, the notebook must be seen first.
 
+## The living stage
+Part of the theme. Scripts and tests that were used to make it: `encore/play/alive/`; films: `encore/alive-1.mp4` (the band), `encore/alive-2.mp4` (band and things).
+
+**People.** The music leads: every recording has its strokes written down, and hands, sticks and heads follow them; without sound an inner clock does the same.
+| State | Singer | Band |
+|---|---|---|
+| Work | sings, breathes, shifts his weight; now and then he steps back from the microphone | plays the recording that sounds |
+| Idle | takes the hand from the microphone; a sip of water after 25 to 85 seconds, then every 50 to 160 | rests, tunes |
+| Request | holds, looks over his shoulder at you | holds, heads up |
+| Goal | gathers, breath (everybody still), strike | the same, sticks up in the breath |
+
+The singer is one photograph taken apart: body with bones, heads, arms and microphone, each in the light of the lamps and of the prism. The small sets of subagents show the same two players moving.
+
+**Small life, by chance, never on a schedule:** a stagehand with a cable or a woman with a guitar case walks past at the back (first after 70 to 270 seconds, then every 150 to 570); the jacket slips a little. Nobody has to notice.
+
+**Things are models, not pictures.** One module each in `models/`, all with the same light, haze and camera as the photographs around them:
+| Thing | What it does |
+|---|---|
+| Prism | Calculated refraction. The full fan of colours always leaves it to the right through the haze and lies on singer, band and sets; for each working subagent one beam gathers out of it and ends on its set. Turn it by hand: the light goes elsewhere, it returns to its place. A click only turns it and flashes; a click on a beam opens that subagent |
+| Knob | Real body with its own light; falls into its steps |
+| Foot switches | The cap goes down, the box gives a little, the lamp shines on the lacquer. Also when the answer comes from a key |
+| Tape machine | Reels with thickness, wound with as much tape as the context has used; the tape runs between them; keys go down with their words; Rewind runs back fast, the needle swings |
+
+| Notebook | A curved page with rules, the words lie on them; the page turns when a prompt is sent; the pen lies on the page while nobody writes and beside the book while one does. A prompt that is too long for both pages is written on the big set |
+| Bag | Zip opens under the hand, further when pressed. Compact |
+| Recorder | Tape "Sound". On: one key down and lit, the cassette turns. Off: all dark and still |
+| Television knobs, three buttons on the big set | Give under the hand, fall into the next notch, go in |
+| Tape boxes, sleeve, record | One mesh, `shelf.js`, seen from the same place as the prism (2350 points away). See below |
+
+**The row on the set.** The present session is the box on top with its lid open; two more lie under it, older ones stand beside them, as many as there is room for (three at 1728x1117, five at most); all others are in the list of sessions. No box without a name. A name uses the whole label, gets smaller before it is shortened, then ends at a whole word; standing boxes have two lines. Under the hand a box comes out; a click, or a pull of 64 points, opens it, less lets it slide back. While something is dragged nothing else reacts. New session: the white sleeve, the record slides out. The cost hangs from the lighting bar and swings a little.
+
+**Where a click counts** comes from the thing as it is drawn, never from a second list of numbers: the buttons once reacted 72 points above their place. `play/alive/clicks.mjs` presses each of them with a real mouse and looks in the picture for what moves.
+
+Hints lie beside a thing, never on the part that moves.
+
+**Time**, at 3456x2234 with six subagents: about 5 to 6 ms a picture, 95 % under 7 to 9. The slowest single picture was between 8.8 and 11.3 in the runs on a quiet machine; the limit is 10. The same picture frozen, where every one costs the same, has single ones of 7.9: much of this comes from the machine. `play/alive/tail.mjs` measures both in turns.
+
 ## What is weak
 - When a request is very long, the engine writes it small (about 12 points at 1728x1117), also in a large window.
 - Real sets were never this wide and flat. Believable at a glance, wrong for someone who knows them.
-- The large glass leaves the band little room: the singer carries the stage. He stands still.
-- The titles of the older sessions stand upright and small; pointed at, they are written large.
+- The large glass leaves the band little room: the singer carries the stage.
+- The titles of the older sessions stand upright; two lines are 10.8 points high at the least, smaller than everything else. Pointed at, they are written large.
 - At 900x600 the portable shows two short rows of a command and nothing of what it says; the list has all of it.
 - The third line of the plate is exactly at its limit of 4.5 to 1.
 - Allow and Deny are below 3 to 1 on purpose while nothing is asked, and about 8 to 1 when something is.

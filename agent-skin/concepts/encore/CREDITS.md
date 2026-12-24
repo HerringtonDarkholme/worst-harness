@@ -8,14 +8,18 @@ Made with the image tool of Codex on 2026-12-23, from our own descriptions, then
 
 | Files in `src/themes/encore/pictures/` | What | Given to the generator |
 |---|---|---|
-| room | the club | words only |
-| scope, zip, zip-open, slider, meter, sticker, note, fragile, bolt, sleeve, transformer, crate, plate (the small one with the model) | single things | words only |
+| room | the club; the stage was emptied so that the band can move before it | words only for the club, our own club picture for the empty stage |
+| drummer, kit, pianist | the two at the back: body, arms, hands, drums | own piece |
+| singer-parts | the singer's two heads and three arms | our own picture of the singer |
+| singer-bones, singer-form, parts-form | numbers for his movement, computed from these pictures (`play/alive/*.py`) | nothing |
+| people | two of the house who pass at the back | words only |
+| scope, zip-open, meter, sticker, note, fragile, bolt, card (the white sleeve), transformer, crate, plate (the small one with the model) | single things | words only |
 | mic | microphone on its stand | words only |
 | liz-rest | the lizard | words only |
 | liz-head, liz-tail, liz-walk-a, liz-walk-b | its other poses | our liz picture |
 | tv | the large set, joined from two halves | own piece |
 | case | the flight case, joined from two halves (own piece), with old bar wood laid in by script (words only) | see left |
-| deck, reel-full, reel-empty, amp, knob, portable, set-a, set-b, set-c, boxes, upright, recorder, tape-0 to tape-5, pen, cables, jacket, pedal-a, pedal-b, prism | single things | own piece |
+| deck, reel-full, reel-empty, amp, knob, portable, set-a, set-b, set-c, fronts (labels and edges of the tape boxes), recorder, cables, jacket, pedal-a, pedal-b, prism | single things | own piece |
 | singer | an invented man, seen from behind | own piece |
 | book | the poet's notebook | our first picture of the notebook, made from an own piece |
 | players | six invented musicians | words only for the first sheet and for the new man at the guitar; the other poses from our own first sheet |
