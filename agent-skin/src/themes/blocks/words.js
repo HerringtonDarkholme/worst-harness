@@ -5,6 +5,14 @@
 import * as THREE from "three";
 import { LABEL, onFonts, polyglot } from "../../engine/fonts.js";
 import { fitted } from "../../engine/fit.js";
+/** SIGN: the face of the fixed names on the plates (Next, Context, Stop), small and in capitals; a name that somebody gave is never set in it. MARK: the etched lines */
+export const SIGN = "'Falling Sign', sans-serif", MARK = "rgba(150,212,240,";
+/** A fine rule on the line of the letters, with a small foot at its end: it leads from a name to what belongs to it */
+export const rule = (g, a, b, y, k = 1) => { if (b - a < 0.25) return; g.fillStyle = `${MARK}${0.42 * k})`; g.fillRect(a, y - 0.014, b - a, 0.018); g.fillStyle = `${MARK}${0.85 * k})`; g.fillRect(b - 0.022, y - 0.09, 0.022, 0.094); };
+/** Corner marks: this can be pressed */
+export const nook = (g, w, h, k = 1, q = 0.1, l = 0.13, t = 0.02) => { g.fillStyle = `${MARK}${0.72 * k})`; for (const [x, y, a, b] of [[q, q, 1, 1], [w - q, q, -1, 1], [q, h - q, 1, -1], [w - q, h - q, -1, -1]]) { g.fillRect(Math.min(x, x + a * l), Math.min(y, y + b * t), l, t); g.fillRect(Math.min(x, x + a * t), Math.min(y, y + b * l), t, l); } };
+/** A name and its value: the name small in capitals, the value in the letters of the plate; both grow smaller together where the plate is short */
+export const pair = (g, a, b, x, y, z, o = {}) => { const long = (z) => wide(g, a.toUpperCase(), z * 0.8, 700, SIGN) + z * (0.104 * a.length + 0.42) + wide(g, b, z * 1.04, 700) + z * 0.0125 * b.length, full = long(z), most = o.most ?? Infinity; if (full > most) z *= Math.max(0.8, most / full); const W = long(z), x0 = o.al === "c" ? x - W / 2 : x; return put(g, b, put(g, a, x0, y, z, { fixed: true, c: "#c9dbe6" }) + z * 0.42, y, z * 1.04, { w: 700, c: o.c }); };
 
 export const INK = { light: "#eef3f5", soft: "#c3ccd1", dim: "#9ba7ae", key: "#dcd8ce", amber: "#ffcf87", red: "#ffa79b", green: "#9ce8bd" };
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), ease = (t) => { const k = clamp(t); return k * k * (3 - 2 * k); }, inside = (r, x, y, by = 0) => !!r && x >= r[0] - by && x <= r[2] + by && y >= r[1] - by && y <= r[3] + by;
@@ -13,10 +21,13 @@ const face = (s, w, f = LABEL) => `${w} ${s}px ${f}`;
 // a canvas measures letters of a whole number of pixels best, so everything is measured large
 export const wide = (g, t, s, w = 600, f) => { g.save(); g.font = face(100, w, f); const n = g.measureText(t).width * s / 100; g.restore(); return n; };
 export const cutTo = (g, t, s, most, w = 600, f) => { g.save(); g.font = face(100, w, f); const n = fitted(g, one(t), (most * 100) / s); g.restore(); return n; };
-export function put(g, t, x, y, s, { w = 600, c = INK.light, al = "l", most = Infinity, least = 0.86, f, shadow = 0.62, sp = 0.012 } = {}) {
-  t = one(t); if (!t) return x; let W = wide(g, t, s, w, f) + sp * s * t.length; if (W > most) { const k = Math.max(least, most / W); s *= k; W *= k; if (W > most * 1.001) { t = cutTo(g, t, s, most - sp * s * t.length * 0.5, w, f); W = wide(g, t, s, w, f) + sp * s * t.length; } } if (al === "r") x -= W; if (al === "c") x -= W / 2;
-  g.font = face(s, w, f); g.letterSpacing = `${sp * s}px`; g.textAlign = "left"; g.textBaseline = "alphabetic"; if (shadow) { const a = g.globalAlpha; g.globalAlpha = a * shadow; g.fillStyle = "#000"; g.fillText(t, x + s * 0.035, y + s * 0.05); g.globalAlpha = a; } g.fillStyle = c; g.fillText(t, x, y); g.letterSpacing = "0px"; return x + W;
+export function put(g, t, x, y, s, { w = 600, c = INK.light, al = "l", most = Infinity, least = 0.86, f, shadow = 0.62, sp = 0.012, glow, fixed = false } = {}) {
+  t = one(t); if (!t) return x; if (fixed) { t = t.toUpperCase(); f = SIGN; w = 700; s *= 0.8; if (sp === 0.012) sp = 0.13; } let W = wide(g, t, s, w, f) + sp * s * t.length; if (W > most) { const k = Math.max(least, most / W); s *= k; W *= k; if (W > most * 1.001) { t = cutTo(g, t, s, most - sp * s * t.length * 0.5, w, f); W = wide(g, t, s, w, f) + sp * s * t.length; } } if (al === "r") x -= W; if (al === "c") x -= W / 2;
+  g.font = face(s, w, f); g.letterSpacing = `${sp * s}px`; g.textAlign = "left"; g.textBaseline = "alphabetic"; if (shadow) { const a = g.globalAlpha; g.globalAlpha = a * shadow; g.fillStyle = "#000"; g.fillText(t, x + s * 0.035, y + s * 0.05); g.globalAlpha = a; } etch(g, t, x, y, s, c, glow); g.letterSpacing = "0px"; return x + W;
 }
+/** glow: the colour of that light; on coloured glass its own colour, else it turns grey. Letters of light, etched into the glass: a sharp core, a thin cool light round it, and faintly the same letters once more from the back face. Its strength: ETCH.halo and ETCH.twin, 0: plain letters */
+export const ETCH = { halo: 0.38, twin: 0.12, far: 0.05 };
+export const etch = (g, t, x, y, s, c, glow = "120,205,255") => { const k = g.getTransform().a, a = g.globalAlpha; g.fillStyle = c; if (ETCH.halo && s * k > 9) { if (ETCH.twin && s * k > 20) { g.globalAlpha = a * ETCH.twin; g.fillStyle = `rgb(${glow})`; g.fillText(t, x + s * ETCH.far * 0.78, y + s * ETCH.far); g.globalAlpha = a; } g.shadowColor = `rgba(${glow},${ETCH.halo})`; g.shadowBlur = s * k * 0.26; g.fillStyle = c; g.fillText(t, x, y); g.shadowColor = "#0000"; g.shadowBlur = 0; } else g.fillText(t, x, y); };
 /** Two lines at most, broken between words */
 export const lines = (g, t, s, most, n = 2, w = 500) => { const out = []; let rest = one(t); while (rest && out.length < n) { if (out.length === n - 1 || wide(g, rest, s, w) <= most) { out.push(cutTo(g, rest, s, most, w)); break; } let k = 0, at = -1; while ((k = rest.indexOf(" ", k + 1)) > 0 && wide(g, rest.slice(0, k), s, w) <= most) at = k; if (at < 0) { out.push(cutTo(g, rest, s, most, w)); break; } out.push(rest.slice(0, at)); rest = rest.slice(at + 1); } return out; };
 

@@ -166,7 +166,9 @@ In `src/themes/blocks/`, registered as a draft: it comes only when its name is a
 
 **Not done:** a session with a real agent; Safari and Firefox; a real hidden tab (only imitated); listening on small loudspeakers.
 
-**Trailer:** one piece of work with a goal, 46 s, from the real page; stills in `falling-blocks/trailer-board.jpg` and `trailer-board-2.jpg` (on this computer only). The film itself waits for the choice of letters: `falling-blocks/text-1.jpg` shows the letters as light in the glass, not in the theme yet.
+**Letters (chosen on 2026-12-24):** the conversation in Saira Semi Condensed, code and the fixed names on the plates (small capitals) in B612 Mono, zeros and rarer letters of code from IBM Plex Mono; all as light in the glass. This replaces the letters named above.
+
+**Trailer:** `falling-blocks/trailer-4.mp4` (on this computer only): one piece of work with a goal, 37 s, one take of the real page. The camera moves six times, only when the story turns, and is still in between; `camera-4.jpg` shows each move with its intention.
 
 Pictures of the running theme: `falling-blocks/theme.jpg` (1728 x 1117) and `falling-blocks/theme-900.jpg` (900 x 600).
 
