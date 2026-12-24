@@ -5,6 +5,7 @@ import { createGame } from "./core.js";
 import { createDemo } from "./demo.js";
 import { loadFonts } from "./engine/fonts.js";
 import { createGuard } from "./engine/guard.js";
+import { counted } from "./engine/pace.js";
 import { weave } from "./engine/weave.js";
 import { createLive, isLive } from "./live.js";
 import { createNext } from "./next.js";
@@ -47,7 +48,7 @@ const start = async () => {
     requestAnimationFrame(frame); if (skin.paused || page.changing) { last = now; return; } if (busy()) return;
     const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); /* the first frame can be stamped before the page was ready */ last = now;
     for (let left = dt; left > 0; left -= 0.05) step(Math.min(0.05, left)); // no step longer than the scenes can take
-    const { theme, gl } = page; page.render(); const t = performance.now(); theme.pace?.drawn((t - shown) / 1000); shown = t;
+    const { theme, gl } = page; page.render(); const t = performance.now(); counted(page, (t - shown) / 1000); shown = t;
     if (gl) { syncs.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)); gl.flush(); }
   };
   // `skin` lets a recorder step time exactly: skin.paused = true; skin.advance(12); skin.render().

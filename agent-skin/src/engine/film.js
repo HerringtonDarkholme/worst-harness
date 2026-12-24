@@ -42,18 +42,4 @@ export function createFilm(renderer, { glow: { strength, radius, threshold }, fi
   };
 }
 
-// Sharpness follows what this computer can do right now. `most` is the largest picture worth drawing, in pixels.
-// src/main.js calls `drawn(seconds)` with the time since the last picture that really was drawn; pictures made for a recorder do not count.
-export function createPace(apply, { most = 4.4e6, least = 0.55, slow = 0.0205 } = {}) {
-  let share = 1, times = [], calm = 0, wait = 20, tried = false;
-  return {
-    ratio(width, height) { return Math.min(devicePixelRatio, 1.75, Math.sqrt(most / (width * height))) * share; },
-    get share() { return share; },
-    drawn(seconds) {
-      if (seconds > 0.5) { times = []; return; } // the page was asleep
-      times.push(seconds); if (times.length < 40) return; const mid = times.sort((a, b) => a - b)[20]; times = [];
-      if (mid > slow) { calm = 0; if (tried) { wait = Math.min(600, wait * 2); tried = false; } const next = Math.max(least, share * (mid > 0.03 ? 0.8 : 0.9)); if (next < share) { share = next; apply(); } return; }
-      calm += mid * 40; if (tried && calm > 5) tried = false; if (share < 1 && calm > wait) { calm = 0; tried = true; share = Math.min(1, share * 1.12); apply(); }
-    },
-  };
-}
+export { createPace } from "./pace.js";
