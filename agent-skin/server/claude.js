@@ -3,7 +3,7 @@
 // permission request by itself: it waits for a person, however long that takes, even with no page open.
 import { randomUUID } from "node:crypto";
 import { realpathSync } from "node:fs";
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { open } from "node:fs/promises";
 import { promisify } from "node:util";
 import { getSessionMessages, listSessions, query } from "@anthropic-ai/claude-agent-sdk";
@@ -28,7 +28,7 @@ const agentEnv = () => { const env = theirs(); for (const key of INHERITED) dele
 // `resume` reopens an earlier session, or a copy of it with `fork`. `mode` is the permission mode the session must
 // start in; without it Claude Code picks the mode from the user's own settings. `history` is what the page shows
 // of the time before. `onTurnEnd` and `onReset` tell the caller that a turn ended or the conversation was cleared.
-function createSession({ cwd, model, language, addition, voice, broadcast, resume, fork, mode, history = [], onTurnEnd: ended = () => {}, onReset = () => {} }) {
+function createSession({ cwd, model, language, addition, args = [], voice, broadcast, resume, fork, mode, history = [], onTurnEnd: ended = () => {}, onReset = () => {} }) {
   const stage = createStage({ cwd, agent: "claude", broadcast, history });
   const { s, emit, notice, say, wait, withdraw, rate, readBranch, loadout } = stage;
   const calls = new Map(); // tool calls in flight: id -> {name, input, by}
@@ -162,10 +162,12 @@ function createSession({ cwd, model, language, addition, voice, broadcast, resum
 
   const added = [voice?.start(!!resume), addition].filter(Boolean).join("\n\n"), env = { ...agentEnv(), CLAUDE_AGENT_SDK_CLIENT_APP: "worst-harness/0.1.0" };
   env.CLAUDE_CODE_ENABLE_TODO_TOOLS ??= "1"; // newer models have no task list otherwise, and the skin shows it
+  // Arguments of the person go last and as they wrote them; the SDK itself could not take one that comes twice. What Claude Code says about a wrong one is then seen in the terminal.
+  const further = (o) => spawn(o.command, [...o.args, ...args], { cwd: o.cwd, env: o.env, signal: o.signal, stdio: ["pipe", "pipe", "inherit"], windowsHide: true });
   const agent = query({
     prompt: prompts(),
     // The hooks tell where Claude Code keeps this session's file, and once, after a change of theme, how to talk from now on.
-    options: { cwd, env, pathToClaudeCodeExecutable: claudeOf() ?? undefined, canUseTool, promptSuggestions: true, hooks: Object.fromEntries(["UserPromptSubmit", "Stop"].map((name) => [name, [{ hooks: [async (input) => { transcript = input.transcript_path; const news = name === "UserPromptSubmit" && voice?.news(); return news ? { hookSpecificOutput: { hookEventName: name, additionalContext: news } } : {}; }] }]])), onElicitation, extraArgs: { "replay-user-messages": null }, includePartialMessages: true, forwardSubagentText: true, enableFileCheckpointing: true, systemPrompt: { type: "preset", preset: "claude_code", ...(added && { append: added }) }, ...(language && { settings: { language } }), ...(model && { model }), ...(resume && { resume }), ...(fork && { forkSession: true }), ...((!resume || fork) && { sessionId: id }) },
+    options: { cwd, env, pathToClaudeCodeExecutable: claudeOf() ?? undefined, canUseTool, promptSuggestions: true, hooks: Object.fromEntries(["UserPromptSubmit", "Stop"].map((name) => [name, [{ hooks: [async (input) => { transcript = input.transcript_path; const news = name === "UserPromptSubmit" && voice?.news(); return news ? { hookSpecificOutput: { hookEventName: name, additionalContext: news } } : {}; }] }]])), onElicitation, extraArgs: { "replay-user-messages": null }, includePartialMessages: true, forwardSubagentText: true, enableFileCheckpointing: true, systemPrompt: { type: "preset", preset: "claude_code", ...(added && { append: added }) }, ...(language && { settings: { language } }), ...(args.length && { spawnClaudeCodeProcess: further }), ...(model && { model }), ...(resume && { resume }), ...(fork && { forkSession: true }), ...((!resume || fork) && { sessionId: id }) },
   });
 
   // ------------------------------------------------------------------ gauges and settings
@@ -674,7 +676,7 @@ const isOpenElsewhere = async (id) => {
   } catch { return true; }
 };
 
-export const connect = ({ cwd, model, language, addition, voice }) => ({
+export const connect = ({ cwd, model, language, addition, args, voice }) => ({
   async list() {
     const found = await listSessions({ dir: cwd, includeWorktrees: false, limit: 100 }), here = real(cwd);
     // Folders with similar names can share one place on disk, so check the folder of each session too.
@@ -685,5 +687,5 @@ export const connect = ({ cwd, model, language, addition, voice }) => ({
     const [messages, fork] = await Promise.all([getSessionMessages(id, { dir: cwd }), isOpenElsewhere(id)]);
     return { options: { resume: id, fork, history: retell(messages, cwd) }, text: fork && "That session is or may be open in another Claude Code, so you are now in a copy of it. The original stays as it is." };
   },
-  start: (options) => createSession({ cwd, model, language, addition, voice, ...options }),
+  start: (options) => createSession({ cwd, model, language, addition, args, voice, ...options }),
 });

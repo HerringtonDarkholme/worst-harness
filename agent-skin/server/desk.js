@@ -8,11 +8,11 @@ import { asTyped, readOrder } from "./orders.js";
 
 const MOST = 12, AGENTS = { claude: () => import("./claude.js"), codex: () => import("./codex.js") };
 
-export async function createDesk({ cwd, agent = "claude", model, language, addition, theme, broadcast, onExit = () => {} }) {
+export async function createDesk({ cwd, agent = "claude", model, language, addition, args = [], theme, broadcast, onExit = () => {} }) {
   // The voice belongs to the theme that is on. A session is told at its start, and once more after the theme has changed. One that is reopened keeps its old system prompt, so it is told with the next message.
   let look = nameOf(theme), told = look;
   const voice = theme && { start(again) { told = again ? null : look; return voiceOf(look); }, news() { if (told === look) return null; told = look; return changed(look); } };
-  const adapter = (await AGENTS[agent]()).connect({ cwd, model, language, addition, voice }), findFiles = createFiles(cwd), editors = createEditors(), keys = followKeys((bindings) => broadcast([{ type: "keys", bindings }]));
+  const adapter = (await AGENTS[agent]()).connect({ cwd, model, language, addition, args, voice }), findFiles = createFiles(cwd), editors = createEditors(), keys = followKeys((bindings) => broadcast([{ type: "keys", bindings }]));
 
   let current, back = [], list = [], switching = false, leaving = false, closed = false, reading = 0;
 

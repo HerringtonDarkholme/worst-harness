@@ -6,8 +6,9 @@ import { find, started } from "./find.js";
 import { theirs } from "./path.js";
 
 const NONE = fileURLToPath(new URL("no-codex-here", import.meta.url)); // a full path to nothing, so that it ends like a program that was taken away
-export function createRpc({ cwd, onNotice, onRequest, onClose }) {
-  const { file, shell } = started(find("codex") ?? NONE), child = spawn(file, ["app-server"], { cwd, env: theirs(), shell, stdio: ["pipe", "pipe", "ignore"], windowsHide: true }), calls = new Map();
+const quoted = (a) => { if (/["%\r\n]/.test(a)) throw new Error("An argument with a quotation mark or a per cent sign cannot be handed on to codex on Windows. Put it into config.toml."); return `"${a}"`; }; // through cmd.exe
+export function createRpc({ cwd, args = [], onNotice, onRequest, onClose }) {
+  const { file, shell } = started(find("codex") ?? NONE), child = spawn(file, ["app-server", ...(shell ? args.map(quoted) : args)], { cwd, env: theirs(), shell, stdio: ["pipe", "pipe", "ignore"], windowsHide: true }), calls = new Map();
   let count = 0, over = "";
   const send = (message) => { if (!over) child.stdin.write(`${JSON.stringify(message)}\n`); };
   const stop = (why) => {

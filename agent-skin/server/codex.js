@@ -61,7 +61,7 @@ const retell = (turns, cwd) => {
   return [{ type: "text", id: "left-out", from: "app", text: `${events.length - MOST} older entries of this session are not shown here.`, final: true }, ...events.slice(-MOST)];
 };
 
-function createSession({ cwd, model, language, addition, voice, broadcast, resume, fork, rules, effort, history, onTurnEnd: ended = () => {} }) {
+function createSession({ cwd, model, language, addition, args, voice, broadcast, resume, fork, rules, effort, history, onTurnEnd: ended = () => {} }) {
   const stage = createStage({ cwd, agent: "codex", broadcast, history });
   const { s, emit, notice, say, wait, withdraw, rate, readBranch, loadout } = stage;
   const items = new Map(); // running steps: item id -> item
@@ -480,7 +480,7 @@ function createSession({ cwd, model, language, addition, voice, broadcast, resum
   };
 
   // ------------------------------------------------------------------ go
-  const rpc = createRpc({ cwd, onNotice, onRequest, onClose: end });
+  const rpc = createRpc({ cwd, args, onNotice, onRequest, onClose: end });
   const opened = rpc.ask("initialize", { clientInfo: { name: "worst_harness", title: "worst-harness", version: "0.1.0" }, capabilities: { experimentalApi: false, requestAttestation: false } }).then((r) => { rpc.tell("initialized"); return r; });
   opened.catch(() => {});
   const ready = (async () => {
@@ -542,7 +542,7 @@ const isOpenElsewhere = async (path) => {
   try { return !!(await run("lsof", ["-t", "--", path], { timeout: 10_000 })).stdout.trim(); } catch (error) { return error.code !== 1; }
 };
 
-export const connect = ({ cwd, model, language, addition, voice }) => {
+export const connect = ({ cwd, model, language, addition, args, voice }) => {
   let latest;
   const paths = new Map(), here = real(cwd);
   return {
@@ -559,7 +559,7 @@ export const connect = ({ cwd, model, language, addition, voice }) => {
       return { options: { resume: id, fork, history: retell(thread.turns, cwd) }, text: fork && "That session is or may be open in another Codex, so you are now in a copy of it. The original stays as it is." };
     },
     start(options) {
-      const session = createSession({ cwd, model, language, addition, voice, ...options });
+      const session = createSession({ cwd, model, language, addition, args, voice, ...options });
       latest = latest ?? session;
       session.ready.then((ok) => { if (ok) latest = session; });
       return session;

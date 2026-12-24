@@ -64,6 +64,12 @@ test("the desk: words come back also when another session is opened, and a long 
   desk.act("order", { text: "one" }, say); desk.act("order", { text: "two", later: true }, say); out.length = 0; desk.act("fresh", { sure: true }, say); desk.act("order", { text: "ls", shell: true }, say); assert.equal(mine.at(-1).unsent, "! ls"); const e = await until("the words", () => out.find((e) => e.unsent !== undefined)); assert.equal(e.unsent, "one\n\ntwo"); assert.ok(out.findIndex((e) => e.type === "reset") < out.indexOf(e), "after the page has turned to the new session");
 });
 
+test("Claude Code gets the person's arguments last and as they are, and is started by the SDK itself without them", async (t) => {
+  const { connect } = await import("../server/claude.js"), open = (args) => { const session = connect({ cwd: dir, args }).start({ broadcast() {} }); t.after(() => session.close()); return globalThis.pretend.options; }; assert.equal(open(undefined).spawnClaudeCodeProcess, undefined); assert.equal(open([]).spawnClaudeCodeProcess, undefined);
+  const child = open(["--add-dir", "a b", "--add-dir", "c"]).spawnClaudeCodeProcess({ command: process.execPath, args: ["-e", "console.log(JSON.stringify([process.argv.slice(1), process.env.X, process.cwd()]))", "--", "--own"], cwd: dir, env: { X: "y" }, signal: new AbortController().signal }); let out = ""; for await (const d of child.stdout) out += d;
+  const [args, x, at] = JSON.parse(out); assert.deepEqual(args, ["--own", "--add-dir", "a b", "--add-dir", "c"]); assert.equal(x, "y"); assert.ok(at.endsWith(dir.split("/").at(-1)));
+});
+
 test("the launcher: a program gets a private file, and it leads on once", { skip: process.platform === "win32" }, async (t) => {
   const { spawn } = await import("node:child_process"), { cpSync, existsSync, mkdirSync, readFileSync, statSync } = await import("node:fs"), root = join(dir, "page"), given = join(dir, "given"), work = join(dir, "work"), own = join(dir, "programs"), { alone } = await import("./pretend.mjs"); mkdirSync(own); mkdirSync(root); mkdirSync(work); writeFileSync(join(root, "index.html"), "page");
   for (const name of ["open", "xdg-open"]) { writeFileSync(join(own, name), `#!/bin/sh\nprintf '%s\\n' "$@" > '${given}.part' && mv '${given}.part' '${given}'\n`); chmodSync(join(own, name), 0o755); }

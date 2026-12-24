@@ -6,9 +6,8 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
+import { handOn, namesOf, takeEnv } from "../server/pass.js";
 import { guardPath, system32 } from "../server/path.js";
-
-guardPath(); // before anything else: a project must not bring the programs that are started here
 
 const fail = (text) => { console.error(text); process.exit(1); };
 if (Number(process.versions.node.split(".")[0]) < 22) fail(`This needs Node.js 22 or newer. Here is ${process.versions.node}.`);
@@ -17,14 +16,17 @@ const project = resolve(dirname(fileURLToPath(import.meta.url)), ".."), source =
 const about = (() => { try { return JSON.parse(readFileSync(join(project, "package.json"), "utf8")); } catch { return {}; } })(), NAME = about.name ?? "This skin", called = source ? "node bin/worst-harness.mjs" : about.name?.split("/").at(-1) ?? "night-shift", again = /[\\/]_npx[\\/]/.test(project) || process.env.npm_command === "exec" ? `npx ${about.name}` : called; // how one starts it once more
 const THEMES = { car: ["Night Shift", ""], abyss: ["Abyss", "#abyss"], season: ["Season One", "#season"], tower: ["The Tower", "#tower"], tree: ["The Tree", "#tree"], kitchen: ["The Kitchen", "#kitchen"], town: ["Tiny Town", "#town"], pixel: ["Pixel Quest", "#pixel"], encore: ["Encore", "#encore"], blocks: ["Falling Blocks", "#blocks"] };
 let options, named;
+const words = process.argv.slice(2), cutAt = words.indexOf("--"), given = cutAt < 0 ? [] : words.splice(cutAt).slice(1); // after -- everything belongs to the agent
 try {
-  ({ values: options, positionals: named } = parseArgs({ allowPositionals: true, options: { theme: { type: "string", default: "car" }, agent: { type: "string" }, model: { type: "string" }, language: { type: "string" }, "append-system-prompt": { type: "string" }, "plain-voice": { type: "boolean" }, port: { type: "string", default: "0" }, demo: { type: "boolean" }, film: { type: "boolean" }, "film-words": { type: "boolean" }, "no-build": { type: "boolean" }, "no-open": { type: "boolean" }, version: { type: "boolean", short: "v" }, help: { type: "boolean", short: "h" } } }));
+  ({ values: options, positionals: named } = parseArgs({ args: words, allowPositionals: true, options: { theme: { type: "string", default: "car" }, agent: { type: "string" }, model: { type: "string" }, language: { type: "string" }, "append-system-prompt": { type: "string" }, "plain-voice": { type: "boolean" }, env: { type: "string", multiple: true }, "env-file": { type: "string", multiple: true }, port: { type: "string", default: "0" }, demo: { type: "boolean" }, film: { type: "boolean" }, "film-words": { type: "boolean" }, "no-build": { type: "boolean" }, "no-open": { type: "boolean" }, version: { type: "boolean", short: "v" }, help: { type: "boolean", short: "h" } } }));
   if (options["film-words"]) options.film = true; if (named.length > (options.film ? 1 : 0)) throw new Error(`"${named.at(-1)}" is not understood here. --help lists the options.`);
+  takeEnv(options.env, options["env-file"]);
 } catch (error) { fail(error.message); }
+guardPath(); // before any program is started: a project must not bring the ones that are started here
 if (options.version) { console.log(about.version ?? "unknown"); process.exit(0); }
 if (options.help) {
   console.log(`${NAME} ${about.version ?? ""}
-Usage: ${again} [options]
+Usage: ${again} [options] [-- arguments for claude or codex]
 Shows Claude Code or Codex at work in the current folder as a place in your browser. It uses the agent that is on this computer, with your own sign-in and settings.
 
   --theme name                   ${Object.keys(THEMES).join(", ")}. In the page, /theme or Option+N goes to another one and keeps everything
@@ -33,6 +35,10 @@ Shows Claude Code or Codex at work in the current folder as a place in your brow
   --language name                the agent answers in this language, e.g. japanese
   --append-system-prompt text    added to the agent's own system prompt in every session it starts
   --plain-voice                  the agent talks as usual, not in the voice of the theme
+  --env NAME=value               a variable for the agent and its commands, as often as needed. Those of this shell are there anyway
+  --env-file path                the same from a file, one NAME=value in a line. Better for keys: others on this computer can read arguments
+  -- arguments                   everything after it goes to claude (or codex app-server) as it is, in every session this starts:
+                                 ${again} --theme blocks -- --add-dir ../other --mcp-config tools.json
   --demo                         shows it with a pretend session; no agent is needed or started
   --film [session]               plays a finished Claude Code session of this folder as a film of about 30 seconds, in Falling Blocks.
                                  Without a name the last one, else its id or its file. It is only read, and no message, answer,
@@ -63,6 +69,11 @@ if (!options.demo && !options.film && existsSync(join(beside, "find.js"))) {
   signed = says.then((yes) => (yes === false ? `${AGENTS[agent].label} says that nobody is signed in. ${AGENTS[agent].signin}, then start this again.${here[other[agent]] ? ` ${AGENTS[other[agent]].label} is here too: ${again} --agent ${other[agent]}` : ""}` : null));
 }
 
+// What the person hands on. An older server beside the page would not know what to do with it.
+if (given.length && (options.demo || options.film)) fail(`There is no agent in a ${options.demo ? "demo" : "film"} that arguments after -- could go to.`);
+if (given.length && !existsSync(join(beside, "pass.js"))) fail("The server beside this page is an older one that hands nothing on. Build the page again, or leave --no-build out.");
+let handed; try { handed = handOn(agent, given, { model: options.model, addition: options["append-system-prompt"]?.trim() || undefined, language: options.language?.trim() }); } catch (error) { fail(error.message); }
+
 // In a checkout, build the page when the source is newer.
 if (source && !options["no-build"] && existsSync(join(project, "node_modules/esbuild"))) {
   const newest = Math.max(...["src", "assets"].map((d) => join(project, d)).filter(existsSync).flatMap((dir) => readdirSync(dir, { recursive: true }).map((f) => statSync(join(dir, f)).mtimeMs)));
@@ -86,10 +97,10 @@ if (options.film) {
 const [title, hash] = film ? ["Falling Blocks", "#blocks-film"] : THEMES[options.theme], { start } = await import(pathToFileURL(join(beside, "index.js")));
 let app, stopping = false;
 const stop = () => { if (stopping) process.exit(1); stopping = true; app?.close(); setTimeout(() => process.exit(0), 500); };
-try { app = await start({ cwd: process.cwd(), root, port: Number(options.port), agent, film, demo: options.demo, model: options.model, language: options.language?.trim() || undefined, addition: options["append-system-prompt"]?.trim() || undefined, theme: options["plain-voice"] ? undefined : options.theme, onExit: stop }); } catch (error) { fail(error.code === "EADDRINUSE" ? `Port ${options.port} is in use. Choose another one, or leave --port out.` : `Could not start: ${error.message}`); }
+try { app = await start({ cwd: process.cwd(), root, port: Number(options.port), agent, film, demo: options.demo, model: handed.model, language: options.language?.trim() || undefined, addition: handed.addition, args: handed.args, theme: options["plain-voice"] ? undefined : options.theme, onExit: stop }); } catch (error) { fail(error.code === "EADDRINUSE" ? `Port ${options.port} is in use. Choose another one, or leave --port out.` : `Could not start: ${error.message}`); }
 process.on("SIGINT", stop); process.on("SIGTERM", stop); process.on("SIGHUP", stop);
 const url = app.url + hash;
-console.log(options.demo ? `${NAME}: ${title}, with a pretend session. No agent is running.\n\n  ${url}\n\nCtrl+C stops it.` : film ? `${NAME}: a film of ${Math.round(film.length)} seconds. Press Enter in the page to start it.${options["film-words"] ? " It shows your own words and names of files: look at it before you show it to anybody." : ""}\n\n  ${url}\n\nCtrl+C stops it.` : `${NAME}: ${title} is on for ${process.cwd()}\n\n  ${url}\n\nKeep this link private: whoever opens it on this computer can drive the agent. Ctrl+C stops it.`);
+console.log(options.demo ? `${NAME}: ${title}, with a pretend session. No agent is running.\n\n  ${url}\n\nCtrl+C stops it.` : film ? `${NAME}: a film of ${Math.round(film.length)} seconds. Press Enter in the page to start it.${options["film-words"] ? " It shows your own words and names of files: look at it before you show it to anybody." : ""}\n\n  ${url}\n\nCtrl+C stops it.` : `${NAME}: ${title} is on for ${process.cwd()}${handed.args.length ? `\nHanded on to ${agent}: ${namesOf(handed.args).join(" ")}` : ""}\n\n  ${url}\n\nKeep this link private: whoever opens it on this computer can drive the agent. Ctrl+C stops it.`);
 const warning = await signed; if (warning) console.error(`\n${warning}`);
 if (!options["no-open"]) {
   const { find } = await import("../server/find.js"), [command, ...args] = process.platform === "win32" ? [system32("cmd.exe"), "/d", "/c", "start", ""] : [find(process.platform === "darwin" ? "open" : "xdg-open")];
