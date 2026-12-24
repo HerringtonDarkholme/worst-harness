@@ -13,13 +13,15 @@ const fail = (text) => { console.error(text); process.exit(1); };
 if (Number(process.versions.node.split(".")[0]) < 22) fail(`This needs Node.js 22 or newer. Here is ${process.versions.node}.`);
 // In a checkout the page is made into dist/. An installed package brings its page along, in page/.
 const project = resolve(dirname(fileURLToPath(import.meta.url)), ".."), source = existsSync(join(project, "src/index.html")), root = resolve(project, (source && process.env.OUT) || (source || !existsSync(join(project, "page")) ? "dist" : "page")), page = join(root, "index.html");
-const about = (() => { try { return JSON.parse(readFileSync(join(project, "package.json"), "utf8")); } catch { return {}; } })(), NAME = about.name ?? "This skin", called = source ? "node bin/worst-harness.mjs" : about.name?.split("/").at(-1) ?? "night-shift", again = /[\\/]_npx[\\/]/.test(project) || process.env.npm_command === "exec" ? `npx ${about.name}` : called; // how one starts it once more
+const about = (() => { try { return JSON.parse(readFileSync(join(project, "package.json"), "utf8")); } catch { return {}; } })(), NAME = about.name ?? "This skin", called = source ? "node bin/worst-harness.mjs" : about.name?.split("/").at(-1) ?? "worst-harness", again = /[\\/]_npx[\\/]/.test(project) || process.env.npm_command === "exec" ? `npx ${about.name}` : called; // how one starts it once more
 const THEMES = { car: ["Night Shift", ""], abyss: ["Abyss", "#abyss"], season: ["Season One", "#season"], tower: ["The Tower", "#tower"], tree: ["The Tree", "#tree"], kitchen: ["The Kitchen", "#kitchen"], town: ["Tiny Town", "#town"], pixel: ["Pixel Quest", "#pixel"], encore: ["Encore", "#encore"], blocks: ["Falling Blocks", "#blocks"] };
+for (const word of Object.keys(THEMES)) if (about.worlds && !about.worlds.includes(word)) delete THEMES[word]; // one that was left out of this package (build.mjs)
+const FILMS = !!THEMES.blocks; // the only place that can show one
 let options, named, open = null;
 let words = process.argv.slice(2); const cutAt = words.indexOf("--"); let given = cutAt < 0 ? [] : words.splice(cutAt).slice(1); // after -- everything belongs to the agent, but which session is opened is for this program to do
 try {
   { const mine = takeOpen(words), theirs = takeOpen(given); if (mine.open && theirs.open) throw new Error("--resume and --continue: one of them, once."); words = mine.rest; given = theirs.rest; open = mine.open ?? theirs.open; }
-  ({ values: options, positionals: named } = parseArgs({ args: words, allowPositionals: true, options: { theme: { type: "string", default: "car" }, agent: { type: "string" }, model: { type: "string" }, language: { type: "string" }, "append-system-prompt": { type: "string" }, "plain-voice": { type: "boolean" }, env: { type: "string", multiple: true }, "env-file": { type: "string", multiple: true }, port: { type: "string", default: "0" }, demo: { type: "boolean" }, film: { type: "boolean" }, "film-words": { type: "boolean" }, "no-build": { type: "boolean" }, "no-open": { type: "boolean" }, credits: { type: "boolean" }, version: { type: "boolean", short: "v" }, help: { type: "boolean", short: "h" } } }));
+  ({ values: options, positionals: named } = parseArgs({ args: words, allowPositionals: true, options: { theme: { type: "string", default: Object.keys(THEMES)[0] }, agent: { type: "string" }, model: { type: "string" }, language: { type: "string" }, "append-system-prompt": { type: "string" }, "plain-voice": { type: "boolean" }, env: { type: "string", multiple: true }, "env-file": { type: "string", multiple: true }, port: { type: "string", default: "0" }, demo: { type: "boolean" }, film: { type: "boolean" }, "film-words": { type: "boolean" }, "no-build": { type: "boolean" }, "no-open": { type: "boolean" }, credits: { type: "boolean" }, version: { type: "boolean", short: "v" }, help: { type: "boolean", short: "h" } } }));
   if (options["film-words"]) options.film = true; if (named.length > (options.film ? 1 : 0)) throw new Error(`"${named.at(-1)}" is not understood here. --help lists the options.`);
   takeEnv(options.env, options["env-file"]);
 } catch (error) { fail(error.message); }
@@ -43,14 +45,14 @@ Shows Claude Code or Codex at work in the current folder as a place in your brow
   --env NAME=value               a variable for the agent and its commands, as often as needed. Those of this shell are there anyway
   --env-file path                the same from a file, one NAME=value in a line. Better for keys: others on this computer can read arguments
   -- arguments                   everything after it goes to claude (or codex app-server) as it is, in every session this starts:
-                                 ${again} --theme blocks -- --add-dir ../other --mcp-config tools.json
+                                 ${again} -- --add-dir ../other --mcp-config tools.json
   --demo                         shows it with a pretend session; no agent is needed or started
-  --film [session]               plays a finished Claude Code session of this folder as a film of about 30 seconds, in Falling Blocks.
+${FILMS ? `  --film [session]               plays a finished Claude Code session of this folder as a film of about 30 seconds, in Falling Blocks.
                                  Without a name the last one, else its id or its file. It is only read, and no message, answer,
                                  command, name or path is in the film
   --film-words                   the film also shows the beginning of your own messages, the names of files and the text of the goal.
                                  Look at it yourself before you show it to anybody
-  --port number                  a fixed port. Without it any free one
+` : ""}  --port number                  a fixed port. Without it any free one
   --no-open                      only prints the address${source ? "\n  --no-build                     uses the page as it was built last" : ""}
   --credits                      whose work is in here
   --version, --help`); process.exit(0);
@@ -96,9 +98,10 @@ if (!existsSync(page)) fail(source ? `There is no page at ${page}. Run npm insta
 
 let film = null;
 if (options.film) {
+  if (!FILMS) fail("This version shows no films: the place where they play is not part of it.");
   if (options.demo || (options.agent && options.agent !== "claude")) fail(options.demo ? "Choose one: --demo or --film." : "The film reads sessions of Claude Code only.");
   if (!existsSync(join(beside, "film.js"))) fail("The server beside this page is an older one that knows no films. Build the page again, or leave --no-build out.");
-  const { cut, FilmError, findSession, readSession } = await import(pathToFileURL(join(beside, "film.js")).href); options.theme = "blocks"; // the only place that can show one
+  const { cut, FilmError, findSession, readSession } = await import(pathToFileURL(join(beside, "film.js")).href); options.theme = "blocks";
   try { const path = await findSession(named[0]), made = cut(await readSession(path), { words: options["film-words"] }); film = { ...made, card: { title: NAME, subtitle: about.subtitle ?? "", command: `npx ${about.name}` } }; console.log(`Read ${path}\n`); } catch (error) { fail(error instanceof FilmError ? error.message : `The session could not be read: ${error.message}`); }
 }
 const [title, hash] = film ? ["Falling Blocks", "#blocks-film"] : THEMES[options.theme], { start } = await import(pathToFileURL(join(beside, "index.js")));

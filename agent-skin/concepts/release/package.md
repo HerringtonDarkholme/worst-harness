@@ -1,6 +1,16 @@
-# The npx package: plan, numbers, questions
+# The npx package: how it is made, numbers, what is left to do
 
-State: 24 December 2026, project e43cc71. The package, the command and the title are `worst-harness`, the line under it is "The world's worst AI agent harness." Both stand in `package.json` (`name`, `subtitle`); help, README and the film take them from there. Only the titles of the page (`src/index.html`, `src/next.js`) name it once more. The real package is not published: `"private": true` stays until the user says yes. On npm there is a small placeholder 0.0.1, so ours is 0.1.0.
+State: 24 December 2026, release candidate 0.1.0. The package, the command and the title are `worst-harness`, the line under it is "The world's worst AI agent harness." Both stand in `package.json` (`name`, `subtitle`); help, README and the film take them from there. Only the titles of the page (`src/index.html`, `src/next.js`) name it once more. The real package is not published: `"private": true` stays until the user says yes. On npm there is a small placeholder 0.0.1, so ours is 0.1.0.
+
+## Make it, and try it
+
+```
+node art/npm/release.mjs --to ../release-0.1.0
+```
+
+One command. It copies the project, builds the page there, packs, installs the file through `npx` with an empty home and an empty cache, starts it in every way that a person may try, and writes `report.txt` with the sizes beside the file. The project itself does not change. `--browser ""` also opens every world in Chrome. `--public` takes `"private"` away in this one file; without it npm refuses to publish. What was tried is the very file that is published.
+
+**A world can be left out.** `"worlds"` in `package.json` names those that belong to the program. Without a word there, that world is not in the page, not in the launcher and its help, not in `/themes`, never comes by chance, is not in the README, and none of its files is in the package. Without `blocks` there is no `--film` either. For one try: `--without blocks`. What stays: its credits, and small sounds and shapes that other worlds use too (all worlds read the score of Abyss, for example). If `src/index.html` or `src/next.js` changes so that a world can no longer be taken out cleanly, the build stops and says so.
 
 ## What happens with `npx worst-harness`
 
@@ -14,7 +24,7 @@ State: 24 December 2026, project e43cc71. The package, the command and the title
 
 **When a file is missing or damaged** it is read again, up to three times. If that does not help, the page names the file and offers "Load again". A change of theme that is not ready after 20 seconds goes back to the old theme. Music that cannot be read leaves the theme silent, nothing else.
 
-Options: `--theme --agent --model --language --append-system-prompt --plain-voice --demo --film --film-words --port --no-open --version --help`.
+The options stand in `--help` and in the README; a test compares the two (`test/release.test.mjs`).
 
 **Afterwards.** Nothing is installed outside npm's own folder, and no settings are written. What stays: npm's cache (`npm cache clean --force` empties it), the sessions that the agent itself keeps as always, and in the browser small settings and cached files of the local address.
 
@@ -60,21 +70,21 @@ Not done: nearly all pictures are WebP with loss already, packing them again wou
 
 The big part is the Claude Code program (161 MB packed, 337 MB unpacked) that npm fetches along with the Claude Agent SDK. **It is not needed when Claude Code is installed:** then our program uses the installed one. npm fetches it by default anyway, and a package cannot switch that off for its user.
 
-## Tested as a stranger has it
+## Tried as a stranger has it
 
-The packed file, installed into an empty folder with an empty HOME, no network except this computer, and only pretend programs called `claude`, `codex` and `open`:
+`test/release-package.mjs` does this with every new file, in about a minute. It installs through `npx` below a folder called "Ein Ordner, été 日本", with an empty home and an empty cache. After that everything runs without network except this computer, and only pretend programs called `claude`, `codex` and `open` can be reached.
 
 | | |
 |---|---|
-| neither agent | says so with both addresses and `--demo`, ends with 1 |
-| `--demo`, only Claude Code, only Codex, both | page and all files of a theme answer, Ctrl+C ends with 0, nothing is left running |
-| port taken, wrong option | one sentence, ends with 1 |
-| only the program that comes with the SDK, nobody signed in | the same sentence as with neither agent |
-| through `npm exec` with the file | the same, and the help says `npx worst-harness` |
-| nothing left behind | HOME, the folder and the temporary folder are as before |
-| nothing personal in the file | no path, name or mail of this computer; only the addresses of the font makers in their licences |
-
-Found and repaired there: `--demo` stopped with an error when it opened the browser by itself.
+| what is in the file | only the launcher, the server, the page and the texts; no name, mail or folder of this computer |
+| `--version`, `--help`, `--credits` | right, and the help says `npx worst-harness` |
+| wrong name after `--theme`, wrong option, port in use | one sentence, ends with 1 |
+| no agent | says so, with both addresses and `--demo`, ends with 1 |
+| nobody signed in | starts, and says what to do |
+| only Claude Code, only Codex, both, `--agent codex` | the right one is asked |
+| `--demo` in every world | each of its files comes with its full length; Ctrl+C ends with 0 and nothing goes on running, also through `npx` |
+| every world in Chrome (`--browser`) | comes up, draws, no part of it fails, `/themes` has the right names |
+| afterwards | home, folder and temporary folder are as before |
 
 ## A finished session as a film: `--film`
 
@@ -82,11 +92,11 @@ Found and repaired there: `--demo` stopped with an error when it opened the brow
 
 "Save as video" on the last picture plays the film once more in a frame of 1920 x 1080 and records picture and sound inside the page (`src/record.js`): no upload, no extra program. Measured in Chrome on this Mac: MP4 with H.264 and AAC, about 32 s, 58 pictures a second, 18 to 20 MB. Not tried: Safari, Firefox (it can probably make only WebM, which X does not take; the button says so), Windows and Linux.
 
-## Decisions I recommend
+## Why it is made like this
 
 **Themes inside the package, not fetched at the first use.** One file, checked by npm, that never changes and works without internet. The other way would be about 2 MB at first and 1 to 16 MB for each theme, but then the program loads code from a server of ours, which has to be kept and protected. At about 100 MB we are at the size where new themes should become packages of their own.
 
-**The SDK as a dependency, never copied.** It is "all rights reserved". Its version is to be fixed exactly on the day: today npm may take a newer one than the one that was tested.
+**The SDK as a dependency, never copied.** It is "all rights reserved". Its version is fixed exactly, at the one that was tested. A newer one comes with a new version of ours.
 
 ## macOS, Linux, Windows
 
@@ -99,17 +109,18 @@ Found and repaired there: `--demo` stopped with an error when it opened the brow
 
 The Windows and Linux parts are tested only with pretend paths on macOS. **Nobody has run it on a real Windows or Linux computer yet.** Known: a Claude Code that npm installed as `claude.cmd` cannot be used by the SDK; then the big program is needed.
 
-## Open points, most important first
+## Decided
 
-1. **Falling Blocks in the first public version?** It looks and sounds like a famous game whose owners defend it. a) in, but with its own look of the pieces and well b) in as it is c) leave it out of the package. Recommended: ask a lawyer or take c for the first day; the film needs it, so c also takes the film out.
-2. **Ask Anthropic before publishing?** Their terms do not let others offer the claude.ai sign-in in their products without approval. We only start the unchanged program with a person's own sign-in, but through the SDK, and there the line is not clear. Recommended: yes.
-3. **Claude-chan (Season One) and the whale girl: wait for the artists, or a first version without them?** Recommended: without them until there is a yes.
-4. **Clawd out until Anthropic has agreed?** Recommended: yes.
-5. **Do the terms of the music generator allow the music of The Tower and Encore in a public package?** Recommended: read them for the account that made it; without a clear yes both themes run without music.
-6. **"Mr. Mojo Risin'" on the plate in Encore: other words for the public version?** Recommended: yes.
-7. **Our code under MIT, pictures, voices, music and models only for use with this program?** Recommended: yes to both.
-8. **Make the repository public and put its address into `package.json`?** Only then can the npm page show the picture. Recommended: yes, after 1 to 6 and one more look at its history.
-9. **Four themes are marked as drafts (Kitchen, Pixel Quest, Encore, Falling Blocks): they come only by name, never by chance. Take the mark away?** Recommended: yes for those that are in the package.
-10. **One start on a real Windows and a real Linux computer before the day?** Recommended: yes. The README says honestly that this has not happened.
+All ten worlds are in as they are, the film and all music and characters too, with credit (`licences.md`). The person's own Claude Code sign-in is used as it is now. Code under MIT; art, voices and music for use with this program.
 
-On the day: fix the SDK version, take `"private"` away, `npm publish --dry-run`, read the list once more, and see that the tag `latest` on npm points to our version.
+## What is left, on the day
+
+1. Run `npm ci`, then `npm test`.
+2. `node art/npm/release.mjs --to ../release-0.1.0 --public --browser ""` and read `report.txt`. It must end with "all as it should be". It also says when a world is still marked as a draft in `src/next.js`: such a world never comes by chance.
+3. `npm login`, as the owner of the name `worst-harness` on npm.
+4. `npm publish ../release-0.1.0/worst-harness-0.1.0.tgz --dry-run`, and read the list.
+5. The same without `--dry-run`. **This cannot be taken back:** a version number can never be used twice.
+6. `npm view worst-harness dist-tags` must say `latest: 0.1.0`. Then `npx worst-harness@latest --demo` in an empty folder.
+7. In the project, take `"private": true` away, or leave it as a guard: the command above does not need it to go.
+
+Good to have, not needed: the address of the public repository in `package.json` (`"repository"`). Only then can the page on npm show the picture.
