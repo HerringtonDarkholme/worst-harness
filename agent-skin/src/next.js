@@ -12,6 +12,7 @@ import { setTitle } from "./engine/sign.js";
 import { loadFonts, useFonts } from "./engine/fonts.js";
 
 const ALL = { // draft: not finished. It comes only when its name is asked for, never by chance
+  encore: { word: "encore", name: "Encore", label: "Encore", line: "A rock club after midnight, and your words on an old television set", title: "Encore: an agent skin", hash: "#encore", draft: true },
   pixel: { word: "pixel", name: "Pixel Quest", label: "Pixel Quest", line: "A coast of blocks, with the words cut into the rock", title: "Pixel Quest: an agent skin", hash: "#pixel", draft: true },
   cockpit: { word: "car", name: "the car", label: "The Car", line: "A drive at night, with the words on the windscreen", title: "Night Shift: an agent skin", hash: "" },
   abyss: { word: "abyss", name: "Abyss", label: "Abyss", line: "A submarine that goes deeper as the context fills", title: "Abyss: an agent skin", hash: "#abyss" },

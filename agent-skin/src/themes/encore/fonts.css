@@ -1,0 +1,5 @@
+/* What is written by hand on tape and cardboard, and what is typed in the notebook. The words on the glass are National Park, code is Sometype Mono (style.css). */
+@font-face { font-family: "Encore Hand"; font-weight: 400; unicode-range: U+0-FF, U+131, U+152-153, U+2BC, U+2C6, U+2DA, U+2DC, U+2000-206F, U+20AC, U+2122, U+2212; src: url("@fontsource/kalam/files/kalam-latin-400-normal.woff2"); }
+@font-face { font-family: "Encore Hand"; font-weight: 400; unicode-range: U+100-130, U+132-151, U+154-2AF, U+1E00-1E9F, U+1EF2-1EFF; src: url("@fontsource/kalam/files/kalam-latin-ext-400-normal.woff2"); }
+@font-face { font-family: "Encore Type"; font-weight: 400; unicode-range: U+0-FF, U+131, U+152-153, U+2BC, U+2C6, U+2DA, U+2DC, U+2000-206F, U+20AC, U+2122, U+2212; src: url("@fontsource/cutive-mono/files/cutive-mono-latin-400-normal.woff2"); }
+@font-face { font-family: "Encore Type"; font-weight: 400; unicode-range: U+100-130, U+132-151, U+154-2AF, U+1E00-1E9F, U+1EF2-1EFF; src: url("@fontsource/cutive-mono/files/cutive-mono-latin-ext-400-normal.woff2"); }

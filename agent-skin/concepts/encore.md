@@ -66,7 +66,7 @@ The generator gives 1586 x 992. `layout-d4.jpg` is 3140 x 1964, but only words a
 **Music:** three finished pieces that the user made, cut between phrases and put together anew each time (encore/music.js in the theme). Work = the main piece; nothing to do = now and then the quiet one; a request = it holds back until it is answered; compaction = calmer; task done = its last chord; goal reached = the finale. The short sounds are our own, tuned to the recordings. One switch. Everything heard can also be seen.
 
 ## State of the live version
-Built, not yet in src/. All things in the room have a job (see `encore-references.md`), every click is tested with a real mouse, four windows from 900x600 to 2200x900 hold. The look is approved as a whole: room, light, haze, the six players, the lizard, the notebook, the plate. Pictures: `encore/live-7*.jpg`, film: `encore/encore.mp4`.
+Built on ac79a02 and ready to land as a draft theme, not yet in src/. All things in the room have a job (see `encore-references.md`). Checked: every thing with a real mouse; requests with real presses (too early, on, between, long ones opened to their end) in five windows from 900x600 to 2200x900; 2008 tool calls and each of 46 parts broken on purpose; theme change with half-typed text; reduced motion; music files missing or broken. One picture at 3456x2234 takes 4 to 5 ms, 95 % under 7.5 ms. The look is approved as a whole: room, light, haze, the six players, the lizard, the notebook, the plate. Pictures: `encore/live-7*.jpg`, film: `encore/encore.mp4`.
 
 **The plate is final; do not change it.** It is a thing made and photographed in Blender (`art/encore/plate.py`, started by `plate.sh`); the words stand only there. Its light was measured on the things beside it, and that is the way for every new thing on the table (brightness 0 to 255 on screen, mean and brightest 1 %):
 
@@ -81,6 +81,8 @@ Built, not yet in src/. All things in the room have a job (see `encore-reference
 Third line 4.5 to 1, "Here sat" 3.9 to 1, at the bright parts of the letters. One large soft warm lamp above the table, no hard lamp; old brass is rough and brown gold. Small and blurred, the notebook must be seen first.
 
 ## What is weak
+- When a request is very long, the engine writes it small (about 12 points at 1728x1117), also in a large window.
+- The light for a reached goal is built but was never seen with its music: the transition is not here yet.
 - Real sets were never this wide and flat. Believable at a glance, wrong for someone who knows them.
 - The large glass leaves the band little room: the singer carries the stage. He stands still.
 - The titles of the older sessions stand upright and small; pointed at, they are written large.

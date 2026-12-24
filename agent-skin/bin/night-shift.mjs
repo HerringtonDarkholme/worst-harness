@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Starts the skin for the folder it is run from: node bin/night-shift.mjs [--theme car|abyss|season|tower|tree|kitchen|town|pixel] [--agent claude|codex] [--model name] [--port number] [--no-open]
+// Starts the skin for the folder it is run from: node bin/night-shift.mjs [--theme car|abyss|season|tower|tree|kitchen|town|pixel|encore] [--agent claude|codex] [--model name] [--port number] [--no-open]
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -13,8 +13,8 @@ let options;
 try {
   options = parseArgs({ options: { theme: { type: "string", default: "car" }, agent: { type: "string", default: "claude" }, model: { type: "string" }, language: { type: "string" }, "append-system-prompt": { type: "string" }, "plain-voice": { type: "boolean" }, port: { type: "string", default: "0" }, "no-build": { type: "boolean" }, "no-open": { type: "boolean" }, help: { type: "boolean", short: "h" } } }).values;
 } catch (error) { fail(error.message); }
-if (options.help) { console.log("Usage: night-shift [--theme car|abyss|season|tower|tree|kitchen|town|pixel] [--agent claude|codex] [--model name] [--port number] [--no-open] [--no-build]\n  [--language name]                the agent answers in this language, e.g. japanese\n  [--append-system-prompt text]    added to the agent's own system prompt in every session it starts\n  [--plain-voice]                  the agent talks as usual, not in the voice of the theme\nDrives Claude Code or Codex in the current folder from a skin in your browser.\nIn the page, /theme or Option+N goes to another theme and keeps everything."); process.exit(0); }
-if (!["car", "abyss", "season", "tower", "tree", "kitchen", "town", "pixel"].includes(options.theme)) fail("--theme must be car, abyss, season, tower, tree, kitchen, town or pixel.");
+if (options.help) { console.log("Usage: night-shift [--theme car|abyss|season|tower|tree|kitchen|town|pixel|encore] [--agent claude|codex] [--model name] [--port number] [--no-open] [--no-build]\n  [--language name]                the agent answers in this language, e.g. japanese\n  [--append-system-prompt text]    added to the agent's own system prompt in every session it starts\n  [--plain-voice]                  the agent talks as usual, not in the voice of the theme\nDrives Claude Code or Codex in the current folder from a skin in your browser.\nIn the page, /theme or Option+N goes to another theme and keeps everything."); process.exit(0); }
+if (!["car", "abyss", "season", "tower", "tree", "kitchen", "town", "pixel", "encore"].includes(options.theme)) fail("--theme must be car, abyss, season, tower, tree, kitchen, town, pixel or encore.");
 if (!["claude", "codex"].includes(options.agent)) fail("--agent must be claude or codex.");
 if (!/^\d{1,5}$/.test(options.port) || Number(options.port) > 65535) fail("--port must be a number from 0 to 65535.");
 
@@ -32,7 +32,7 @@ if (!options["no-build"] && existsSync(src) && existsSync(join(project, "node_mo
 }
 if (!existsSync(page)) fail(`There is no page at ${page}. Run npm install and npm run build in ${project}.`);
 
-const names = { car: ["Night shift", ""], abyss: ["Abyss", "#abyss"], season: ["Season One", "#season"], tower: ["The Tower", "#tower"], tree: ["The Tree", "#tree"], kitchen: ["The Kitchen", "#kitchen"], town: ["Tiny Town", "#town"], pixel: ["Pixel Quest", "#pixel"] }, [title, hash] = names[options.theme];
+const names = { car: ["Night shift", ""], abyss: ["Abyss", "#abyss"], season: ["Season One", "#season"], tower: ["The Tower", "#tower"], tree: ["The Tree", "#tree"], kitchen: ["The Kitchen", "#kitchen"], town: ["Tiny Town", "#town"], pixel: ["Pixel Quest", "#pixel"], encore: ["Encore", "#encore"] }, [title, hash] = names[options.theme];
 // An installed page has the server that was installed with it, so that work on the source does not reach it.
 const installed = join(root, "server", "index.js");
 const { start } = await import(options["no-build"] && existsSync(installed) ? pathToFileURL(installed) : "../server/index.js");

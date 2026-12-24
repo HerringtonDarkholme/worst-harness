@@ -1,0 +1,9 @@
+// Encore: the foot switches keep their size and distance in every window, and the light of the club follows the four moments of a reached goal.   node --test test/encore.test.mjs
+import assert from "node:assert/strict"; import test from "node:test"; import { layout } from "../src/themes/encore/places.js"; import { house, onCue } from "../src/themes/encore/show.js";
+test("the foot switches: at least 24 points, and 16 between them", () => { for (const [w, h] of [[900, 600], [1024, 700], [1280, 800], [1728, 1117], [1920, 1080], [2200, 900]]) { const [a, d] = layout(w, h).pedals; for (const r of [a, d]) assert.ok(r[2] - r[0] >= 24 && r[3] - r[1] >= 24 && r[2] <= w && r[3] <= h, `${w}x${h}: ${r}`); assert.ok(d[0] - a[2] >= 16, `${w}x${h}: ${d[0] - a[2]}`); } });
+test("the glass never lies under the things in front of it", () => { for (const [w, h] of [[900, 600], [1280, 800], [2200, 900]]) { const L = layout(w, h); assert.ok(L.glass[3] <= L.book[1] + 2, `${w}x${h}`); assert.ok(L.glass[2] - L.glass[0] > w * 0.5, `${w}x${h}`); } });
+test("the light of a reached goal", () => {
+  const ctx = { currentTime: 0 }, at = (t) => { ctx.currentTime = t; return house(); }; assert.equal(house(), 1); onCue({ heard: 10, gather: 11, breath: 17, strike: 18 }, ctx);
+  assert.equal(at(9), 1); assert.ok(at(14) < 0.9 && at(14) > at(16.9)); assert.ok(at(17.9) < 0.3, "the breath is nearly dark"); assert.ok(at(18) > 1.2 && at(18) < 1.4, "the strike opens it, and never dazzles"); let was = at(18); for (let t = 18.1; t < 48; t += 0.1) { const v = at(t); assert.ok(v <= was + 1e-9, "no flicker"); was = v; } assert.equal(at(49), 1); assert.equal(at(14), 1, "once for a goal");
+  onCue({ heard: 10, gather: 11, breath: 17, strike: 18 }, ctx); assert.ok(at(15) < 1); onCue(null, ctx); assert.equal(at(15), 1, "called off");
+});

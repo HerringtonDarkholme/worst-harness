@@ -61,3 +61,6 @@
 /* Pixel Quest: the grey window of a chest */
 [data-theme=pixel] :is(.guide, .door) { --ink: #1d1d21; --soft: #3c3c42; --head: #1d1d21; --mark: #7a1408; --paper: #c6c6c6; --lit: #5a5f9e; --lit-ink: #ffffff; --edge: #6a6a6a; --key: #e2e2e2; --round: 0px; --skin: none; }
 [data-theme=pixel] .guide-sheet { border-width: 0; border-radius: 0; box-shadow: inset 4px 4px 0 #fff, inset -4px -4px 0 #6a6a6a, 0 0 0 3px #0b0b0d, 0 20px 60px rgba(0, 0, 0, .55); }
+
+/* Encore: a set list on old paper */
+[data-theme=encore] :is(.guide, .door) { --ink: #2a211b; --soft: #54483b; --head: #7d1a11; --mark: #7d1a11; --paper: #d8cbab; --lit: #c99a4c; --lit-ink: #1d1712; --edge: #a8976f; --key: #e8ddc2; --round: 2px; --skin: linear-gradient(135deg, rgba(255, 248, 226, .3), rgba(80, 50, 20, .16)); }

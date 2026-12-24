@@ -41,7 +41,7 @@ const recordings = {
 };
 
 // The photographs of a theme named here do not go into the page but into pictures/<theme>.js beside it, which is read only when that theme comes on (src/main.js).
-const APART = ["tree"], apart = {
+const APART = ["tree", "encore"], apart = {
   name: "apart",
   setup(b) {
     let found; b.onStart(() => { found = Object.fromEntries(APART.map((n) => [n, {}])); });

@@ -12,6 +12,7 @@ const LOOK = {
   kitchen: { ink: "#fffaf0", line: "#2b1a10", mark: "#e0622f", arrow: "M5 3 Q22 6 26.6 15 Q22.4 18.4 17.4 17.4 L16.2 20.4 L20.4 27.4 L16.8 29.2 L12.8 22 Q7.4 14 5 3 Z" }, //  a small chef's knife
   town: { ink: "#fffaf0", line: "#17242c", mark: "#c8321f", arrow: "M5 3 L25.6 14.6 L17.8 16.4 L22.6 25.6 L18.4 27.8 L13.6 18.6 L8 24.4 Z" }, //  a plain hand of a signal
   pixel: { ink: "#ffffff", line: "#101014", mark: "#5fae2e", arrow: "M5 3 H8 V6 H11 V9 H14 V12 H17 V15 H20 V18 H23 V21 H15 V24 H18 V29 H14 V26 H11 V22 H8 V25 H5 Z" }, //  steps of pixels
+  encore: { ink: "#efe0c0", line: "#17100c", mark: "#ff5fa8", arrow: "M5 3 Q15 3.6 22.6 9.4 Q27.4 13.4 25 18.4 Q22.4 23 16.8 22.4 Q10.4 21 7.4 13.4 Q5.4 8 5 3 Z" }, //  a guitar pick
   tower: { ink: "#f6e3b4", line: "#1a0f06", mark: "#ffb347", arrow: "M5 3 Q15 5 25 14 Q19 14.4 16.6 16.4 Q14.6 19 14.4 26 Q9 15 5 3 Z" }, //  a nib
 };
 const box = (x, y, w, h, r = w / 2, turn = 0) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}"${turn ? ` transform="rotate(${turn} ${x + w / 2} ${y + h})"` : ""}/>`;
