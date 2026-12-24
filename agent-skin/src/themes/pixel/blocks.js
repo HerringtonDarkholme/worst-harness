@@ -56,7 +56,7 @@ export function* mesh(world, { eyes: [ex0, ex1], y: ey, z: ez, water }) {
 }
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-/** Models of boxes, sizes in sixteenths of a block. paint(face, x, y, w, h) gives [r, g, b]; the pixels of all of them lie in one picture */
+/** Models of boxes, sizes in sixteenths of a block. paint(face, x, y, w, h) gives [r, g, b]; the pixels of all of them lie in one picture. fine: pixels in a sixteenth of a block */
 export class Skin {
   constructor(size = 1024) { this.S = size; this.d = new Uint8Array(size * size * 4); this.x = this.y = this.row = 0; this.cache = new Map(); this.map = new THREE.DataTexture(this.d, size, size, THREE.RGBAFormat); this.map.internalFormat = "SRGB8_ALPHA8"; this.map.magFilter = this.map.minFilter = THREE.LinearFilter; this.map.needsUpdate = true; }
   // every piece has a border of its own colours, so that its edge can be smoothed without its neighbour in it
@@ -70,9 +70,9 @@ export class Skin {
 export class Models {
   constructor(skin) { this.skin = skin; this.soup = new Soup(); }
   set part(n) { this.soup.part = n; }
-  box(m, x, y, z, w, h, d, paint, { soft = 0, skip = [], split = 1 } = {}) {
+  box(m, x, y, z, w, h, d, paint, { soft = 0, skip = [], split = 1, fine = 1 } = {}) {
     const s = 1 / 16, dims = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]], N = new THREE.Matrix3().getNormalMatrix(m);
-    FACES.forEach(([o, a, b, n], f) => { if (skip.includes(f)) return; const [fw, fh] = dims[f].map((q) => Math.max(1, Math.round(q))), uv = Array.isArray(paint) ? this.skin.flat(paint) : this.skin.place(fw, fh, (i, j) => paint("RLUDFB"[f], i, j, fw, fh)), at = (v) => V((x + v[0] * w) * s, (y + v[1] * h) * s, (z + v[2] * d) * s).applyMatrix4(m), O = at(o), A = at([o[0] + a[0], o[1] + a[1], o[2] + a[2]]).sub(O), B = at([o[0] + b[0], o[1] + b[1], o[2] + b[2]]).sub(O); this.soup.quad(O.toArray(), A.toArray(), B.toArray(), V(...n).applyMatrix3(N).normalize().toArray(), uv, 0, split, soft); });
+    FACES.forEach(([o, a, b, n], f) => { if (skip.includes(f)) return; const [fw, fh] = dims[f].map((q) => Math.max(1, Math.round(q * fine))), uv = Array.isArray(paint) ? this.skin.flat(paint) : this.skin.place(fw, fh, (i, j) => paint("RLUDFB"[f], i, j, fw, fh)), at = (v) => V((x + v[0] * w) * s, (y + v[1] * h) * s, (z + v[2] * d) * s).applyMatrix4(m), O = at(o), A = at([o[0] + a[0], o[1] + a[1], o[2] + a[2]]).sub(O), B = at([o[0] + b[0], o[1] + b[1], o[2] + b[2]]).sub(O); this.soup.quad(O.toArray(), A.toArray(), B.toArray(), V(...n).applyMatrix3(N).normalize().toArray(), uv, 0, split, soft); });
   }
   /** A flat picture of pixels with thickness, like a thing in the hand */
   sprite(m, rows, pal, { thick = 1, soft = 0 } = {}) { const h = rows.length, at = (x, y) => (rows[y]?.[x] && rows[y][x] !== "." ? rows[y][x] : null); for (let y = 0; y < h; y++) for (let x = 0; x < rows[y].length; x++) { const c = at(x, y); if (!c) continue; const skip = []; if (at(x + 1, y)) skip.push(0); if (at(x - 1, y)) skip.push(1); if (at(x, y - 1)) skip.push(2); if (at(x, y + 1)) skip.push(3); this.box(m, x, h - 1 - y, 0, 1, 1, thick, hex(pal[c]), { skip, soft }); } }

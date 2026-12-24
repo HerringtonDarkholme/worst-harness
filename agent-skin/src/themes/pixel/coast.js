@@ -7,8 +7,8 @@ const { M } = T;
 export const WATER = -0.14, EYE = { y: 1.72, z: 9.2, range: [-1.5, 2.6] };
 /** The camera: its angle, how far the horizon lies below the middle, and where the post begins, as shares of the window */ export const FOV = 60, SHIFT = 0.062, LEFT = 0.68;
 export const POST = 4.5, BED = [5.3, 0, -3.1], CHEST = [3.32, 0, 0.6], FURNACE = [2.2, 0, 0.55], JUKE = [1.16, 0, 0.55], GATE = [20, 1, -20];
-/** Each animal has its own place, spread over the whole beach, so that none stands before another: x, y, z, where it looks, how it sits. Then the two of nobody, and where "+2 more" stands */
-export const SEATS = { dog: [5.9, 0, 1.0, -0.5, "sit"], hen: [7.45, 0, 0.2, -0.7, "stand"], pig: [12.4, -0.36, -4.6, -0.9, "stand"], sheep: [8.75, 1, -2.5, -0.7, "stand"], cat: [7, 0.56, -2.6, -0.45, "sit"], goat: [6.95, 5, -3.5, -0.35, "stand"] }, REST = [[9.2, 1, -7.2, 0.6], [10.7, 1, -8.4, -0.9]], MORE = [9.7, 1, -7.8], WADE = -0.36;
+/** Each animal has its own place, spread over the whole beach, so that none stands before another: x, y, z, where it looks, how it sits. The last one stands where the sheep would. Then the two of nobody, and where "+2 more" stands */
+export const SEATS = { dog: [5.9, 0, 1.0, -0.5, "sit"], hen: [7.45, 0, 0.2, -0.7, "stand"], pig: [12.4, -0.36, -4.6, -0.9, "stand"], sheep: [8.75, 1, -2.5, -0.7, "stand"], cat: [7, 0.56, -2.6, -0.45, "sit"], goat: [6.95, 5, -3.5, -0.35, "stand"], llama: [8.75, 1, -2.45, 0.7, "stand"] }, REST = [[9.2, 1, -7.2, 0.6], [10.7, 1, -8.4, -0.9]], MORE = [9.7, 1, -7.8], WADE = -0.36;
 /** Places where the light in the air is known, for all that moves: see stage.js */
 export const PROBES = [...[4.8, 6.3, 7.8, 9.3, 10.8, 12.6].flatMap((x) => [1.2, -1.2, -3.4].map((z) => [x, 0.6, z])), [7.2, 5.8, -3.4], [9, 1.7, -7.6], [11.2, 1.7, -7.8], [POST, 2.5, 0.5], [CHEST[0], 0.8, 1], [1.6, 1.4, 7.6], [2.4, 0.9, 1.4]], AT = { post: 21, chest: 22, hand: 23, fire: 24 };
 export const WALL = { x0: -16, x1: 4, y0: 0, y1: 6, nx: 48, ny: 16 };
