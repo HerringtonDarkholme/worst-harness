@@ -287,7 +287,7 @@ export function createText({ colors, panel, swap = roll, size: [far, near] = [66
       const before = new Map(strips.map((q) => [Math.round(q.at), q])), torn = []; for (const q of now) { const o = before.get(Math.round(q.at)); if (o?.key === q.key && !fresh) before.delete(Math.round(q.at)); else torn.push([q.top, q.end]); } for (const o of before.values()) torn.push([o.top, o.end]); strips = now; if (!torn.length && !fresh) return;
       const parts = []; for (const [a, b] of torn.map(([a, b]) => [Math.max(0, Math.floor(a)), Math.min(h, Math.ceil(b))]).filter(([a, b]) => b > a).sort((a, b) => a[0] - b[0])) { const p = parts[parts.length - 1]; if (p && a <= p[1]) p[1] = Math.max(p[1], b); else parts.push([a, b]); } const whole = fresh || parts.reduce((n, [a, b]) => n + b - a, 0) > h * 0.6; if (whole) parts.splice(0, parts.length, [0, h]);
       for (const [a, b] of parts) { g.save(); g.beginPath(); g.rect(0, a, w, b - a); g.clip(); g.clearRect(0, a, w, b - a); if (halo) { g.shadowColor = halo; g.shadowBlur = px * 0.3; } g.textBaseline = "alphabetic"; g.textAlign = "left"; for (const q of now) if (q.end > a && q.top < b) { g.globalAlpha = 1; g.font = face; tongue = ""; q.draw(); } tongue = ""; g.restore(); }
-      if (whole) { map.needsUpdate = true; bands = []; } else bands.push(...parts);
+      mesh.userData.drawn = (mesh.userData.drawn ?? 0) + 1; /* for a theme that keeps a picture of its words: the version of the map does not change when only some lines were sent */ if (whole) { map.needsUpdate = true; bands = []; } else bands.push(...parts);
     },
   };
   sheets.add(api); return api;

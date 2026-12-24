@@ -126,7 +126,7 @@ export function createStage({ renderer, still, ink, paper }) {
       prism.u.on.value = up.value; portGlass.u.on.value = damp(portGlass.u.on.value, s.run ? 1 : 0, 6 * q, dt); pen.show(!s.typing);
     },
     render() {
-      const before = renderer.autoClear; renderer.autoClear = false; let sum = 0; for (const m of ink.scene.children) if (m.visible) { const p = m.position, c = m.scale; sum = (sum * 31 + (m.material.map?.id ?? 0) * 7 + (m.material.map?.version ?? 0) + p.x * 3.1 + p.y * 5.3 + c.x * 1.7 + c.y * 2.9 + m.material.opacity * 11.3 + m.id) % 1e9; } const sign = `${sum}`;
+      const before = renderer.autoClear; renderer.autoClear = false; let sum = 0; for (const m of ink.scene.children) if (m.visible) { const p = m.position, c = m.scale; sum = (sum * 31 + (m.material.map?.id ?? 0) * 7 + (m.material.map?.version ?? 0) + (m.userData.drawn ?? 0) * 13.7 + p.x * 3.1 + p.y * 5.3 + c.x * 1.7 + c.y * 2.9 + m.material.opacity * 11.3 + m.id) % 1e9; } const sign = `${sum}`;
       if (sign !== was && inked) { was = sign; const g = L.glass, k = 8 * L.u, cam = ink.camera; cam.left = g[0] - k; cam.right = g[2] + k; cam.top = H - g[1] + k; cam.bottom = H - g[3] - k; cam.updateProjectionMatrix(); renderer.setRenderTarget(inked); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(ink.scene, cam); renderer.setClearColor(0, 1); }
       renderer.setRenderTarget(null); renderer.clear(); renderer.render(scene, camera); renderer.render(paper.scene, paper.camera); renderer.autoClear = before;
     },
