@@ -12,6 +12,8 @@ import { breakLines, cut, langOf, plain, head } from "../../engine/script.js";
 import { createText } from "../../engine/text.js";
 import { swap } from "./swap.js";
 
+/** The agent that is running, by its own name. */
+export const agentOf = (state) => (state.session.agent === "codex" ? "Codex" : "Claude");
 export const FACE = LABEL, PAPER = "#fbf5e6", DARK = "#2b211b", QUIET = "#5a4c40", RED = "#a3271c", GREEN = "#17602f", GOLD = "#ffd766";
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), ease = (t) => { const k = clamp(t); return k * k * (3 - 2 * k); };
 export const inside = (r, x, y, by = 0) => !!r && x >= r[0] - by && x <= r[2] + by && y >= r[1] - by && y <= r[3] + by;

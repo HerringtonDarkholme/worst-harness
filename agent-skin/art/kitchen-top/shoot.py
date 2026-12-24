@@ -67,6 +67,7 @@ if "parts" in A:
         for o in col.objects:
             if o.name.startswith("menu"): o.hide_render=True
             o.visible_camera=True
+    if "berry" in what: import berry; berry.shoot(shot,O); sys.exit()   # alone: it hides things and leaves them so; berry-sheet.py makes the sheet. NOT RUN YET as it stands here: the picture was taken with the same berry.shoot() from a script outside
     if "knob" in what:
         state(False)
         for i in range(25):
