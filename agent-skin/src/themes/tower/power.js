@@ -15,7 +15,7 @@ export function createPower({ magic, gem, strike, still = false }) {
     update(dt) {
       if (wait > 0 && (wait -= dt) <= 0) { wait = 0; burst(); }
       let out = 0; if (c) {
-        t += dt; if (clock?.state === "running") t = clock.currentTime - (clock.outputLatency || 0) - c.heard; const breath = c.breath - c.heard, end = c.strike - c.heard; // with the sound off its clock stands still, and the light goes on by itself
+        t += dt; if (clock?.state === "running") t = clock.currentTime - (clock.outputLatency || 0) - c.heard; else clock = null; const breath = c.breath - c.heard, end = c.strike - c.heard; // with the sound off its clock stands still, and the light goes on by itself, to the end
         if (t >= end) { if (t < end + 3) burst(); else c = null; } else { up = still ? 0.55 * smooth(0, 1.4, t) : 0.25 * smooth(0, 1.6, t) + 0.75 * smooth((c.gather - c.heard) * 0.5, breath, t) ** 1.4; out = !still && t >= breath ? 1 : 0; }
       }
       sink = damp(sink, c ? (still ? 0.3 : 0.15 + 0.5 * up) : 0, c ? 2 : 1.3, dt); glow = damp(glow, c && !out ? up : 0, out ? 13 : c ? 4 : 1.6, dt); dark = damp(dark, out, out ? 11 : 6, dt); if (!still) turn += dt * (0.12 + 1.5 * up * up);

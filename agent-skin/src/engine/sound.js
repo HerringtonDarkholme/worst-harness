@@ -132,7 +132,7 @@ export const loudness = {
 };
 
 export function createSound(score) {
-  const { bpm, setup, tick, sfx = {}, ambience, enter = {}, levels = {}, gaps = {} } = score, beat = 60 / bpm / 4;
+  const { bpm, setup, tick, off, sfx = {}, ambience, enter = {}, levels = {}, gaps = {} } = score, /* off(kit): the sound was switched off, and in a moment its clock stands still with everything that is planned */ beat = 60 / bpm / 4;
   let kit = null, band = null, on = false, next = 0, state = null, live = null, timer = 0, sleep = 0, act = null, from = null, pos = 0, coming = null, togo = 0, mute = -1;
   const heard = {};
 
@@ -149,7 +149,7 @@ export function createSound(score) {
   const advance = (ahead = globalThis.document?.hidden ? 1.6 : 0.24) => { if (!on) return; const t = kit.ctx.currentTime; if (next < t) next = t + 0.05; while (next < t + ahead) step(); };
 
   // The ear hears steps of loudness by their ratio, so the middle of the scale is a quarter of the strength. own: written to a file, not heard.
-  let own = false; const tune = () => { if (!kit) return; clearTimeout(sleep); const v = own ? 1 : on && loud.on ? loud.level ** 2 : 0; kit.fade(v); if (own) return; if (v) kit.ctx.resume(); else sleep = setTimeout(() => kit.ctx.suspend(), 160); }; ears.add(tune);
+  let own = false; const tune = () => { if (!kit) return; clearTimeout(sleep); const v = own ? 1 : on && loud.on ? loud.level ** 2 : 0; kit.fade(v); if (own) return; if (v) return kit.ctx.resume(); off?.(kit); sleep = setTimeout(() => kit.ctx.suspend(), 160); }; ears.add(tune);
 
   return {
     get on() { return on; }, get kit() { return kit; }, get act() { return act; }, advance,
