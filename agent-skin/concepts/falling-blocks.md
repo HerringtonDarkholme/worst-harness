@@ -80,14 +80,25 @@ Layout A, "The dark table". The user: "A. the tetris is quite good and the 3D cr
 
 **Chosen by the user:** one thin sheet of smoked glass for the conversation, a second one for the prompt. The glass of the sheet and of the blocks is approved: `falling-blocks/crystal-sheet-4.jpg`, moving in `crystal-sheet-4.mp4` (6 s: a piece falls and lands, a highlight runs along the left edge, the reflections follow the pointer).
 
-**To be chosen:** everything round the glass, because "tetris' other UI doesn't look good". Two stills with the same content:
-- `falling-blocks/ui-a.jpg`: brushed dark bronze, black lacquer plates, warm light.
-- `falling-blocks/ui-b.jpg`: rods and plates of glass, small clamps of steel, cool light.
+**Round the glass, chosen by the user:** B, the cabinet of glass ("let's use galss"): `falling-blocks/ui-b.jpg`. Rods and plates of glass, small clamps of steel, cool light. The other still, `falling-blocks/ui-a.jpg` (dark bronze, lacquer, warm light), was not taken.
 
 There is no bottom bar any more. On a ledge stand: the model on a plate, effort as a tower of five cubes, the mode as a knob, tasks as cubes on a tray, Allow and Deny as two small keys, the limits as light in two tubes, Menu and ? as tabs. Letters: Saira Semi Condensed. The conversation keeps M PLUS Rounded.
 
-Contrast, measured in the pictures: lowest in both −3 6.3; lowest label Manual 7.4 in A, High 6.6 in B.
+## State on 2026-12-23, evening: the theme runs
 
-**Not done:** the new cabinet exists only as a still. The real theme is not written: true Next and Hold, all controls, small windows, reduced motion, tools test, and times (95% below 10 ms including compaction) with the sheet and the cabinet.
+Written, but not in `src/` yet. It will be registered as a draft, so it comes only when its name is asked for.
+
+**How it maps:**
+- A tool call is a piece. It hovers while the call runs and lands when the call is over.
+- The height of the stack is the context: 16.5 rows are full. A pointer and a scale stand beside it. Compaction takes rows away.
+- Next holds the messages that wait, and what lies there is what falls. Hold is what was put aside with Ctrl+S; small windows (900 x 600) do not show it.
+- Each subagent has a small cabinet. A click opens that subagent.
+- A request stands in the conversation with its answers. The two keys on the ledge stay small and unlit until then.
+
+**Different from the game on purpose:** a board of 8 by 18, own shapes of 3 to 5 squares, own name and colours, no score and no playing.
+
+**Music:** "The Well", an own arrangement of Korobeiniki with a slow and a fast set. The user on it: "much better, but still not as polished as human composer", so the recordings will be replaced. The pack is one folder and can be exchanged as a whole; the form and the player stay. Fast: context over 80 %, or 9 calls within 20 s, then 24 s more.
+
+**Not done:** landing in `src/`, a session with a real agent, the new recordings.
 
 Code: `source-ui/` (cabinet, `c.js` and `metal.js`), `source-a2/` (approved sheet), `source-a2/film-version/` (first film).

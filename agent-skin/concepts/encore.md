@@ -66,13 +66,31 @@ The generator gives 1586 x 992. `layout-d4.jpg` is 3140 x 1964, but only words a
 **Music:** three finished pieces that the user made, cut between phrases and put together anew each time (encore/music.js in the theme). Work = the main piece; nothing to do = now and then the quiet one; a request = it holds back until it is answered; compaction = calmer; task done = its last chord; goal reached = the finale. The short sounds are our own, tuned to the recordings. One switch. Everything heard can also be seen.
 
 ## State of the live version
-Built, not yet in src/. All things in the room have a job (see `encore-references.md`), every click is tested with a real mouse, four windows from 900x600 to 2200x900 hold. Pictures: `encore/live-6*.jpg`, film: `encore/encore.mp4`.
+Built, not yet in src/. All things in the room have a job (see `encore-references.md`), every click is tested with a real mouse, four windows from 900x600 to 2200x900 hold. The look is approved as a whole: room, light, haze, the six players, the lizard, the notebook, the plate. Pictures: `encore/live-7*.jpg`, film: `encore/encore.mp4`.
+
+**The plate is final; do not change it.** It is a thing made and photographed in Blender (`art/encore/plate.py`, started by `plate.sh`); the words stand only there. Its light was measured on the things beside it, and that is the way for every new thing on the table (brightness 0 to 255 on screen, mean and brightest 1 %):
+
+| Thing | mean | brightest 1 % | colour there |
+|---|---|---|---|
+| Plate with its pane | 56 | 144 | 181 138 77 |
+| Leather bag | 40 | 81 to 97 | 130 91 41 |
+| Zip of the bag, the same metal | 61 | 118 | 152 112 56 |
+| Notebook, edge of the cover | 81 | 152 | 187 145 93 |
+| Notebook, edge of the pages | 104 | 146 | 172 141 101 |
+
+Third line 4.5 to 1, "Here sat" 3.9 to 1, at the bright parts of the letters. One large soft warm lamp above the table, no hard lamp; old brass is rough and brown gold. Small and blurred, the notebook must be seen first.
 
 ## What is weak
 - Real sets were never this wide and flat. Believable at a glance, wrong for someone who knows them.
 - The large glass leaves the band little room: the singer carries the stage. He stands still.
 - The titles of the older sessions stand upright and small; pointed at, they are written large.
 - At 900x600 the bag is nearly hidden by its own tape, and the portable shows only the first word of a command.
+- The third line of the plate is exactly at its limit of 4.5 to 1.
 - Allow and Deny are below 3 to 1 on purpose while nothing is asked, and about 8 to 1 when something is.
 - Queue, MCP servers and cloud have no thing of their own; they are plain words in Menu.
 - The singer will always be compared with a real one: check each new picture for likeness.
+
+## The film for sharing (later, after landing)
+- Close views: whole lines can be read, or so close to a thing that no text is in view.
+- At the request the question and the command stay in view while the hand goes to the switch: reading before allowing is the point.
+- It ends on a reached goal, with the finale and its transition; the light of the club follows the four moments (`show.js`).
