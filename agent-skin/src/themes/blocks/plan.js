@@ -32,3 +32,9 @@ export function plan(W, H, film = false) {
   P.rect = (x0, y0, x1, y1, z) => { const a = P.spot(x0, y1, z), c = P.spot(x1, y0, z); return [a[0], a[1], c[0], c[1]]; };
   return P;
 }
+
+/** The rows of the prompt on its sheet. high: the sheet, low: the letters of the small words under it, size: the letters it would like, n: how many rows. All of them stand between the upper edge and the thin line over the small words, so in a low window they come closer together. */
+export function plateRows({ high, low, size, n }) {
+  const edge = high * 0.055, floor = high - low * 2.41 - 3; if (n > 1) size = Math.min(size, (floor - edge) / (1.2 + (n - 1) * 1.12));
+  const lh = n > 1 ? Math.min(size * 1.32, (floor - edge - size * 1.2) / (n - 1)) : size * 1.32; return { size, lh, top: Math.min((high - low * 1.75 - n * lh) / 2 + high * 0.02, floor - size * 1.25 - (n - 1) * lh) };
+}

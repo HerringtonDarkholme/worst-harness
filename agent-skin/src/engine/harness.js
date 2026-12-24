@@ -17,6 +17,7 @@
 //   harness.act(name, payload), key(event) -> true when used (all of Claude Code's shortcuts, see keys.js), typed(), update(dt), waiting, decide, dispose()
 import { createMarking } from "./marking.js";
 import { put } from "./marks.js";
+import { USE } from "./fit.js";
 import { YESNO, frontOf, sameFront } from "./front.js";
 import { ordered } from "./script.js";
 import { createGuide } from "./guide.js";
@@ -176,7 +177,7 @@ export function createHarness({ game, input, glass, live, sound, words, effects 
   return (game.harness = {
     keep, take, type: (text) => { keys.type(text); if (look()) begun = true; }, /** The scene is there: what waits has only now come into sight. */ shown() { look(true); back = false; }, plain: () => glass.plain(), words, input, // for src/next.js
     // What to show in the empty prompt: the agent's own guess at the next order, or else the theme's words.
-    idle(words) { const { suggest, working } = game.state; return suggest && !working ? `${suggest}   (Tab or right arrow to use)` : words; },
+    idle(words) { const { suggest, working } = game.state; return suggest && !working ? `${suggest}${USE}` : words; },
     act, say, clip, marking, get waiting() { return waiting(); }, /** A press can be meant for what waits: it has been in sight for a moment, and nobody was typing. */ get ready() { return keys.ready; }, /** What Allow and Deny would answer now: gate, plan, offer (a form that is only accepted or declined), link, or null. */ get decide() { return decide(); }, get chosen() { return chosen; }, /** The subagent whose row is marked in the open list, or null: the theme shows which one it is. */ get marked() { return keys.marked; }, /** What was put aside with Ctrl+S: { text } or null. */ get stash() { return keys.stash; }, /** A list or a form has the keys. */ get listed() { return !!(keys.over || helper.open || helper.form); }, /** What is typed is looked up in a list and is no message. */ get searching() { return keys.over; }, /** The list of models is open. */ get picking() { return keys.picking; }, /** No list is open and nothing waits for an answer or to be sent: the keys are free for the theme. */ get free() { return !waiting() && !keys.over && !helper.open && !helper.form && !helper.pictures.length; },
     typed, show: again_, get composing() { return ime.on; },
     key: (e) => keys.key(e), point: (what) => keys.point(what),

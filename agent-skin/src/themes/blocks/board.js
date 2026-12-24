@@ -2,11 +2,13 @@
 // Tool calls are thin bars of coloured glass, with the very piece that falls for them. Below that the sheet you write on: three rows; a longer prompt goes on the large sheet.
 import * as THREE from "three";
 import { fold, rowOf } from "../../engine/edit.js";
+import { quietRows } from "../../engine/fit.js";
 import { LABEL, onFonts } from "../../engine/fonts.js";
 import { createText } from "../../engine/text.js";
 import { shades } from "./glass.js";
 import { kindOf } from "./things.js";
 import { clamp, cutTo, etch, INK, inside, MARK, one, put, tiny, wide } from "./words.js";
+import { plateRows } from "./plan.js";
 import { swap } from "./swap.js";
 import { trim } from "../../engine/text.js";
 import { createGlide } from "../../engine/glide.js";
@@ -100,12 +102,13 @@ export function createChat({ stage, front, ratio }) {
       blink = text === was ? blink + dt : 0; was = text; k = unit; box = rect; const [x0, y0, x1, y1] = rect, W = x1 - x0, H = y1 - y0, r = ratio(), g = s.g, left = k * 0.86, right = k * 0.5, low = Math.max(13, k * 0.285), big = clamp(H / k / 2.35, 0.7, 1); const free = W - left - right;
       let size = 0.58 * k * Math.max(0.86, big); const font = (z) => `500 ${z}px ${HAND}`, one_ = (z) => { g.font = font(100); return g.measureText(COMMON).width / COMMON.length / 100 * z; }; const base = Math.max(15, H * 0.165), small = Math.min(size, base * 1.02); cols = Math.max(12, Math.floor(free / (one_(small) * 1.12)));
       const rows = fold(text, cols), wideAt = (z) => { g.font = font(100); return Math.max(1, ...rows.slice(0, 40).map((l) => g.measureText(text.slice(l.from, l.to)).width)) / 100 * z; }; if (rows.length > 1 || wideAt(size) > free) size = rows.length === 1 ? Math.max(small, size * free / wideAt(size)) : rows.length === 2 ? Math.min(size, H * 0.215) : small; if (wideAt(size) > free) size *= free / wideAt(size); /* very wide letters: a little smaller, never over the edge */
-      const n = clamp(rows.length, 1, ROWS), lh = size * 1.32, under = low * 1.75, top = (H - under - n * lh) / 2 + H * 0.02, lit = still || Math.floor(blink * 1.7) % 2 === 0, here = rowOf(rows, b), from = Math.min(a, b), to = Math.max(a, b), line = (i) => top + i * lh + size * 1.0, fy = H - low * 1.05;
+      let told = null; if (!text && hint) { /* the quiet words: on one line, a little smaller if need be, or else on two */ const at = (z, most) => { g.font = font(z); return quietRows(g, hint, free - z * 0.6, most); }; g.font = font(100); const fits = 100 * free / (g.measureText(hint).width + 62); if (fits < size) size = fits >= Math.min(small, 15) ? fits : Math.min(size, H * 0.215); told = at(size, 2); }
+      const n = told ? told.length : clamp(rows.length, 1, ROWS), seat = plateRows({ high: H, low, size, n }), { lh, top } = seat; size = seat.size; const lit = still || Math.floor(blink * 1.7) % 2 === 0, here = rowOf(rows, b), from = Math.min(a, b), to = Math.max(a, b), line = (i) => top + i * lh + size * 1.0, fy = H - low * 1.05;
       const list = text && note ? [[note, INK.amber]] : facts.filter((f) => f[0]); zones = []; let x = left; const gap = low * 1.5, put_ = []; for (const f of list) { const room = W - right - x; const full = wide(g, f[0], low, 600) + low * 0.012 * `${f[0]}`.length + 2; if (put_.length && full > room) continue; /* whole or not at all */ const w = Math.min(room, full); put_.push([f, x, w]); if (f[2]) zones.push({ name: f[2], over: f[3], hint: f[4], payload: f[5], box: [x0 + x - low * 0.4, y0 + fy - low * 1.15, x0 + x + w + low * 0.4, y0 + fy + low * 0.5] }); x += w + gap; }
       s.set(x0, y0, x1, y1, `${text}|${a}|${b}|${c0}|${c1}|${lit && on}|${hint}|${list.map((f) => f.slice(0, 2)).join("|")}|${hot}|${size}`, (g) => {
         for (const [f, x, w] of put_) { put(g, f[0], x, fy, low, { c: hot && hot === f[3] ? "#ffffff" : f[1], most: w + 1, least: 1 }); }
         g.fillStyle = `${MARK}.30)`; g.fillRect(left, fy - low * 1.36, W - left - right, 1); g.fillStyle = `${MARK}.75)`; put_.forEach(([, x], i) => g.fillRect(i ? x - gap / 2 : x, i ? fy - low * 0.72 : fy - low * 1.36 - 0.5, i ? 1 : low * 1.6, i ? low * 0.78 : 2));
-        if (!text && hint) { g.font = font(size); g.save(); let t = hint; const most = free - size * 0.6; if (g.measureText(t).width > most) { g.font = font(Math.max(Math.min(small, 15), size * most / g.measureText(t).width)); } while (t.length > 4 && g.measureText(t).width > most) t = `${t.replace(/…$/, "").slice(0, -2).trimEnd()}…`; etch(g, t, left + size * 0.34, line(0), size, "#d6e1e7"); g.restore(); } g.font = font(size);
+        if (told) { g.font = font(size); told.forEach((t, i) => etch(g, t, left + size * 0.34, line(i), size, "#d6e1e7")); } g.font = font(size);
         const px = (t) => g.measureText(t).width; rows.slice(0, ROWS).forEach((l, i) => {
           const v = line(i), at = (q) => left + px(text.slice(l.from, q)); if (from < to && to > l.from && from < l.to) { g.fillStyle = "rgba(120,190,255,.38)"; g.fillRect(at(Math.max(from, l.from)), v - size * 0.88, at(Math.min(to, l.to)) - at(Math.max(from, l.from)), size * 1.16); } etch(g, text.slice(l.from, l.to), left, v, size, "#ffffff");
           if (c0 < c1 && c1 > l.from && c0 < l.to) { g.fillStyle = INK.amber; g.fillRect(at(Math.max(c0, l.from)), v + size * 0.18, at(Math.min(c1, l.to)) - at(Math.max(c0, l.from)), Math.max(1, size * 0.06)); } if (i === here && lit && on) { g.fillStyle = "#ffffff"; g.fillRect(at(b) - (text ? 0 : size * 0.02), v - size * 0.84, Math.max(2, size * 0.09), size * 1.08); }

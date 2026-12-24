@@ -6,6 +6,7 @@
 //   windowOf, wholeOf   the tasks
 import * as THREE from "three";
 import { fold, rowOf } from "../../engine/edit.js";
+import { quietRows } from "../../engine/fit.js";
 import { fontVersion, onFonts, polyglot, TEXT } from "../../engine/fonts.js";
 import { breakLines, cut, langOf, plain, head } from "../../engine/script.js";
 import { createText, trim } from "../../engine/text.js";
@@ -136,7 +137,7 @@ export function createPad({ paper, book }) {
       const lit = still || Math.floor(blink * 2) % 2 === 0, rows = fold(text, cols), here = rowOf(rows, b), from = Math.min(a, b), to = Math.max(a, b), page = (i) => (i < rows_ ? 0 : 1), left = (i) => (page(i) ? BESIDE : R.left), base = (i) => R.first + (i % rows_) * R.step - px * 0.03, id = `${cw}|${px}|${text}|${a}|${b}|${c0}|${c1}|${lit && on}|${hint}`;
       if (id !== key) {
         key = id; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cw, ch); g.setTransform(cw / (P.w * 2), 0, 0, ch / P.h, 0, 0); g.globalAlpha = 1; g.textBaseline = "alphabetic"; g.textAlign = "left"; const x0 = (i) => page(i) * P.w + left(i);
-        if (!text && hint) { let e = px * 1.10; const room = R.right + 4 - R.left - px * 0.5, lines = () => { g.font = `400 ${e}px ${HAND}`; return rowsOf(g, hint, room, Math.min(3, rows_)); }; while (lines().length > 2 && e > px * 0.93) e -= px * 0.04; lines().forEach((r, i) => scrawl(g, r, x0(i) + px * 0.5, base(i), e, INKED)); } g.font = mono; g.lineWidth = px * 0.055; g.lineJoin = "round";
+        if (!text && hint) { let e = px * 1.10; const room = R.right + 4 - R.left - px * 0.5, lines = () => { g.font = `400 ${e}px ${HAND}`; return quietRows(g, hint, room, Math.min(3, rows_)); }; while (lines().length > 2 && e > px * 0.93) e -= px * 0.04; lines().forEach((r, i) => scrawl(g, r, x0(i) + px * 0.5, base(i), e, INKED)); } g.font = mono; g.lineWidth = px * 0.055; g.lineJoin = "round";
         rows.slice(0, rows_ * 2).forEach((l, i) => {
           const y = base(i), at = (n) => x0(i) + g.measureText(text.slice(l.from, n)).width; if (from < to && to > l.from && from < l.to) { g.fillStyle = "rgba(214,150,60,.45)"; g.fillRect(at(Math.max(from, l.from)), y - px * 0.86, at(Math.min(to, l.to)) - at(Math.max(from, l.from)), px * 1.12); }
           const t = text.slice(l.from, l.to); g.fillStyle = g.strokeStyle = INKED; g.fillText(t, x0(i), y); g.strokeText(t, x0(i), y); g.fillStyle = RED; if (c0 < c1 && c1 > l.from && c0 < l.to) g.fillRect(at(Math.max(c0, l.from)), y + px * 0.15, at(Math.min(c1, l.to)) - at(Math.max(c0, l.from)), Math.max(1.2, px * 0.07)); if (i === here && lit && on) stroke(at(b), y, px);

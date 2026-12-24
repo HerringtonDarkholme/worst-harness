@@ -7,6 +7,7 @@
 //   windowOf, wholeOf   the tasks
 import * as THREE from "three";
 import { fold, rowOf } from "../../engine/edit.js";
+import { quietRows } from "../../engine/fit.js";
 import { LABEL, onFonts, polyglot, TEXT } from "../../engine/fonts.js";
 import { breakLines, cut, langOf, plain, head } from "../../engine/script.js";
 import { createText } from "../../engine/text.js";
@@ -119,7 +120,7 @@ export function createPad({ paper, above }) {
       blink = text === was ? blink + dt : 0; was = text; tear = Math.min(1, tear + dt / 0.34); s.at(rect); const w = s.box[2] - s.box[0], h = s.box[3] - s.box[1], g = s.g, px = clamp(h * 0.225, 12, 27), lh = h / (ROWS + 0.25), left = px * 1.9, top = lh * 0.86; g.font = `500 ${px}px ${TEXT}`; cols = Math.max(12, Math.floor((w - left - px * 0.8) / g.measureText("m").width));
       const lit = still || Math.floor(blink * 2) % 2 === 0, rows = fold(text, cols), here = rowOf(rows, b), from = Math.min(a, b), to = Math.max(a, b), mono = `500 ${px}px ${TEXT}`;
       s.draw(`${text}|${a}|${b}|${c0}|${c1}|${lit && on}|${hint}`, (g) => {
-        g.font = `800 ${px * 1.25}px ${FACE}`; g.fillStyle = CRIMSON; g.fillText("›", px * 0.75, top); if (!text && hint) { g.fillStyle = FADED; g.font = `600 ${px}px ${FACE}`; rowsOf(g, hint, w - left - px * 1.4, ROWS).forEach((r, i) => g.fillText(r, left + px * 0.45, top + i * lh)); } g.font = mono;
+        g.font = `800 ${px * 1.25}px ${FACE}`; g.fillStyle = CRIMSON; g.fillText("›", px * 0.75, top); if (!text && hint) { g.fillStyle = FADED; g.font = `600 ${px}px ${FACE}`; quietRows(g, hint, w - left - px * 1.4, ROWS).forEach((r, i) => g.fillText(r, left + px * 0.45, top + i * lh)); } g.font = mono;
         rows.slice(0, ROWS).forEach((l, i) => {
           const y = top + i * lh, at = (n) => left + g.measureText(text.slice(l.from, n)).width; if (from < to && to > l.from && from < l.to) { g.fillStyle = WASH; g.fillRect(at(Math.max(from, l.from)), y - px * 0.86, at(Math.min(to, l.to)) - at(Math.max(from, l.from)), px * 1.12); }
           g.fillStyle = INKED; g.fillText(text.slice(l.from, l.to), left, y); if (c0 < c1 && c1 > l.from && c0 < l.to) { g.fillStyle = CRIMSON; g.fillRect(at(Math.max(c0, l.from)), y + px * 0.16, at(Math.min(c1, l.to)) - at(Math.max(c0, l.from)), Math.max(1.5, px * 0.07)); } if (i === here && lit && on) { g.fillStyle = CRIMSON; g.fillRect(at(b), y - px * 0.86, Math.max(2, px * 0.11), px * 1.12); }

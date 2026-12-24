@@ -1,7 +1,7 @@
 // The things with words beside the board: the train order form for your prompt, the platforms
 // that answer a question on the board, and the menu.
 import { fold, rowOf } from "../../engine/edit.js";
-import { fitted } from "../../engine/fit.js";
+import { fitted, quietRows } from "../../engine/fit.js";
 import { BLUE, frame, HAND, QUIET, tick, WHITE, YELLOW } from "./chalk.js";
 import { C, clamp, ease, enamel, FACE, inside, rowsOf } from "./sheets.js";
 
@@ -19,7 +19,7 @@ export function createForm({ paper }) {
       blink = text === was ? blink + dt : 0; was = text; tear = Math.min(1, tear + dt / 0.3); s.at(rect); const w = s.box[2] - s.box[0], h = s.box[3] - s.box[1], g = ruler, lh = h / ROWS, px = clamp(lh * 0.82, 12.5, 40), left = px * 1.15, top = lh * 0.76, size = px * 1.05; pen(g, size); cols = Math.max(12, Math.floor((w - left - px * 0.4) / g.measureText("m").width));
       const lit = still || Math.floor(blink * 2) % 2 === 0, rows = fold(text, cols), here = rowOf(rows, b), from = Math.min(a, b), to = Math.max(a, b);
       s.draw(`${text}|${a}|${b}|${c0}|${c1}|${lit && on}|${hint}|${foot}`, (g) => {
-        g.font = `800 ${px * 1.2}px ${FACE}`; g.fillStyle = C.red; g.fillText("›", px * 0.25, top); pen(g, size); if (!text && hint) { g.fillStyle = C.quiet; rowsOf(g, hint, w - left - px, ROWS).forEach((r, i) => type(g, r, left + px * 0.35, top + i * lh, size)); }
+        g.font = `800 ${px * 1.2}px ${FACE}`; g.fillStyle = C.red; g.fillText("›", px * 0.25, top); pen(g, size); if (!text && hint) { g.fillStyle = C.quiet; quietRows(g, hint, w - left - px, ROWS).forEach((r, i) => type(g, r, left + px * 0.35, top + i * lh, size)); }
         if (foot && text && rows.length < ROWS) { const e = size * 0.8; pen(g, e); g.fillStyle = C.quiet; type(g, fitted(g, foot, w - left - px), left, top + (ROWS - 1) * lh, e); } pen(g, size);
         rows.slice(0, ROWS).forEach((l, i) => {
           const y = top + i * lh, at = (n) => left + g.measureText(text.slice(l.from, n)).width; if (from < to && to > l.from && from < l.to) { g.fillStyle = "#ffd98a"; g.fillRect(at(Math.max(from, l.from)), y - px * 0.82, at(Math.min(to, l.to)) - at(Math.max(from, l.from)), px * 1.08); }
