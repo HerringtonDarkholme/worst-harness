@@ -49,10 +49,10 @@ const start = async () => {
   // At most one picture waits while the chip draws another. Otherwise they queue up, and a typed key is seen several pictures late.
   const busy = () => { const { gl } = page; if (performance.now() - shown > 1000) { for (const q of syncs) gl.deleteSync(q); syncs = []; } while (syncs.length && gl.clientWaitSync(syncs[0], 0, 0) !== gl.TIMEOUT_EXPIRED) gl.deleteSync(syncs.shift()); return syncs.length > 1; };
   const frame = (now) => {
-    requestAnimationFrame(frame); if (skin.paused || page.changing) { last = now; return; } if (busy()) return;
+    requestAnimationFrame(frame); if (skin.paused || page.changing) { last = now; return; } if (busy()) return; const begun = performance.now();
     const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); /* the first frame can be stamped before the page was ready */ last = now;
     for (let left = dt; left > 0; left -= 0.05) step(Math.min(0.05, left)); // no step longer than the scenes can take
-    const { theme, gl } = page; page.render(); const t = performance.now(); counted(page, (t - shown) / 1000); shown = t;
+    const { theme, gl } = page; page.render(); const t = performance.now(); counted(page, (t - shown) / 1000, (t - begun) / 1000); shown = t;
     if (gl) { syncs.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)); gl.flush(); }
   };
   // `skin` lets a recorder step time exactly: skin.paused = true; skin.advance(12); skin.render().

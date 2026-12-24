@@ -36,3 +36,8 @@ test("a cell of calls says that calls failed: a test run of its own may count fa
   const said = [], real = document.createElement; document.createElement = () => { const c = real(), g = c.getContext(); c.getContext = () => new Proxy(g, { get: (o, k) => (k === "fillText" ? (t) => said.push(String(t)) : o[k]), set: (o, k, v) => { o[k] = v; return true; } }); return c; };
   try { for (const [n, words] of [[1, "1 call failed"], [2, "2 calls failed"]]) { const { t, see } = make(); said.length = 0; for (let i = 0; i < 3; i++) t.call({ id: `c${i}`, name: "Bash", detail: "npm test", state: i < n ? "bad" : "ok", note: i < n ? "2 failed" : "" }); see(); assert.ok(said.includes(words), said.join(" | ")); assert.ok(!said.includes(`${n} failed`)); } } finally { document.createElement = real; }
 });
+test("lines that are written after the sheet went to the chip, and before the first picture, are sent too", () => {
+  const { t, see } = make(), { map } = t.mesh.material, chip = { version: 0, copies: 0, upload() { if (chip.version !== map.version) { chip.version = map.version; map.onUpdate?.(map); } }, copyTextureToTexture() { chip.copies++; } }; const picture = () => { t.mesh.onBeforeRender(chip, null, null); chip.upload(); };
+  t.add("say", "First words."); see(); chip.upload(); const before = map.version; t.add("say", "Again."); see(); assert.equal(map.version, before, "only some lines are new"); picture(); assert.ok(chip.copies > 0, "the lines lay beside the sheet and were thrown away"); assert.equal(chip.version, map.version);
+  const n = chip.copies; picture(); assert.equal(chip.copies, n, "nothing new, nothing sent");
+});

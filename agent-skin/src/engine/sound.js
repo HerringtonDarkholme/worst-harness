@@ -24,7 +24,7 @@ export const hz = (n) => 440 * 2 ** ((n - 69) / 12);
 const side = (pan) => Math.max(-1, Math.min(1, pan)); // the panner takes nothing beyond left and right
 const MAX_VOICES = 150, CEILING = 0.86;
 
-export function createKit(ctx, { bpm = 104, seed = 7 } = {}) {
+export function createKit(ctx, { bpm = 104, seed = 7, silent = false } = {}) {
   const rate = ctx.sampleRate, now = () => ctx.currentTime;
   const rand = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const gain = (v, to) => { const g = ctx.createGain(); g.gain.value = v; if (to) g.connect(to); return g; };
@@ -45,7 +45,7 @@ export function createKit(ctx, { bpm = 104, seed = 7 } = {}) {
   const ceiling = ctx.createWaveShaper(), curve = new Float32Array(4097);
   for (let i = 0; i < 4097; i++) { const x = i / 2048 - 1, a = Math.abs(x), k = 0.62; curve[i] = Math.sign(x) * (a < k ? a : k + (CEILING - k) * Math.tanh((a - k) / (CEILING - k))); }
   ceiling.curve = curve;
-  let way = { from: 1, to: 1, at: 0, len: 1 }; const fader = gain(1), master = gain(0.62), rumble = biquad("highpass", 28), limit = squash(-7, 20, 0.002, 0.14, 2), trim = gain(0.66);
+  let way = { from: silent ? 0 : 1, to: silent ? 0 : 1, at: 0, len: 1 }; const fader = gain(silent ? 0 : 1), master = gain(0.62), rumble = biquad("highpass", 28), limit = squash(-7, 20, 0.002, 0.14, 2), trim = gain(0.66);
   master.connect(rumble).connect(limit).connect(trim).connect(ceiling).connect(fader).connect(ctx.destination);
 
   const music = gain(0.5), air = biquad("highshelf", 2200), tone = biquad("lowpass", 18000, 0.5), dip = gain(1), glue = squash(-20, 2.5, 0.012, 0.2, 12), pumped = gain(1, music);
@@ -151,12 +151,17 @@ export function createSound(score) {
     pos++; togo--; next += beat;
   };
   // Browsers slow timers down in a hidden tab, so look further ahead there.
-  const advance = (ahead = globalThis.document?.hidden ? 1.6 : 0.24) => { if (!on) return; const t = kit.ctx.currentTime; if (next < t) next = t + 0.05; while (next < t + ahead) step(); };
+  const advance = (ahead = globalThis.document?.hidden ? 1.6 : 0.24) => { if (!on || !kit) return; const t = kit.ctx.currentTime; if (next < t) next = t + 0.05; while (next < t + ahead) step(); };
 
   // The ear hears steps of loudness by their ratio, so the middle of the scale is a quarter of the strength. own: written to a file, not heard.
   let own = false, heardLast = null; // null: not started yet, and then it begins as it is set, without a fade
+  // With the sound off nothing is made at all: a kit takes the page 100 to 200 ms, and a theme that nobody hears must not stop for it. It is made when the sound is switched on, and fades in as ever.
+  const make = (ctx, silent = false) => {
+    kit = createKit(ctx ?? new AudioContext(), { bpm, silent }); band = setup?.(kit); live = ambience?.(kit); next = kit.ctx.currentTime + 0.1;
+    if (!ctx) { timer = setInterval(() => advance(), 60); globalThis.document?.addEventListener("visibilitychange", wake); }
+  };
   const tune = () => {
-    if (!kit) return; const v = own ? 1 : on && loud.on ? loud.level ** 2 : 0, len = own || heardLast === null ? 0.05 : !v ? FADE.out : heardLast ? 0.12 : FADE.in; if (heardLast === false && !v) return; // it is fading out already, or silent
+    if (!kit && on && loud.on) { make(null, true); heardLast = false; } if (!kit) return; const v = own ? 1 : on && loud.on ? loud.level ** 2 : 0, len = own || heardLast === null ? 0.05 : !v ? FADE.out : heardLast ? 0.12 : FADE.in; if (heardLast === false && !v) return; // it is fading out already, or silent
     clearTimeout(sleep); heardLast = v > 0; kit.fade(v, len); if (own) return; if (v) return kit.ctx.resume();
     sleep = setTimeout(() => { off?.(kit); sleep = setTimeout(() => kit.ctx.suspend(), 160); }, len * 1000); // the music plays on until nobody hears it
   }; ears.add(tune);
@@ -166,15 +171,12 @@ export function createSound(score) {
     // Pass an OfflineAudioContext to render to a file. Then call advance() yourself from ctx.suspend(time).
     start(getState, ctx = null) {
       clearTimeout(sleep);
-      if (!kit) {
-        state = getState; kit = createKit(ctx ?? new AudioContext(), { bpm }); band = setup?.(kit); live = ambience?.(kit); next = kit.ctx.currentTime + 0.1;
-        if (!ctx) { timer = setInterval(() => advance(), 60); globalThis.document?.addEventListener("visibilitychange", wake); }
-      }
+      if (!kit) { state = getState; if (ctx || loud.on) make(ctx); }
       on = true; own = !!ctx; tune();
     },
     toggle(getState) { if (on) { on = false; tune(); } else this.start(getState); return on; },
     event(e) {
-      if (!on || !(own || loud.on)) return; const t = kit.ctx.currentTime, replay = t < mute; if (e.type === "reset") mute = t + 0.3; // an adapter may replay a whole session after a reset
+      if (!on || !kit || !(own || loud.on)) return; const t = kit.ctx.currentTime, replay = t < mute; if (e.type === "reset") mute = t + 0.3; // an adapter may replay a whole session after a reset
       if (replay || !sfx[e.type] || t - (heard[e.type] ?? -9) < (gaps[e.type] ?? 0.012)) return;
       heard[e.type] = t; sfx[e.type](kit, e, state());
     },
