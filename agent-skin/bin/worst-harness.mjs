@@ -1,0 +1,107 @@
+#!/usr/bin/env node
+// Starts the skin for the folder it is run from. --help lists what it understands.
+import { spawn, spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { parseArgs } from "node:util";
+import { guardPath, system32 } from "../server/path.js";
+
+guardPath(); // before anything else: a project must not bring the programs that are started here
+
+const fail = (text) => { console.error(text); process.exit(1); };
+if (Number(process.versions.node.split(".")[0]) < 22) fail(`This needs Node.js 22 or newer. Here is ${process.versions.node}.`);
+// In a checkout the page is made into dist/. An installed package brings its page along, in page/.
+const project = resolve(dirname(fileURLToPath(import.meta.url)), ".."), source = existsSync(join(project, "src/index.html")), root = resolve(project, (source && process.env.OUT) || (source || !existsSync(join(project, "page")) ? "dist" : "page")), page = join(root, "index.html");
+const about = (() => { try { return JSON.parse(readFileSync(join(project, "package.json"), "utf8")); } catch { return {}; } })(), NAME = about.name ?? "This skin", called = source ? "node bin/worst-harness.mjs" : about.name?.split("/").at(-1) ?? "night-shift", again = /[\\/]_npx[\\/]/.test(project) || process.env.npm_command === "exec" ? `npx ${about.name}` : called; // how one starts it once more
+const THEMES = { car: ["Night Shift", ""], abyss: ["Abyss", "#abyss"], season: ["Season One", "#season"], tower: ["The Tower", "#tower"], tree: ["The Tree", "#tree"], kitchen: ["The Kitchen", "#kitchen"], town: ["Tiny Town", "#town"], pixel: ["Pixel Quest", "#pixel"], encore: ["Encore", "#encore"], blocks: ["Falling Blocks", "#blocks"] };
+let options, named;
+try {
+  ({ values: options, positionals: named } = parseArgs({ allowPositionals: true, options: { theme: { type: "string", default: "car" }, agent: { type: "string" }, model: { type: "string" }, language: { type: "string" }, "append-system-prompt": { type: "string" }, "plain-voice": { type: "boolean" }, port: { type: "string", default: "0" }, demo: { type: "boolean" }, film: { type: "boolean" }, "film-words": { type: "boolean" }, "no-build": { type: "boolean" }, "no-open": { type: "boolean" }, version: { type: "boolean", short: "v" }, help: { type: "boolean", short: "h" } } }));
+  if (options["film-words"]) options.film = true; if (named.length > (options.film ? 1 : 0)) throw new Error(`"${named.at(-1)}" is not understood here. --help lists the options.`);
+} catch (error) { fail(error.message); }
+if (options.version) { console.log(about.version ?? "unknown"); process.exit(0); }
+if (options.help) {
+  console.log(`${NAME} ${about.version ?? ""}
+Usage: ${again} [options]
+Shows Claude Code or Codex at work in the current folder as a place in your browser. It uses the agent that is on this computer, with your own sign-in and settings.
+
+  --theme name                   ${Object.keys(THEMES).join(", ")}. In the page, /theme or Option+N goes to another one and keeps everything
+  --agent claude|codex           without it: Claude Code when it is here, otherwise Codex
+  --model name                   the model to start with
+  --language name                the agent answers in this language, e.g. japanese
+  --append-system-prompt text    added to the agent's own system prompt in every session it starts
+  --plain-voice                  the agent talks as usual, not in the voice of the theme
+  --demo                         shows it with a pretend session; no agent is needed or started
+  --film [session]               plays a finished Claude Code session of this folder as a film of 20 to 30 seconds, in Falling Blocks.
+                                 Without a name the last one, else its id or its file. It is only read, and no message, answer,
+                                 command, name or path is in the film
+  --film-words                   the film also shows the beginning of your own messages, the names of files and the text of the goal.
+                                 Look at it yourself before you show it to anybody
+  --port number                  a fixed port. Without it any free one
+  --no-open                      only prints the address${source ? "\n  --no-build                     uses the page as it was built last" : ""}
+  --version, --help`); process.exit(0);
+}
+if (!Object.hasOwn(THEMES, options.theme)) fail(`--theme must be one of ${Object.keys(THEMES).join(", ")}.`);
+if (options.agent !== undefined && !["claude", "codex"].includes(options.agent)) fail("--agent must be claude or codex.");
+if (!/^\d{1,5}$/.test(options.port) || Number(options.port) > 65535) fail("--port must be a number from 0 to 65535.");
+
+// A page with its server beside it goes with that one, so that work on the source does not reach it.
+const installed = join(root, "server", "index.js"), beside = options["no-build"] && existsSync(installed) ? join(root, "server") : join(project, "server");
+
+// Which agent? Said here, before anything opens. An older server beside the page does not know how to look.
+let agent = options.agent ?? "claude", signed = null;
+if (!options.demo && !options.film && existsSync(join(beside, "find.js"))) {
+  const { AGENTS, claudeOf, find, signedIn } = await import(pathToFileURL(join(beside, "find.js"))), here = { claude: claudeOf(), codex: find("codex") }, other = { claude: "codex", codex: "claude" };
+  if (!options.agent && here.codex && !find("claude")) agent = "codex"; // the Claude Code that came with this package is no sign that the person uses it
+  const neither = `Neither Claude Code nor Codex was found on this computer. ${NAME} is only the place around them, so one of the two has to be there and signed in:\n  Claude Code  ${AGENTS.claude.install}\n  Codex        ${AGENTS.codex.install}\nTo look around without an agent: ${again} --demo`;
+  const missing = () => fail(!here[other[agent]] || (agent === "codex" && !find("claude")) ? neither : `${AGENTS[agent].label} was not found on this computer (${AGENTS[agent].install}). ${AGENTS[other[agent]].label} is here: ${again} --agent ${other[agent]}`);
+  if (!here[agent]) missing();
+  const says = signedIn(agent, here[agent]);
+  if (agent === "claude" && !find("claude") && (await says) === false) missing(); // only the one that npm fetched is here, and the person has no command to sign in with
+  signed = says.then((yes) => (yes === false ? `${AGENTS[agent].label} says that nobody is signed in. ${AGENTS[agent].signin}, then start this again.${here[other[agent]] ? ` ${AGENTS[other[agent]].label} is here too: ${again} --agent ${other[agent]}` : ""}` : null));
+}
+
+// In a checkout, build the page when the source is newer.
+if (source && !options["no-build"] && existsSync(join(project, "node_modules/esbuild"))) {
+  const newest = Math.max(...["src", "assets"].map((d) => join(project, d)).filter(existsSync).flatMap((dir) => readdirSync(dir, { recursive: true }).map((f) => statSync(join(dir, f)).mtimeMs)));
+  if (!existsSync(page) || statSync(page).mtimeMs < newest) {
+    const built = spawnSync(process.execPath, ["build.mjs"], { cwd: project, stdio: "inherit", env: { ...process.env, OUT: root } });
+    if (built.status !== 0) {
+      if (!existsSync(page)) fail("The page could not be built.");
+      console.error("The page could not be built from the current source, so the last good one is used.");
+    }
+  }
+}
+if (!existsSync(page)) fail(source ? `There is no page at ${page}. Run npm install and npm run build in ${project}.` : "The page of this package is missing. Install it again.");
+
+let film = null;
+if (options.film) {
+  if (options.demo || (options.agent && options.agent !== "claude")) fail(options.demo ? "Choose one: --demo or --film." : "The film reads sessions of Claude Code only.");
+  if (!existsSync(join(beside, "film.js"))) fail("The server beside this page is an older one that knows no films. Build the page again, or leave --no-build out.");
+  const { cut, FilmError, findSession, readSession } = await import(pathToFileURL(join(beside, "film.js")).href); options.theme = "blocks"; // the only place that can show one
+  try { const path = await findSession(named[0]), made = cut(await readSession(path), { words: options["film-words"] }); film = { ...made, card: { title: NAME, subtitle: about.subtitle ?? "", command: `npx ${about.name}` } }; console.log(`Read ${path}\n`); } catch (error) { fail(error instanceof FilmError ? error.message : `The session could not be read: ${error.message}`); }
+}
+const [title, hash] = film ? ["Falling Blocks", "#blocks-film"] : THEMES[options.theme], { start } = await import(pathToFileURL(join(beside, "index.js")));
+let app, stopping = false;
+const stop = () => { if (stopping) process.exit(1); stopping = true; app?.close(); setTimeout(() => process.exit(0), 500); };
+try { app = await start({ cwd: process.cwd(), root, port: Number(options.port), agent, film, demo: options.demo, model: options.model, language: options.language?.trim() || undefined, addition: options["append-system-prompt"]?.trim() || undefined, theme: options["plain-voice"] ? undefined : options.theme, onExit: stop }); } catch (error) { fail(error.code === "EADDRINUSE" ? `Port ${options.port} is in use. Choose another one, or leave --port out.` : `Could not start: ${error.message}`); }
+process.on("SIGINT", stop); process.on("SIGTERM", stop); process.on("SIGHUP", stop);
+const url = app.url + hash;
+console.log(options.demo ? `${NAME}: ${title}, with a pretend session. No agent is running.\n\n  ${url}\n\nCtrl+C stops it.` : film ? `${NAME}: a film of ${Math.round(film.length)} seconds. Press Enter in the page to start it.${options["film-words"] ? " It shows your own words and names of files: look at it before you show it to anybody." : ""}\n\n  ${url}\n\nCtrl+C stops it.` : `${NAME}: ${title} is on for ${process.cwd()}\n\n  ${url}\n\nKeep this link private: whoever opens it on this computer can drive the agent. Ctrl+C stops it.`);
+const warning = await signed; if (warning) console.error(`\n${warning}`);
+if (!options["no-open"]) {
+  const { find } = await import("../server/find.js"), [command, ...args] = process.platform === "win32" ? [system32("cmd.exe"), "/d", "/c", "start", ""] : [find(process.platform === "darwin" ? "open" : "xdg-open")];
+  let forget = () => {}, given = url; // the address of a demo is no secret, so the browser gets it as it is
+  if (!options.demo) {
+    // Others on this computer can read the arguments of a program. So it is given a file that only this person can open, and the file leads on to an address that works once.
+    // The file is gone after that, or after a minute.
+    const folder = mkdtempSync(join(tmpdir(), `${NAME.replace(/\W+/g, "-")}-`)), file = join(folder, "open.html"); forget = () => { try { rmSync(folder, { recursive: true, force: true }); } catch { /* already gone */ } }; given = file;
+    const target = JSON.stringify((app.once ? app.once(forget) : app.url) + hash); // a server installed earlier has no once() yet
+    writeFileSync(file, `<!doctype html><meta charset="utf-8"><meta name="referrer" content="no-referrer"><title>${NAME}</title><script>location.replace(${target})</script><noscript>The page needs JavaScript.</noscript>\n`, { mode: 0o600 });
+    setTimeout(forget, 60_000).unref(); process.on("exit", forget);
+  }
+  const none = () => { forget(); console.error("No browser could be opened from here. Open the address above yourself."); };
+  if (command) spawn(command, [...args, given], { stdio: "ignore", detached: true, windowsHide: true }).on("error", none).unref(); else none();
+}

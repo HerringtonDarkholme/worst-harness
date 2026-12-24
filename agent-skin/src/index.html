@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="night-shift-token" content="stored">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Night Shift: an agent skin</title>
+<title>Night Shift: worst-harness</title>
 <meta name="description" content="A coding agent as a night drive or a deep dive. The conversation is on the glass and every control is part of the world.">
-<script>{ const theme = ["abyss", "season", "tower", "tree", "kitchen", "town", "pixel", "encore", "blocks", "rpg"].find((n) => location.hash.includes(n)); if (theme) document.documentElement.dataset.theme = theme; if (theme === "abyss") document.title = "Abyss: an agent skin"; if (theme === "season") document.title = "Season One: an agent skin"; if (theme === "tower") document.title = "The Tower: an agent skin"; if (theme === "tree") document.title = "The Tree: an agent skin"; if (theme === "kitchen") document.title = "The Kitchen: an agent skin"; if (theme === "encore") document.title = "Encore: an agent skin"; if (theme === "blocks") document.title = "Falling Blocks: an agent skin"; if (theme === "pixel") document.title = "Pixel Quest: an agent skin"; if (theme === "town") document.title = "Tiny Town: an agent skin"; }</script>
+<script>{ const theme = ["abyss", "season", "tower", "tree", "kitchen", "town", "pixel", "encore", "blocks", "rpg"].find((n) => location.hash.includes(n)); if (theme) document.documentElement.dataset.theme = theme; if (theme === "abyss") document.title = "Abyss: worst-harness"; if (theme === "season") document.title = "Season One: worst-harness"; if (theme === "tower") document.title = "The Tower: worst-harness"; if (theme === "tree") document.title = "The Tree: worst-harness"; if (theme === "kitchen") document.title = "The Kitchen: worst-harness"; if (theme === "encore") document.title = "Encore: worst-harness"; if (theme === "blocks") document.title = "Falling Blocks: worst-harness"; if (theme === "pixel") document.title = "Pixel Quest: worst-harness"; if (theme === "town") document.title = "Tiny Town: worst-harness"; }</script>
 <style>
 /* The loading scenes. They are here, ahead of everything, so that they show at once. While the models are read the page itself stands still:
    only `transform` and `opacity` of whole elements keep moving then, so nothing else is animated. */
@@ -117,10 +117,14 @@
 <section class="l-town"><i class="l-flap"></i><i class="l-train"></i>
 <p><span>Laying the rails</span><span>Oiling the wheels</span><span>Turning the board</span></p>
 </section>
+<i class="l-way" aria-hidden="true"></i>
 <p class="l-keys"><kbd>?</kbd> shows all shortcuts <i></i> <kbd id="l-alt">Option+N</kbd> changes the theme</p>
 <script>if (!/mac|iphone|ipad/i.test(navigator.platform)) document.getElementById("l-alt").textContent = "Alt+N";</script>
 </div>
-<p id="fallback" hidden>This demo needs WebGL 2. Try a current desktop browser with hardware acceleration turned on.</p>
+<div id="fallback" role="alert" hidden><p>This needs WebGL 2. Try a current desktop browser with hardware acceleration turned on.</p><button type="button" onclick="location.reload()">Load again</button></div>
+<script>/* When the page cannot start it says why, and by name which file is missing. Here, because the script that is missing may be the first one. */
+function skinFailed(why) { if (window.skin) return; const box = document.getElementById("fallback"); if (why && box.hidden) box.querySelector("p").textContent = why; box.hidden = false; document.getElementById("loading")?.remove(); }
+addEventListener("error", (e) => { const t = e.target, url = t?.matches?.("script, link[rel=modulepreload]") ? t.src || t.href : ""; if (url) skinFailed(`${url.replace(/^.*\/|-\w+(?=\.\w+$)/g, "")} could not be read. Without it nothing can begin.`); else if (e.error instanceof SyntaxError) skinFailed(`${(e.filename || "A script").replace(/^.*\/|-\w+(?=\.\w+$)/g, "")} is damaged. Without it nothing can begin.`); }, true);</script>
 <script type="module">/*JS*/</script>
 </body>
 </html>

@@ -1,12 +1,16 @@
 // Every kind of tool call in every theme, in a real browser: how often does a part of the picture fail, or stand still for more than 1.5 s? Then each part is broken on purpose: do words, Allow and Deny still work?
 //   npm run test:tools                         all themes, from a fresh build in a temporary folder
 //   npm run test:tools -- tree season          only these     --page path/index.html   another build     --seed 7   other texts     --only calls | parts
+//   --split    the page in several files (build.mjs --split), through the local server. With --page as well: that build, through the server
 // It needs Chrome, so it is not one of the *.test.mjs. It ends with 1 when anything failed.
 import { spawnSync } from "node:child_process"; import { mkdtemp, rm } from "node:fs/promises"; import { tmpdir } from "node:os"; import { dirname, join, resolve } from "node:path"; import { fileURLToPath, pathToFileURL } from "node:url";
-import { open } from "./chrome.mjs"; const since = Date.now();
-const args = process.argv.slice(2), take = (name) => { const i = args.indexOf(`--${name}`); return i < 0 ? undefined : args.splice(i, 2)[1]; }, given = take("page"), seed = Number(take("seed") ?? 1), only = take("only"), ALL = ["cockpit", "abyss", "season", "tower", "tree", "kitchen", "town", "pixel", "encore", "blocks"], themes = args.length ? args : ALL;
+import { open } from "./chrome.mjs"; import { serve } from "../server/web.js"; const since = Date.now();
+const args = process.argv.slice(2), parted = args.includes("--split"); if (parted) args.splice(args.indexOf("--split"), 1); const take = (name) => { const i = args.indexOf(`--${name}`); return i < 0 ? undefined : args.splice(i, 2)[1]; }, given = take("page"), seed = Number(take("seed") ?? 1), only = take("only"), ALL = ["cockpit", "abyss", "season", "tower", "tree", "kitchen", "town", "pixel", "encore", "blocks"], themes = args.length ? args : ALL;
 const root = join(dirname(fileURLToPath(import.meta.url)), ".."); let made = null, page = given && resolve(given);
-if (!page) { made = await mkdtemp(join(tmpdir(), "skin-build-")); const b = spawnSync(process.execPath, ["build.mjs"], { cwd: root, env: { ...process.env, OUT: made }, encoding: "utf8" }); if (b.status) { console.error(b.stderr); process.exit(2); } page = join(made, "index.html"); }
+if (!page) { made = await mkdtemp(join(tmpdir(), "skin-build-")); const b = spawnSync(process.execPath, ["build.mjs", ...(parted ? ["--split"] : [])], { cwd: root, env: { ...process.env, OUT: made }, encoding: "utf8" }); if (b.status) { console.error(b.stderr); process.exit(2); } page = join(made, "index.html"); }
+
+// Through the server the files need the cookie that the printed address brings. Without the token in its address the page plays its demo.
+const web = parted ? await serve({ root: dirname(page), port: 0, onConnect() {}, onAct() {} }) : null, cookie = web && (await fetch(web.url)).headers.get("set-cookie").split(";")[0], address = web ? `${new URL(web.url).origin}/` : pathToFileURL(page);
 
 // ---- in the page
 const begin = async () => {
@@ -50,7 +54,7 @@ const parts = async () => {
 // ---- here
 const KINDS = ["read", "edit", "write", "search", "shell", "web", "mcp", "subagent", "skill", "todo", "unknown", "together"]; let wrong = 0; const table = [];
 for (const theme of themes) {
-  const p = await open(`${pathToFileURL(page)}?seed=3${theme === "cockpit" ? "" : `#${theme}`}`);
+  const p = await open(`${address}?seed=3${theme === "cockpit" ? "" : `#${theme}`}`, { cookie });
   try {
     await p.run(begin); const row = [theme]; let sent = 0;
     if (only !== "parts") for (const kind of KINDS) { const r = await p.run(calls, kind, seed).catch((e) => { throw new Error(`${kind}: ${e.message}`); }), n = Object.values(r.found).reduce((a, b) => a + b, 0); sent += r.sent; wrong += n; row.push(n); for (const [k, v] of Object.entries(r.found)) console.log(`  ${theme}, ${kind}: ${v} times  ${k.slice(0, 220)}`); }
@@ -59,4 +63,4 @@ for (const theme of themes) {
   } catch (error) { wrong++; console.log(`  ${theme} did not finish: ${error.message.slice(0, 400)}`); } finally { await p.close(); }
 }
 console.log(`\n${["theme", ...(only !== "parts" ? [...KINDS, "calls"] : []), ...(only !== "calls" ? ["survived"] : [])].join("\t")}`); for (const r of table) console.log(r.join("\t")); console.log(wrong ? `${wrong} errors` : "all fine");
-if (made) await rm(made, { recursive: true, force: true }); process.exit(wrong ? 1 : 0);
+web?.close(); if (made) await rm(made, { recursive: true, force: true }); process.exit(wrong ? 1 : 0);

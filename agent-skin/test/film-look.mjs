@@ -1,0 +1,12 @@
+// Pictures of a whole film of an invented session, in a real Chrome, in real time.   node test/film-look.mjs --page built/index.html folder [goal|plain|broken-end] [seconds...]
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"; import { tmpdir } from "node:os"; import { dirname, join, resolve } from "node:path"; import { filmOf } from "../server/film.js"; import { serve } from "../server/web.js"; import { open } from "./chrome.mjs"; import { writeSession } from "./invented-session.mjs";
+const args = process.argv.slice(2), root = dirname(resolve(args.splice(args.indexOf("--page"), 2)[1])), [out, kind = "goal", ...at] = args, box = mkdtempSync(join(tmpdir(), "film-")), film = { ...(await filmOf(writeSession(box, kind))), card: { title: "worst-harness", subtitle: "The world's worst AI agent harness.", command: "npx worst-harness" } }; rmSync(box, { recursive: true, force: true }); mkdirSync(out, { recursive: true });
+const web = await serve({ root, port: 0, film, onConnect() {}, onAct() {} }), cookie = (await fetch(web.url)).headers.get("set-cookie").split(";")[0], wait = (ms) => new Promise((r) => setTimeout(r, ms)), p = await open(`${new URL(web.url).origin}/#blocks-film`, { width: 1600, height: 900, cookie });
+const time = () => p.run(() => window.skin?.film?.time ?? -1), shot = async (name) => writeFileSync(join(out, `${name}.png`), Buffer.from((await p.ask("Page.captureScreenshot", { format: "png" })).data, "base64"));
+let bad = 0; try {
+  for (let i = 0; i < 400 && !(await p.run(() => !!window.skin?.theme && !document.getElementById("loading"))); i++) await wait(100); await wait(2500); await shot("00-start");
+  for (const type of ["keyDown", "keyUp"]) await p.ask("Input.dispatchKeyEvent", { type, key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, ...(type === "keyDown" && { text: "\r" }) });
+  const began = Date.now(), list = (at.length ? at.map(Number) : [1.4, 3.6, 5.6, 7, 9.6, 11, 17.4, 21, 23.2, film.length]).sort((a, b) => a - b);
+  for (const s of list) { while ((await time()) < s && Date.now() - began < 120_000) await wait(40); await shot(`${String(s.toFixed(1)).padStart(4, "0")}`); console.log(s, (await time()).toFixed(2), `after ${((Date.now() - began) / 1000).toFixed(1)} s`); }
+  console.log(film.length, film.counts, "errors:", p.errors); bad = p.errors.length;
+} finally { await p.close(); web.close(); } process.exit(bad ? 1 : 0);

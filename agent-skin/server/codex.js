@@ -7,7 +7,8 @@ import { createRpc } from "./codex-rpc.js";
 import { lastLine, oneLine, patchDiff, patchLines, outputNote, resultText, shortPath, toolDetail } from "./describe.js";
 import { formFields, safeLink } from "./forms.js";
 import { partsOf } from "./request.js";
-import { createStage, run, within } from "./stage.js";
+import { run } from "./find.js";
+import { createStage, within } from "./stage.js";
 import { exact, inOneLine } from "./visible.js";
 
 const MOST = 100;
@@ -197,7 +198,7 @@ function createSession({ cwd, model, language, addition, voice, broadcast, resum
     },
   };
   const onRequest = async ({ id: request, method, params }) => {
-    if (!Object.hasOwn(answers, method)) return rpc.refuse(request, "night-shift does not support this request.");
+    if (!Object.hasOwn(answers, method)) return rpc.refuse(request, "worst-harness does not support this request.");
     const control = new AbortController();
     asked.set(request, control);
     if (leaving) control.abort();
@@ -480,7 +481,7 @@ function createSession({ cwd, model, language, addition, voice, broadcast, resum
 
   // ------------------------------------------------------------------ go
   const rpc = createRpc({ cwd, onNotice, onRequest, onClose: end });
-  const opened = rpc.ask("initialize", { clientInfo: { name: "night_shift", title: "Night Shift", version: "0.1.0" }, capabilities: { experimentalApi: false, requestAttestation: false } }).then((r) => { rpc.tell("initialized"); return r; });
+  const opened = rpc.ask("initialize", { clientInfo: { name: "worst_harness", title: "worst-harness", version: "0.1.0" }, capabilities: { experimentalApi: false, requestAttestation: false } }).then((r) => { rpc.tell("initialized"); return r; });
   opened.catch(() => {});
   const ready = (async () => {
     const version = (await opened).userAgent?.match(/\/(\d[\w.-]*)/)?.[1];
@@ -530,7 +531,7 @@ function createSession({ cwd, model, language, addition, voice, broadcast, resum
       if (!live && name !== "recall") return notice("info", "Codex is still starting.");
       Promise.resolve(actions[name](payload)).catch((error) => notice("error", error.message));
     },
-    close() { turn?.shell?.stop(); end("night-shift was stopped."); rpc.close(); },
+    close() { turn?.shell?.stop(); end("worst-harness was stopped."); rpc.close(); },
   };
 }
 

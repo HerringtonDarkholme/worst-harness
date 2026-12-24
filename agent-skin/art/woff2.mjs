@@ -1,0 +1,13 @@
+// A .woff font as .woff2, every table bit for bit as it was: node art/woff2.mjs in.woff out.woff2
+// The tables go through brotli in one piece. (The special packing of outlines that woff2 also knows is left out: it needs a tool of its own and would save about a tenth more.)
+import { readFileSync, writeFileSync } from "node:fs"; import { brotliCompressSync, constants as c, inflateSync } from "node:zlib";
+const KNOWN = "cmap head hhea hmtx maxp name OS/2 post cvt  fpgm glyf loca prep CFF  VORG EBDT EBLC gasp hdmx kern LTSH PCLT VDMX vhea vmtx BASE GDEF GPOS GSUB EBSC JSTF MATH CBDT CBLC COLR CPAL SVG  sbix acnt avar bdat bloc bsln cvar fdsc feat fmtx fvar gvar hsty just lcar mort morx opbd prop trak Zapf Silf Glat Gloc Feat Sill".match(/.{4} ?/g).map((t) => t.slice(0, 4));
+const [from, to] = process.argv.slice(2), b = readFileSync(from); if (b.toString("latin1", 0, 4) !== "wOFF") throw new Error("not a .woff file");
+const tables = Array.from({ length: b.readUInt16BE(12) }, (_, i) => { const o = 44 + i * 20, at = b.readUInt32BE(o + 4), packed = b.readUInt32BE(o + 8), size = b.readUInt32BE(o + 12), data = b.subarray(at, at + packed); return { tag: b.toString("latin1", o, o + 4), data: packed < size ? inflateSync(data) : data }; });
+{ const i = tables.findIndex((t) => t.tag === "loca"); if (i >= 0) { const [loca] = tables.splice(i, 1); tables.splice(tables.findIndex((t) => t.tag === "glyf") + 1, 0, loca); } } // the outlines and their list stand next to each other
+const base128 = (n) => { const out = [n & 127]; while ((n = Math.floor(n / 128))) out.unshift((n & 127) | 128); return Buffer.from(out); };
+const list = Buffer.concat(tables.flatMap(({ tag, data }) => { const k = KNOWN.indexOf(tag), as = tag === "glyf" || tag === "loca" ? 0xc0 : 0; return [Buffer.from([as | (k < 0 ? 63 : k)]), ...(k < 0 ? [Buffer.from(tag, "latin1")] : []), base128(data.length)]; }));
+const all = Buffer.concat(tables.map((t) => t.data)), body = brotliCompressSync(all, { params: { [c.BROTLI_PARAM_QUALITY]: 11, [c.BROTLI_PARAM_LGWIN]: 24, [c.BROTLI_PARAM_MODE]: c.BROTLI_MODE_FONT, [c.BROTLI_PARAM_SIZE_HINT]: all.length } });
+const head = Buffer.alloc(48), four = (n) => Math.ceil(n / 4) * 4, size = four(48 + list.length + body.length); head.write("wOF2", 0, "latin1"); b.copy(head, 4, 4, 8); head.writeUInt32BE(size, 8); head.writeUInt16BE(tables.length, 12);
+head.writeUInt32BE(12 + 16 * tables.length + tables.reduce((n, t) => n + four(t.data.length), 0), 16); head.writeUInt32BE(body.length, 20); b.copy(head, 24, 20, 24);
+writeFileSync(to, Buffer.concat([head, list, body], size)); console.log(`${b.length} -> ${size}`);

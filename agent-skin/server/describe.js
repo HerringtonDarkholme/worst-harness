@@ -1,6 +1,6 @@
 // Small pure helpers: turning an agent's tool inputs and results into the short texts a skin shows.
 import { homedir } from "node:os";
-import { isAbsolute, relative } from "node:path";
+import { isAbsolute, relative, sep } from "node:path";
 import { exact, inOneLine } from "./visible.js";
 
 export const MODES = { plan: "Plan", default: "Manual", acceptEdits: "Accept edits", auto: "Auto", dontAsk: "Don't ask", bypassPermissions: "Bypass" };
@@ -15,8 +15,8 @@ export const lastLine = (text, max = 160) => oneLine(String(text ?? "").trimEnd(
 export const shortPath = (path, cwd) => {
   if (!path || !isAbsolute(path)) return path ?? "";
   const inside = relative(cwd, path);
-  if (!inside.startsWith("..")) return inside || ".";
-  return path.startsWith(`${homedir()}/`) ? `~${path.slice(homedir().length)}` : path;
+  if (!inside.startsWith("..")) return inside.split(sep).join("/") || ".";
+  return path.startsWith(homedir() + sep) ? `~${path.slice(homedir().length)}` : path;
 };
 
 // "claude-opus-5-6" and "opus" are both "Opus". An id from another provider keeps its own name.

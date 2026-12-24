@@ -1,7 +1,7 @@
 // Finds files of the launch folder by name, for "@" in the prompt.
 import { opendir, realpath } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
-import { run } from "./stage.js";
+import { run } from "./find.js";
 
 const MOST = 8, WALK = 5000, DEEP = 8, FRESH = 5000;
 

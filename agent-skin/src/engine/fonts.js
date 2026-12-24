@@ -24,7 +24,7 @@ export const loadFonts = () => (watch(), Promise.all([`400 40px '${now.text}'`, 
 
 // ---- Japanese, Chinese and Korean. These faces are large, so they lie beside the page (fonts/<theme>/, or the folder that `east` names) and are only read when such letters first appear. Until
 // then, and in scenes without their own, the system's faces are used, the right one for the language.
-const FILES = { "Zen Maru": [["zen-maru-ja-500.woff2", "100 599"], ["zen-maru-ja-700.woff2", "600 900"]], "Rounded Han": [["han-rounded-500.woff", "100 900"]], "Jua K": [["jua-ko-400.woff2", "100 900"]], "Code J": [["mplus-code-ja-400.woff2", "100 900"]] };
+const FILES = { "Zen Maru": [["zen-maru-ja-500.woff2", "100 599"], ["zen-maru-ja-700.woff2", "600 900"]], "Rounded Han": [["han-rounded-500.woff2", "100 900"]], "Jua K": [["jua-ko-400.woff2", "100 900"]], "Code J": [["mplus-code-ja-400.woff2", "100 900"]] };
 const OWN = { ja: ["Zen Maru", "Rounded Han", "Jua K"], zh: ["Rounded Han", "Jua K"], ko: ["Jua K", "Rounded Han"] }, EVEN = { ...OWN, ja: ["Code J", "Rounded Han", "Jua K"] };
 const SYSTEM = { ja: ["Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic", "Noto Sans CJK JP"], zh: ["PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC"], ko: ["Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans CJK KR"] };
 const LIGHT = "Hiragino Maru Gothic ProN"; // it has no heavy cut

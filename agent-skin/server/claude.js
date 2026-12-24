@@ -3,23 +3,27 @@
 // permission request by itself: it waits for a person, however long that takes, even with no page open.
 import { randomUUID } from "node:crypto";
 import { realpathSync } from "node:fs";
+import { execFile } from "node:child_process";
 import { open } from "node:fs/promises";
-import { createRequire } from "node:module";
+import { promisify } from "node:util";
 import { getSessionMessages, listSessions, query } from "@anthropic-ai/claude-agent-sdk";
 import { MODES, alwaysText, family, lastLine, lasting, oneLine, planSteps, resultDiff, resultNote, resultText, shipped, shortPath, toolDetail } from "./describe.js";
+import { claudeOf } from "./find.js";
 import { formFields, safeLink } from "./forms.js";
 import { followGoal } from "./goal.js";
 import { retell } from "./history.js";
+import { theirs } from "./path.js";
 import { askOf, isTool } from "./request.js";
-import { createStage, run, within } from "./stage.js";
+import { createStage, within } from "./stage.js";
 import { exact, inOneLine } from "./visible.js";
 
+const execute = promisify(execFile);
 const QUIET = new Set(["AskUserQuestion", "ExitPlanMode", "EnterPlanMode", "TodoWrite", "TaskCreate", "TaskUpdate", "TaskList", "TaskGet"]);
 const EDITS = new Set(["Edit", "Write"]);
 // Set by a Claude Code session that starts this server from its own shell. They describe that session, not ours.
 const INHERITED = ["CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SESSION_ID", "CLAUDE_CODE_CHILD_SESSION", "CLAUDE_CODE_MESSAGING_SOCKET", "CLAUDE_CODE_MESSAGING_TOKEN", "CLAUDE_CODE_SESSION_ATTENDED", "CLAUDE_CODE_CHILD_NOTES_DIR", "CLAUDE_PID", "CLAUDE_EFFORT",
   "CLAUDE_CODE_RESUME_INTERRUPTED_TURN"]; // would make a reopened session run its last prompt again
-const agentEnv = () => { const env = { ...process.env }; for (const key of INHERITED) delete env[key]; return env; };
+const agentEnv = () => { const env = theirs(); for (const key of INHERITED) delete env[key]; return env; };
 
 // `resume` reopens an earlier session, or a copy of it with `fork`. `mode` is the permission mode the session must
 // start in; without it Claude Code picks the mode from the user's own settings. `history` is what the page shows
@@ -156,12 +160,12 @@ function createSession({ cwd, model, language, addition, voice, broadcast, resum
     return !reply ? { action: "cancel" } : reply.ok ? { action: "accept", content: reply.values } : { action: "decline" };
   };
 
-  const added = [voice?.start(!!resume), addition].filter(Boolean).join("\n\n"), env = { ...agentEnv(), CLAUDE_AGENT_SDK_CLIENT_APP: "night-shift/0.1.0" };
+  const added = [voice?.start(!!resume), addition].filter(Boolean).join("\n\n"), env = { ...agentEnv(), CLAUDE_AGENT_SDK_CLIENT_APP: "worst-harness/0.1.0" };
   env.CLAUDE_CODE_ENABLE_TODO_TOOLS ??= "1"; // newer models have no task list otherwise, and the skin shows it
   const agent = query({
     prompt: prompts(),
     // The hooks tell where Claude Code keeps this session's file, and once, after a change of theme, how to talk from now on.
-    options: { cwd, env, canUseTool, promptSuggestions: true, hooks: Object.fromEntries(["UserPromptSubmit", "Stop"].map((name) => [name, [{ hooks: [async (input) => { transcript = input.transcript_path; const news = name === "UserPromptSubmit" && voice?.news(); return news ? { hookSpecificOutput: { hookEventName: name, additionalContext: news } } : {}; }] }]])), onElicitation, extraArgs: { "replay-user-messages": null }, includePartialMessages: true, forwardSubagentText: true, enableFileCheckpointing: true, systemPrompt: { type: "preset", preset: "claude_code", ...(added && { append: added }) }, ...(language && { settings: { language } }), ...(model && { model }), ...(resume && { resume }), ...(fork && { forkSession: true }), ...((!resume || fork) && { sessionId: id }) },
+    options: { cwd, env, pathToClaudeCodeExecutable: claudeOf() ?? undefined, canUseTool, promptSuggestions: true, hooks: Object.fromEntries(["UserPromptSubmit", "Stop"].map((name) => [name, [{ hooks: [async (input) => { transcript = input.transcript_path; const news = name === "UserPromptSubmit" && voice?.news(); return news ? { hookSpecificOutput: { hookEventName: name, additionalContext: news } } : {}; }] }]])), onElicitation, extraArgs: { "replay-user-messages": null }, includePartialMessages: true, forwardSubagentText: true, enableFileCheckpointing: true, systemPrompt: { type: "preset", preset: "claude_code", ...(added && { append: added }) }, ...(language && { settings: { language } }), ...(model && { model }), ...(resume && { resume }), ...(fork && { forkSession: true }), ...((!resume || fork) && { sessionId: id }) },
   });
 
   // ------------------------------------------------------------------ gauges and settings
@@ -655,24 +659,17 @@ function createSession({ cwd, model, language, addition, voice, broadcast, resum
       if (!Object.hasOwn(actions, name)) return;
       Promise.resolve(actions[name](payload)).catch((error) => notice("error", error.message));
     },
-    close() { turn?.shell?.stop(); end("night-shift was stopped."); agent.close(); wake?.(); },
+    close() { turn?.shell?.stop(); end("worst-harness was stopped."); agent.close(); wake?.(); },
   };
 }
 
 // ------------------------------------------------------------------ this folder's sessions
 const real = (path) => { try { return realpathSync(path); } catch { return path; } };
-// The Claude Code program that comes with the SDK.
-const claude = () => {
-  const { resolve } = createRequire(createRequire(import.meta.url).resolve("@anthropic-ai/claude-agent-sdk"));
-  const end = process.platform === "win32" ? "claude.exe" : "claude", name = `@anthropic-ai/claude-agent-sdk-${process.platform}-${process.arch}`;
-  for (const path of [`${name}/${end}`, `${name}-musl/${end}`]) try { return resolve(path); } catch { /* try the next */ }
-  return "claude";
-};
 // The SDK lets two programs open one session and write to its file at the same time, without a warning. So ask
 // Claude Code which sessions are open. When it cannot say, assume this one is.
 const isOpenElsewhere = async (id) => {
   try {
-    const { stdout } = await run(claude(), ["agents", "--json"], { env: agentEnv(), timeout: 10_000, maxBuffer: 8 * 1024 * 1024 });
+    const { stdout } = await execute(claudeOf(), ["agents", "--json"], { env: agentEnv(), timeout: 10_000, maxBuffer: 8 * 1024 * 1024 });
     return JSON.parse(stdout).some((x) => x.sessionId === id);
   } catch { return true; }
 };

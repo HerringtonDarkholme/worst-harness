@@ -266,7 +266,7 @@ export function createDemo(game) {
       if (ok === true && open.type === "link") later(1.5, () => setServer(open.server, { status: "connected", tools: 9 }));
     },
     mcp({ name, do: what }) {
-      if (what === "signin") return game.send({ type: "link", id: `l${count++}`, server: name, message: `Sign in to ${name} to use its tools.`, url: "https://example.com/authorize?client=night-shift" });
+      if (what === "signin") return game.send({ type: "link", id: `l${count++}`, server: name, message: `Sign in to ${name} to use its tools.`, url: "https://example.com/authorize?client=worst-harness" });
       setServer(name, { status: what === "disable" ? "disabled" : "pending" });
       if (what !== "disable") later(1.2, () => setServer(name, { status: "connected", tools: 6 }));
     },

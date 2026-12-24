@@ -1,9 +1,13 @@
 // Talks to `codex app-server`: one JSON message a line, in both directions.
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
+import { fileURLToPath } from "node:url";
+import { find, started } from "./find.js";
+import { theirs } from "./path.js";
 
+const NONE = fileURLToPath(new URL("no-codex-here", import.meta.url)); // a full path to nothing, so that it ends like a program that was taken away
 export function createRpc({ cwd, onNotice, onRequest, onClose }) {
-  const child = spawn("codex", ["app-server"], { cwd, stdio: ["pipe", "pipe", "ignore"] }), calls = new Map();
+  const { file, shell } = started(find("codex") ?? NONE), child = spawn(file, ["app-server"], { cwd, env: theirs(), shell, stdio: ["pipe", "pipe", "ignore"], windowsHide: true }), calls = new Map();
   let count = 0, over = "";
   const send = (message) => { if (!over) child.stdin.write(`${JSON.stringify(message)}\n`); };
   const stop = (why) => {

@@ -1,7 +1,8 @@
 import { createDesk } from "./desk.js";
 import { serve } from "./web.js";
 
-export async function start({ cwd, root, port = 0, agent, model, language, addition, theme, onExit = () => {} }) {
+export async function start({ cwd, root, port = 0, agent, model, language, addition, theme, demo, film, onExit = () => {} }) {
+  if (demo || film) return serve({ root, port, demo, film });
   let web;
   const desk = await createDesk({ cwd, agent, model, language, addition, theme, onExit, broadcast: (events) => web?.broadcast(events) });
   try {

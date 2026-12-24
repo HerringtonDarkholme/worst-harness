@@ -31,7 +31,12 @@
 * { box-sizing: border-box; margin: 0; }
 html, body { height: 100%; overflow: hidden; background: var(--ink); color: var(--bone); font: 14px/1.45 var(--mono); }
 #game { position: fixed; inset: 0; } #game canvas { position: absolute; inset: 0; display: block; }
-#fallback { position: fixed; inset: 0; margin: auto; width: min(90vw, 34em); height: fit-content; }
+/* how far the files are: a line in the loading scene, and a small plate while another theme is fetched (engine/files.js) */
+#loading .l-way { left: 50%; right: auto; top: auto; bottom: calc(2.4vh + 46px); z-index: 3; width: min(220px, 40vw); height: 3px; margin-left: calc(min(220px, 40vw) / -2); border-radius: 2px; overflow: hidden; background: #0006; opacity: 0; animation: l-late .3s .7s forwards; } @keyframes l-late { to { opacity: 1; } }
+#loading .l-way::after, .way::after { content: ""; position: absolute; inset: 0; background: #f3eee4; transform: scaleX(var(--done, 0)); transform-origin: 0 50%; transition: transform .2s linear; }
+.way { position: fixed; z-index: 9; left: 50%; top: 14px; margin: 0; transform: translateX(-50%); padding: 6px 16px 9px; border-radius: 8px; overflow: hidden; background: rgba(8, 8, 12, .8); color: #f3eee4; font: 500 15px/1.4 "National Park", "Avenir Next", sans-serif; pointer-events: none; } .way::after { inset: auto 0 0; height: 3px; }
+#fallback { position: fixed; inset: 0; margin: auto; width: min(90vw, 34em); height: fit-content; text-align: center; font: 500 18px/1.5 "National Park", "Avenir Next", sans-serif; }
+#fallback button { font: inherit; color: inherit; background: none; border: 1px solid currentColor; border-radius: 6px; padding: .35em 1.1em; cursor: pointer; } #fallback button:is(:hover, :focus-visible) { background: #ffffff1c; }
 .hud { position: absolute; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #000c; }
 .hud button, .hud input { font: inherit; color: inherit; pointer-events: auto; } .hud button { cursor: pointer; }
 .hud :focus-visible { outline: 2px solid var(--witch); outline-offset: 2px; }

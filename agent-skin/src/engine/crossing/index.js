@@ -4,7 +4,8 @@
 //   await cross.over                nothing is left before the new theme
 // The effect is a WebGPU one and runs in a worker, because building a theme keeps the page busy. It is an ornament: whatever goes wrong with it, the loading scene takes
 // its place, and no step waits longer than its time. With less motion asked for, the old picture simply fades.
-import code from "worker:./worker.js";
+// It is large (a renderer of its own), so a page in several files reads it by itself, after the first theme is there.
+const script = () => import("./script.js").then((m) => m.default);
 const START = 1200, HOLD = 2500, LAST = 2600, LEAST = 900, FADE = 500, MOST = 8.6e6; // ms: until the first picture, until the new one begins to come, until it is all there | for the loading scene | the most points of a picture
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), within = (promise, ms) => Promise.race([promise, wait(ms).then(() => null)]), FULL = "position:fixed;inset:0;width:100%;height:100%;z-index:10;pointer-events:none;display:block";
 let turn = Math.floor(Math.random() * 1000), broken = 0; // how often it failed on this page. After the second time it is left alone
@@ -12,8 +13,9 @@ let turn = Math.floor(Math.random() * 1000), broken = 0; // how often it failed 
 const less = () => matchMedia("(prefers-reduced-motion: reduce)").matches, able = () => !less() && !!navigator.gpu && !!globalThis.OffscreenCanvas && !!HTMLCanvasElement.prototype.transferControlToOffscreen;
 
 /** The chip reads the effects once in a quiet moment, so that the first change does not wait for it. What it learned is kept by the system, for later visits too. */
-export const warmCrossing = () => {
-  const key = "crossing", mark = `${code.length}${navigator.userAgent}`; if (!able() || document.hidden) return; try { if (localStorage.getItem(key) === mark) return; } catch { return; }
+export const warmCrossing = async () => {
+  if (!able() || document.hidden) return; const code = await script().catch(() => null); if (!code) return;
+  const key = "crossing", mark = `${code.length}${navigator.userAgent}`; try { if (localStorage.getItem(key) === mark) return; } catch { return; }
   const url = URL.createObjectURL(new Blob([code], { type: "text/javascript" })), w = new Worker(url), end = () => { w.terminate(); URL.revokeObjectURL(url); }, late = setTimeout(end, 20000); w.onerror = end; w.onmessage = ({ data }) => { clearTimeout(late); if (data.type === "warm") localStorage.setItem(key, mark); end(); }; w.postMessage({ type: "warm" });
 };
 
@@ -29,6 +31,7 @@ const calm = (picture) => {
 
 export async function createCrossing({ name, title, colors, scene, picture }) {
   const since = performance.now(); if (less()) return calm(picture); if (broken > 1 || document.hidden || !able()) return plain(scene);
+  const code = await within(script().catch(() => null), START); if (!code) return plain(scene, since);
   let canvas = null, worker = null, url = "", spare = null, lost = null; const heard = new Map(), hear = (type) => new Promise((r) => heard.set(type, r));
   const close = () => { document.removeEventListener("visibilitychange", hidden); canvas?.remove(); canvas = null; if (worker) { const w = worker; worker = null; w.onmessage = ({ data }) => data.type === "closed" && w.terminate(); w.postMessage({ type: "close" }); setTimeout(() => w.terminate(), 400); } URL.revokeObjectURL(url); for (const r of heard.values()) r(null); lost?.(); lost = null; };
   const fail = (why) => { if (!worker) return; broken++; console.warn(`The change of themes goes on without its effect: ${why}.`); close(); }, hidden = () => { if (document.hidden) close(); }; // a hidden page draws nothing, and nobody looks

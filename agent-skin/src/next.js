@@ -8,22 +8,23 @@
 // The agent is not asked for anything and does not notice. Its events wait meanwhile (game.hold), a demo stands still, and the next theme is told what is
 // going on from `game.state`. The conversation itself, the prompt and all that belongs to it go over from one harness to the other (keep, take).
 import { createCrossing, warmCrossing } from "./engine/crossing/index.js";
+import { files } from "./engine/files.js";
 import { setTitle } from "./engine/sign.js";
 import { loadFonts, useFonts } from "./engine/fonts.js";
 
 const ALL = { // draft: not finished. It comes only when its name is asked for, never by chance
-  blocks: { word: "blocks", name: "Falling Blocks", label: "Falling Blocks", line: "A cabinet of glass, with the words on a sheet of smoked glass", title: "Falling Blocks: an agent skin", hash: "#blocks", draft: true },
-  encore: { word: "encore", name: "Encore", label: "Encore", line: "A rock club after midnight, and your words on an old television set", title: "Encore: an agent skin", hash: "#encore", draft: true },
-  pixel: { word: "pixel", name: "Pixel Quest", label: "Pixel Quest", line: "A coast of blocks, with the words cut into the rock", title: "Pixel Quest: an agent skin", hash: "#pixel", draft: true },
-  cockpit: { word: "car", name: "the car", label: "The Car", line: "A drive at night, with the words on the windscreen", title: "Night Shift: an agent skin", hash: "" },
-  abyss: { word: "abyss", name: "Abyss", label: "Abyss", line: "A submarine that goes deeper as the context fills", title: "Abyss: an agent skin", hash: "#abyss" },
-  season: { word: "season", name: "Season One", label: "Season One", line: "A visual novel, in a workshop by the sea", title: "Season One: an agent skin", hash: "#season" },
-  tower: { word: "tower", name: "The Tower", label: "The Tower", line: "A wizard's desk, where the prompt goes into a book", title: "The Tower: an agent skin", hash: "#tower" },
-  tree: { word: "tree", name: "The Tree", label: "The Tree", line: "High up in an old oak, with the words cut into the wood", title: "The Tree: an agent skin", hash: "#tree" },
-  kitchen: { word: "kitchen", name: "The Kitchen", label: "The Kitchen", line: "A kitchen at work, with the words on baking paper", title: "The Kitchen: an agent skin", hash: "#kitchen", draft: true },
-  town: { word: "town", name: "Tiny Town", label: "Tiny Town", line: "A model railway, with the words on the station board", title: "Tiny Town: an agent skin", hash: "#town" },
+  blocks: { word: "blocks", name: "Falling Blocks", label: "Falling Blocks", line: "A cabinet of glass, with the words on a sheet of smoked glass", title: "Falling Blocks: worst-harness", hash: "#blocks", draft: true },
+  encore: { word: "encore", name: "Encore", label: "Encore", line: "A rock club after midnight, and your words on an old television set", title: "Encore: worst-harness", hash: "#encore", draft: true },
+  pixel: { word: "pixel", name: "Pixel Quest", label: "Pixel Quest", line: "A coast of blocks, with the words cut into the rock", title: "Pixel Quest: worst-harness", hash: "#pixel", draft: true },
+  cockpit: { word: "car", name: "the car", label: "The Car", line: "A drive at night, with the words on the windscreen", title: "Night Shift: worst-harness", hash: "" },
+  abyss: { word: "abyss", name: "Abyss", label: "Abyss", line: "A submarine that goes deeper as the context fills", title: "Abyss: worst-harness", hash: "#abyss" },
+  season: { word: "season", name: "Season One", label: "Season One", line: "A visual novel, in a workshop by the sea", title: "Season One: worst-harness", hash: "#season" },
+  tower: { word: "tower", name: "The Tower", label: "The Tower", line: "A wizard's desk, where the prompt goes into a book", title: "The Tower: worst-harness", hash: "#tower" },
+  tree: { word: "tree", name: "The Tree", label: "The Tree", line: "High up in an old oak, with the words cut into the wood", title: "The Tree: worst-harness", hash: "#tree" },
+  kitchen: { word: "kitchen", name: "The Kitchen", label: "The Kitchen", line: "A kitchen at work, with the words on baking paper", title: "The Kitchen: worst-harness", hash: "#kitchen", draft: true },
+  town: { word: "town", name: "Tiny Town", label: "Tiny Town", line: "A model railway, with the words on the station board", title: "Tiny Town: worst-harness", hash: "#town" },
 };
-const SETTLE = 350, WARM = 1; // ms before a key may answer a request; seconds the next theme has to light up, unseen
+const SETTLE = 350, WARM = 1, LIMIT = 20000; // ms before a key may answer a request; seconds the next theme has to light up, unseen; ms that it may take to get ready
 const paint = () => new Promise((r) => { const t = setTimeout(r, 120); requestAnimationFrame(() => setTimeout(() => { clearTimeout(t); r(); })); }); // a hidden tab paints nothing
 
 /** What a theme has to hear to know where things stand. What is over has `replay`; what still goes on comes without it, so that it is shown. */
@@ -50,9 +51,9 @@ export function createNext({ game, agent, root, page, scene }) {
   const held = (e) => { if (e.repeat) { e.stopImmediatePropagation(); e.preventDefault(); } else removeEventListener("keydown", held, true); }; // a key that is still held from before the change says nothing after it
   let bag = [], busy = false; const known = game.heard; // who listens for as long as the page lives
   const now = () => document.documentElement.dataset.theme;
-  const draw = () => { // the next one: a shuffled bag, never the theme that is on
-    bag = bag.filter((n) => n !== now()); if (!bag.length) { bag = Object.keys(ALL).filter((n) => n !== now() && !ALL[n].draft); for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; } } return bag.shift();
-  };
+  const ahead = () => { // the next one: a shuffled bag, never the theme that is on
+    bag = bag.filter((n) => n !== now()); if (!bag.length) { bag = Object.keys(ALL).filter((n) => n !== now() && !ALL[n].draft); for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; } } return bag[0];
+  }, draw = () => { ahead(); return bag.shift(); };
 
   // ---- while it changes nothing may be answered, but what is typed is kept: it goes into a field of its own
   const shield = () => {
@@ -73,8 +74,10 @@ export function createNext({ game, agent, root, page, scene }) {
     const gl = page.canvas?.getContext("webgl2"); try { release(page.theme.inside?.[0]); release(page.theme.outside?.[0]); page.theme.dispose(); } catch (error) { console.error(error); } clear(gl);
   };
   const clear = (gl) => { game.only(known); gl?.getExtension("WEBGL_lose_context")?.loseContext(); root.replaceChildren(); root.removeAttribute("style"); };
+  // Everything it needs has been read before, so it takes a second or two. When something never answers, the change must not stand there for good, with a request behind it.
   const bring = async (name, kept, prompt) => {
-    useFonts(name); await loadFonts(); const theme = await page.load(name); page.seat(theme); const { paused } = window.skin; window.skin.paused = true; try { theme.begin(); } finally { window.skin.paused = paused; }
+    let late = false, clock; const over = new Promise((_, no) => { clock = setTimeout(() => { late = true; no(new Error(`${name} was not ready after ${LIMIT / 1000} seconds.`)); }, LIMIT); });
+    useFonts(name); const ready = loadFonts().then(() => page.load(name, () => late)); ready.catch(() => {}); const theme = await Promise.race([ready, over]).finally(() => clearTimeout(clock)); page.seat(theme); const { paused } = window.skin; window.skin.paused = true; try { theme.begin(); } finally { window.skin.paused = paused; }
     agent.shown?.(); game.harness.take(kept, () => game.tell(story(game.state, prompt), known));
   };
 
@@ -91,13 +94,20 @@ export function createNext({ game, agent, root, page, scene }) {
     agent.shown?.(); game.harness.shown?.(); if (game.harness.waiting) await new Promise((r) => setTimeout(r, SETTLE)); await guard.open(); busy = false; // a request can be answered once it has been seen
   };
 
-  setTimeout(warmCrossing, 9000);
+  // ---- a page in several files (engine/files.js): the theme that is on stays, and works, until those of the next one are here
+  let wanted = null; const fetched = async (name) => {
+    if (!files?.left(name)) { wanted = null; return true; } if (wanted === name) return false; wanted = name; const el = document.createElement("p"), over = files.show(el), late = setTimeout(() => document.body.append(el), 300); el.className = "way"; el.setAttribute("role", "status"); el.textContent = ALL[name].label;
+    try { await files.need(name); return wanted === name && !busy && !page.changing && name !== now(); } catch (error) { console.error(error); if (wanted === name) game.harness.say("warn", `${ALL[name].label} could not be loaded: ${error.message}`); return false; } finally { clearTimeout(late); over(); el.remove(); if (wanted === name) wanted = null; }
+  };
+
+  setTimeout(() => { if (!navigator.connection?.saveData) warmCrossing(); }, 9000);
   return {
-    names: Object.values(ALL).filter((t) => !t.draft).map((t) => t.word), list: () => Object.entries(ALL).map(([n, { word, label, line, draft }]) => ({ word, label, line, now: n === now(), draft: !!draft })).sort((a, b) => a.draft - b.draft), get busy() { return busy; },
+    names: Object.values(ALL).filter((t) => !t.draft).map((t) => t.word), list: () => Object.entries(ALL).map(([n, { word, label, line, draft }]) => ({ word, label, line, now: n === now(), draft: !!draft })).sort((a, b) => a.draft - b.draft), get busy() { return busy || !!wanted; }, ahead,
     next(word = "") {
       if (busy || page.changing || !ALL[now()]) return; const asked = word?.trim().toLowerCase(), name = asked ? Object.keys(ALL).find((n) => ALL[n].word === asked || n === asked) : draw(); if (!name) return `There is no theme called ${asked.slice(0, 30)}. The names are ${this.names.join(", ")}.`; if (name === now()) return `This is ${ALL[name].name} already.`;
-      busy = true; bag = bag.filter((n) => n !== name); const { input } = game.harness, go = () => change(name).catch((error) => { console.error(error); location.reload(); });
-      if (game.harness.composing) input.addEventListener("compositionend", () => setTimeout(go), { once: true }); else go(); // the input method finishes its word first
+      bag = bag.filter((n) => n !== name); const { input } = game.harness, go = () => change(name).then(() => files?.ahead(name, ahead), (error) => { console.error(error); location.reload(); });
+      const begin = () => { busy = true; if (game.harness.composing) input.addEventListener("compositionend", () => setTimeout(go), { once: true }); else go(); }; // the input method finishes its word first
+      if (files?.left(name)) fetched(name).then((ok) => ok && begin()); else begin();
     },
   };
 }

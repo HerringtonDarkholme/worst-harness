@@ -1,6 +1,7 @@
 import { fitted } from "../../engine/fit.js";
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { loudness } from "../../engine/sound.js";
 import { WARN } from "./depth.js";
 import { createFaces, fit, short, diveAt } from "./faces.js";
@@ -29,7 +30,7 @@ const CONTROLS = {
   gauge_oxygen: [null, "Depth"] /* the big dial was modelled as an oxygen gauge */, gauge_battery: [null, "Battery: 5-hour limit left"], gauge_reserve: [null, "Reserve: 7-day limit left"], gauge_thrust: [null, "Thrust: tokens per second"], screen_dive: [null, "The dive: the step in hand, helpers and background work"],
 };
 const PROJECT = `vec3 d = vW - uEye; vec2 at = d.xy / -d.z / uTan * .5 + .5; at.y = clamp(at.y, .002, .998); at.x = clamp(at.x, .002, .998);`;
-const bytes = (b) => (b instanceof ArrayBuffer ? b : b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)), glb = (b) => new GLTFLoader().parseAsync(bytes(b), "");
+const bytes = (b) => (b instanceof ArrayBuffer ? b : b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)), glb = (b) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes(b), "");
 const picture = async (url) => { const i = new Image(); i.src = url; await i.decode(); return i; };
 
 export async function loadBridge() {

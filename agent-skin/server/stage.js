@@ -6,19 +6,17 @@
 //   start(options)  one running session: {ready, snapshot(), act(name, payload), id, launch, busy, problem,
 //                   finish(), close()}. `ready` resolves to true once it can be used.
 // A session speaks only the events of src/core.js, and never answers a question itself.
-import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { basename } from "node:path";
-import { promisify } from "node:util";
 import { createGame } from "../src/core.js";
 import { gitDiffs, oneLine, questName } from "./describe.js";
+import { run } from "./find.js";
 import { readForm } from "./forms.js";
 import { createRate } from "./rate.js";
 import { asTyped } from "./orders.js";
 import { clean } from "./request.js";
 import { runShell, shellNote } from "./shell.js";
 
-export const run = promisify(execFile);
 const LOGGED = new Set(["goal.set", "goal.check", "goal.end", "ship", "denied", "swap", "prompt", "text", "tool", "tool.end", "tool.error", "diff", "scry", "minion.end", "spell.end", "gate.answer", "interrupt", "notice", "rewind"]);
 const CHOICES = ["allow", "always", "deny"];
 

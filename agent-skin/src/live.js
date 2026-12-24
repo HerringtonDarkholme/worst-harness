@@ -13,6 +13,7 @@ const QUIET = new Set(["sync", "look", "history", "files", "visit"]); // the pag
 // The token comes with the address or lies in the store of this page, which belongs to this address and port alone. It does not stay in the address.
 const KEY = "night-shift.token", stored = () => { try { return globalThis.localStorage?.getItem(KEY) ?? null; } catch { return null; } };
 export const tokenOf = () => {
+  if (new URLSearchParams(location.search).has("demo")) return null; // a page that only shows itself (worst-harness --demo)
   const given = new URLSearchParams(location.search).get("token"); if (!given) return /^https?:$/.test(location.protocol ?? "") ? stored() : null;
   try { globalThis.localStorage.setItem(KEY, given); const rest = new URLSearchParams(location.search); rest.delete("token"); if (stored() === given) history.replaceState(history.state, "", `${location.pathname}${rest.size ? `?${rest}` : ""}${location.hash}`); } catch { /* without a store it stays in the address, so that a reload still works */ }
   return given;
@@ -39,7 +40,7 @@ export function createLive(game) {
     };
     socket.onclose = () => {
       if (ended) return;
-      if (game.state.connection !== "lost") game.send({ type: "connection", state: "lost", detail: met ? "Lost the connection to night-shift. Is it still running?" : "No connection to night-shift. If it is running, open a new address from the terminal." });
+      if (game.state.connection !== "lost") game.send({ type: "connection", state: "lost", detail: met ? "Lost the connection to worst-harness. Is it still running?" : "No connection to worst-harness. If it is running, open a new address from the terminal." });
       setTimeout(connect, retry); retry = Math.min(8000, retry * 2);
     };
   };

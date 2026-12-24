@@ -3,6 +3,8 @@ import "./engine/guide.css";
 import { createAudio } from "./audio.js";
 import { createGame } from "./core.js";
 import { createDemo } from "./demo.js";
+import { createFilm, isFilm } from "./film.js";
+import { files } from "./engine/files.js";
 import { loadFonts } from "./engine/fonts.js";
 import { createGuard } from "./engine/guard.js";
 import { counted } from "./engine/pace.js";
@@ -11,7 +13,8 @@ import { createLive, isLive } from "./live.js";
 import { createNext } from "./next.js";
 
 // The photographs of a theme with many of them lie beside the page (build.mjs). As a script, so that a page opened from the disk can read them too.
-const pictures = (name) => globalThis.skinPictures?.[name] ?? new Promise((done, fail) => { const s = document.createElement("script"); s.src = `pictures/${name}.js`; s.onload = done; s.onerror = () => { s.remove(); fail(new Error(`The pictures of ${name} could not be read.`)); }; document.head.append(s); });
+// A page in several files has them as single ones, which engine/files.js reads.
+const pictures = (name) => files ? null : globalThis.skinPictures?.[name] ?? new Promise((done, fail) => { const s = document.createElement("script"); s.src = `pictures/${name}.js`; s.onload = done; s.onerror = () => { s.remove(); fail(new Error(`The pictures of ${name} could not be read.`)); }; document.head.append(s); });
 
 // Each theme reads its models when it is imported, so only the chosen one is.
 const THEMES = { cockpit: () => import("./themes/cockpit/index.js"), abyss: () => import("./themes/abyss/index.js"), season: () => import("./themes/season/index.js"), tower: () => import("./themes/tower/index.js"), tree: async () => { await pictures("tree"); return import("./themes/tree/index.js"); }, kitchen: () => import("./themes/kitchen-top/index.js"), town: () => import("./themes/town/index.js"), pixel: () => import("./themes/pixel/index.js"), encore: async () => { await pictures("encore"); return import("./themes/encore/index.js"); }, blocks: () => import("./themes/blocks/index.js"), rpg: () => import("./themes/rpg/index.js") };
@@ -21,16 +24,17 @@ const paint = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r)
 
 const start = async () => {
   const name = document.documentElement.dataset.theme, isRpg = name === "rpg", scene = document.getElementById("loading").cloneNode(true);
-  await paint(); // the loading scene first
+  files?.show(document.querySelector("#loading .l-way")); files?.need(name).catch(() => {}); await paint(); // the loading scene first
   await loadFonts();
-  const guard = createGuard(), game = createGame(); game.fault = guard.report; const agent = isLive() ? createLive(game) : createDemo(game), audio = createAudio();
+  const guard = createGuard(), game = createGame(); game.fault = guard.report; const agent = isFilm() ? createFilm(game) : isLive() ? createLive(game) : createDemo(game), audio = createAudio();
   const root = document.getElementById("game"), fight = game.act; let told = false; weave.attach(game);
   // A theme asks for the session's story when it begins. Only the first one gets it from the agent; after that the page knows it (next.js).
   game.act = (act, payload) => { if (act === "fight" && !isRpg) { if (told) return; told = true; } return fight(act, payload); };
   // What is on the screen, and how a theme gets there. `prepare` reads models that a theme uses up while it runs.
   const page = {
     theme: null, canvas: null, gl: null, changing: false,
-    async load(n) { const m = await THEMES[n](); await m.prepare?.(); guard.clear(n); return guard.adopt(m.mount({ root, game, audio })); },
+    /** late(): nobody waits for it any more, so it must not appear. */
+    async load(n, late = () => false) { await files?.need(n); const m = await THEMES[n](); await m.prepare?.(); if (late()) throw new Error(`${n} came too late.`); guard.clear(n); return guard.adopt(m.mount({ root, game, audio })); },
     /** One step and one picture. What fails in them is written down, and the rest goes on: see engine/guard.js. */ update(dt) { guard.frame(page.theme, dt); }, render() { guard.attempt("picture", page.theme.render); },
     seat(t) { page.theme = t; page.canvas = document.querySelector("#game canvas"); page.gl = page.canvas?.getContext("webgl2"); syncs = []; shown = performance.now(); },
   };
@@ -38,7 +42,7 @@ const start = async () => {
   try { page.seat(await page.load(name)); }
   catch (error) {
     console.error(error);
-    document.getElementById("loading").remove(); document.getElementById("fallback").hidden = false;
+    const chip = !!document.createElement("canvas").getContext("webgl2"); skinFailed(chip ? `${error.message.replace(/\.?$/, ".")} Without it nothing can begin.` : ""); // without words: src/index.html has those about WebGL
     return;
   }
   const step = (dt) => { if (page.changing) return; guard.attempt("agent", () => agent.update(dt)); guard.attempt("weave", () => weave.update(dt)); page.update(dt); };
@@ -53,11 +57,11 @@ const start = async () => {
   };
   // `skin` lets a recorder step time exactly: skin.paused = true; skin.advance(12); skin.render().
   const skin = window.skin = {
-    paused: false, game, weave, guard, get theme() { return page.theme; }, get changing() { return !!game.theme?.busy; },
+    paused: false, game, film: isFilm() ? agent : null, weave, guard, get theme() { return page.theme; }, get changing() { return !!game.theme?.busy; },
     advance(seconds, by = 1 / 60) { for (let t = 0; t < seconds; t += by) step(by); },
     render: () => page.changing || page.render(),
   };
   if (isRpg) game.act("fight");
-  requestAnimationFrame(frame); await paint(); await paint(); loaded();
+  requestAnimationFrame(frame); await paint(); await paint(); loaded(); files?.ahead(name, game.theme?.ahead ?? (() => ""));
 };
 start();
