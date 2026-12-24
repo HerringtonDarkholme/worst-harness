@@ -42,10 +42,10 @@ export function mount({ root, game }) {
   const world = createScene({ pictures, still, dice: dice("petals") }), light = world.light, her = createHeroine({ pictures, still, light }), mist = createMist(), glass = createWords(), hud = createHud({ group }), plate = createPlate({ group, still }), worker = createWorker({ pictures, light, still }), crew = createCrew({ pictures, light, still, group, renderer }), mate = clawd(8), events = createEvents({ group, pictures, still, light }), album = createAlbum({ group, pictures, events });
   const veil = quad(paint({ uA: { value: 0 } }, "varying vec2 v; uniform float uA; void main(){ vec2 d=(v-vec2(.5,.55))*vec2(1.1,1.2); gl_FragColor=vec4(vec3(.10,.07,.17),1.)*uA*(.75+.5*dot(d,d)); }"), 4.5), choices = createChoices({ group, still, tick: () => sound.event({ type: "notch", index: choices.hot }) });
   group.add(world.group, her.mesh, veil, mist.mesh, glass.low.mesh, glass.tall.mesh, worker.mesh, mate.mesh);
-  let ratio = 1, W = 1, H = 1, u = 1, box = null; const pace = createPace(() => resize()), cards = () => ({ ...events.cards, always: [62 * u + 1046 * u, H - 14 * u] });
+  let ratio = 1, W = 1, H = 1, u = 1, box = null; const pace = createPace(() => resize(), { most: 8.3e6, top: 2 }), cards = () => ({ ...events.cards, always: [62 * u + 1046 * u, H - 14 * u] });
   const resize = () => {
     W = view.w = root.clientWidth; H = view.h = root.clientHeight; u = Math.min(W / 1920, H / 1080); ratio = pace.ratio(W, H); renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); camera.right = W; camera.top = H; camera.updateProjectionMatrix();
-    box = { W, H, u, ratio: Math.min(2, Math.max(1, Math.min(devicePixelRatio, 1.75))) }; hud.layout(box); plate.layout(box); events.layout(box); album.layout(box); place(veil, 0, 0, W, H); mist.update();
+    box = { W, H, u, ratio: Math.min(2, Math.max(1, devicePixelRatio)) }; hud.layout(box); plate.layout(box); events.layout(box); album.layout(box); place(veil, 0, 0, W, H); mist.update();
   }, onResize = () => { resize(); render(); }; addEventListener("resize", onResize);
 
   // ---- state of the story

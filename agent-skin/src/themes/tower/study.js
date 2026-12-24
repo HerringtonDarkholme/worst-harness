@@ -127,7 +127,7 @@ export function createStudy({ renderer, weave = null, still: steady = false } = 
 
   // ---- the eye
   let now = 0, width = 1, height = 1; const gaze = createGaze({ still: steady }), head = gaze.head, shake = { k: 0 }; let rock = 0;
-  const pace = createPace(() => resize()); const resize = (w = width, h = height, ratio = pace.ratio(w, h)) => { width = w; height = h; const a = w / h, tall = clamp(a < 1.777 ? 0.9325 / a : 0.525, 0.3, Math.min(0.72, 1.31 / a)); /* the room is painted to 1.36 across and .76 up */ renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); finish.film.setSize(Math.round(w * ratio), Math.round(h * ratio)); camera.aspect = a; camera.fov = (Math.atan(tall) * 360) / Math.PI; camera.updateProjectionMatrix(); world.resize(h * ratio, camera); };
+  const pace = createPace(() => resize(), { most: 6.2e6, top: 2 }); const resize = (w = width, h = height, ratio = pace.ratio(w, h)) => { width = w; height = h; const a = w / h, tall = clamp(a < 1.777 ? 0.9325 / a : 0.525, 0.3, Math.min(0.72, 1.31 / a)); /* the room is painted to 1.36 across and .76 up */ renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); finish.film.setSize(Math.round(w * ratio), Math.round(h * ratio)); camera.aspect = a; camera.fov = (Math.atan(tall) * 360) / Math.PI; camera.updateProjectionMatrix(); world.resize(h * ratio, camera); };
   const still = V(0, 0, 0);
   const update = (dt) => {
     now += dt; const sway = steady ? 0 : 1; gaze.update(dt); rock += dt * head.go; shake.k = damp(shake.k, 0, 3, dt);
