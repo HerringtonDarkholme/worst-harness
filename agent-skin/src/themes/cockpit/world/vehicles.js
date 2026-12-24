@@ -100,7 +100,27 @@ export function createFleet(files, { patch = (m) => m, rain = true } = {}) {
     const sign = (node, w, h, art, extra) => { const map = lettering(w, h, art), m = owned(new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, roughness: 0.42, ...extra })); m.name = node; nodes[node].traverse((o) => { if (o.isMesh) o.material = m; }); mats[node] = m; return (t) => map.redraw(String(t).toUpperCase()); };
     const parts = []; g.traverse((o) => { const { far } = o.geometry?.userData ?? {}; if (far && far !== o.geometry) parts.push([o, o.geometry, far]); }); let lean = false;
     const distance = (d) => { const to = lean ? d > LEAN[0] : d > LEAN[1]; if (to === lean) return; lean = to; for (const [o, near, far] of parts) o.geometry = lean ? far : near; };
-    return { g, nodes, wheels, all, sign, mats, distance, size: new THREE.Box3().setFromObject(files[kind]), dispose() { for (const m of Object.values(mats)) { if (m.name === "plate" || m.name === "name_panel") m.map?.dispose(); m.dispose(); } g.removeFromParent(); } };
+    return { g, nodes, wheels, parts, all, sign, mats, distance, size: new THREE.Box3().setFromObject(files[kind]), dispose() { for (const m of Object.values(mats)) { if (m.name === "plate" || m.name === "name_panel") m.map?.dispose(); m.dispose(); } g.removeFromParent(); } };
+  };
+
+  // The four wheels of a car turn alike and carry no pictures, so all twelve pieces are one draw: every point knows its hub, and its own roughness and metalness.
+  const rolled = new Map(), roll = (kind) => {
+    if (rolled.has(kind)) return rolled.get(kind); const at = { position: [], normal: [], color: [], aHub: [], aSurface: [] }, near = [], far = [], v = new THREE.Vector3(), m = new THREE.Matrix4(), turn = new THREE.Matrix3(), c = new THREE.Color(); let first = 0; files[kind].updateMatrixWorld(true);
+    files[kind].traverse((hub) => { if (!/^wheel_[a-z]{2}$/.test(hub.name)) return; hub.traverse((o) => {
+      if (!o.isMesh) return; const { position: P, normal: N, color: C } = o.geometry.attributes, look = make(roleOf(o.material), o.material, false); m.copy(hub.matrixWorld).invert().multiply(o.matrixWorld); turn.getNormalMatrix(m);
+      for (let i = 0; i < P.count; i++) { at.position.push(...v.fromBufferAttribute(P, i).applyMatrix4(m)); at.normal.push(...v.fromBufferAttribute(N, i).applyMatrix3(turn).normalize()); if (C) c.fromBufferAttribute(C, i); else c.setRGB(1, 1, 1); c.multiply(look.color); at.color.push(c.r, c.g, c.b); at.aHub.push(...hub.position); at.aSurface.push(look.roughness, look.metalness); }
+      for (const i of o.geometry.index.array) near.push(first + i); for (const i of (o.geometry.userData.far ?? o.geometry).index.array) far.push(first + i); first += P.count; look.dispose();
+    }); });
+    const [g, lean] = [near, far].map((index) => { const q = new THREE.BufferGeometry(); q.setIndex(index); return q; }); for (const [k, list] of Object.entries(at)) { const a = new THREE.Float32BufferAttribute(list, k === "aSurface" ? 2 : 3); g.setAttribute(k, a); lean.setAttribute(k, a); }
+    const box = new THREE.Box3().setFromObject(files[kind]); g.boundingSphere = lean.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); g.userData.far = lean.userData.far = lean; rolled.set(kind, g); return g;
+  };
+  /** Instead of the wheels of the file: one mesh. `turn.rotation.x` is their angle. */
+  const wheeled = (v, kind) => {
+    for (const w of v.wheels) w.removeFromParent(); const spin = { value: new THREE.Vector2(1, 0) }, m = owned(new THREE.MeshStandardMaterial({ vertexColors: true })), was = m.onBeforeCompile, key = m.customProgramCacheKey(), turn = new THREE.Object3D(); m.name = "wheels";
+    m.onBeforeCompile = (s, r) => { was.call(m, s, r); s.uniforms.uSpin = spin;
+      s.vertexShader = s.vertexShader.replace("void main() {", "attribute vec3 aHub; attribute vec2 aSurface; uniform vec2 uSpin; varying vec2 vSurface;\nvec3 spun(vec3 p){ return vec3(p.x, p.y*uSpin.x-p.z*uSpin.y, p.y*uSpin.y+p.z*uSpin.x); }\nvoid main() { vSurface = aSurface;").replace("#include <beginnormal_vertex>", "#include <beginnormal_vertex>\nobjectNormal = spun(objectNormal);").replace("#include <begin_vertex>", "#include <begin_vertex>\ntransformed = spun(transformed) + aHub;");
+      s.fragmentShader = s.fragmentShader.replace("void main() {", "varying vec2 vSurface;\nvoid main() {").replace("#include <roughnessmap_fragment>", "float roughnessFactor = vSurface.x;").replace("#include <metalnessmap_fragment>", "float metalnessFactor = vSurface.y;"); };
+    m.customProgramCacheKey = () => `${key} wheels`; const o = new THREE.Mesh(roll(kind), m); o.name = "wheels"; o.userData.role = "trim"; o.onBeforeRender = () => spin.value.set(Math.cos(turn.rotation.x), Math.sin(turn.rotation.x)); v.g.add(o); v.mats.wheels = m; v.wheels = [turn]; v.parts.push([o, o.geometry, o.geometry.userData.far]); return v;
   };
 
   // Everything but the wheels hangs off one group, so that it can roll and dive.
@@ -110,7 +130,7 @@ export function createFleet(files, { patch = (m) => m, rain = true } = {}) {
     files,
     /** A car: { g, body, glass, tail, wheels, tailZ, paint(hex), plate(text), brake(0..1), distance(metres), dispose() }. */
     car(kind, { paint = PAINTS[kind], plate = "NS 41 KV" } = {}) {
-      const v = spawn(kind, ["paint", "lamp_glow", "lamp_red", "lamp_housing"]), tailZ = v.size.max.z, setPlate = v.sign("plate", 512, 112, plateArt, { color: 0x9a9a98, emissiveIntensity: 0.07 });
+      const v = wheeled(spawn(kind, ["paint", "lamp_glow", "lamp_red", "lamp_housing"]), kind), tailZ = v.size.max.z, setPlate = v.sign("plate", 512, 112, plateArt, { color: 0x9a9a98, emissiveIntensity: 0.07 });
       const setPaint = (hex) => v.all("paint").forEach((m) => m.color.set(hex)); setPaint(paint); setPlate(plate);
       const brake = (k) => { v.all("lamp_glow").forEach((m) => { m.emissiveIntensity = 3.6 + 9 * k; }); v.all("lamp_red").forEach((m) => { m.emissiveIntensity = 0.16 + 0.75 * k; }); v.all("lamp_housing").forEach((m) => { m.emissiveIntensity = 0.04 + 0.25 * k; }); }; brake(0.15);
       return { g: v.g, body: sprung(v), glass: v.nodes.glass, tail: v.nodes.tail, nodes: v.nodes, wheels: v.wheels, tailZ, paint: setPaint, plate: setPlate, brake, /** metres from the eye: far away it has fewer triangles */ distance: v.distance, all: v.all, dispose: v.dispose };

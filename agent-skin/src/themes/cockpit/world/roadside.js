@@ -8,13 +8,14 @@ import { partsMaterial, surface } from "./light.js";
 const L = 420, WET = { color: 0x4a453e, rough: 0.55 }, STEEL = { color: 0x6d6f70, rough: 0.42, metal: 0.8 }, DARK = { color: 0x1a1b1d, rough: 0.6, metal: 0.4 }, CONCRETE = { color: 0x6e6a62, rough: 0.8 }, AMBER = { color: 0xff8a20, rough: 0.3, retro: 1 }, WHITE = { color: 0xd8d6cc, rough: 0.3, retro: 0.8 };
 
 const instances = (geometry, material, list) => { const o = new THREE.InstancedMesh(geometry, material, list.length), t = new THREE.Object3D(); list.forEach(([p, r = 0, s = 1], i) => { t.position.set(...p); t.rotation.set(0, r, 0); t.scale.setScalar(s); t.updateMatrix(); o.setMatrixAt(i, t.matrix); }); o.frustumCulled = false; return o; };
+const READY = 40; // draws, in all the views
 /** Things that come and go: `put(slot, list)` says what stands on one piece of the road. Only what stands is drawn. */
 const crowd = (geometry, material, most) => {
-  const mesh = new THREE.InstancedMesh(geometry, material, most), t = new THREE.Object3D(), slots = new Map(), pick = geometry.attributes.aPick; mesh.frustumCulled = false; mesh.count = 0; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  const mesh = new THREE.InstancedMesh(geometry, material, most), t = new THREE.Object3D(), slots = new Map(); let seen = 0; mesh.onBeforeRender = () => { if (++seen > READY && !mesh.count) mesh.visible = false; }; const pick = geometry.attributes.aPick; mesh.frustumCulled = false; mesh.count = 0; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   return { mesh, put(slot, list) {
     if (!list.length && !slots.get(slot)?.length) return; slots.set(slot, list); let i = 0;
     for (const l of slots.values()) for (const { p, r = 0, s = 1, pick: q } of l) { if (i === most) break; t.position.set(...p); t.rotation.set(0, r, 0); t.scale.setScalar(s); t.updateMatrix(); mesh.setMatrixAt(i, t.matrix); if (pick) pick.setXY(i, ...q); i++; }
-    mesh.count = i; /* stays visible even when empty, so that its shader is ready before the first one comes */ mesh.instanceMatrix.needsUpdate = true; if (pick) pick.needsUpdate = true;
+    mesh.count = i; mesh.visible = i > 0 || seen <= READY; /* at first it is drawn even when empty, so that its shader is ready before the first one comes */ mesh.instanceMatrix.needsUpdate = true; if (pick) pick.needsUpdate = true;
   } };
 };
 const TREES = 100, FAR = 840, clampTo = (x, a, b) => Math.min(b, Math.max(a, x)); // FAR: the loop of whatever crosses the road, a whole number of lamps and of the road's own start-over

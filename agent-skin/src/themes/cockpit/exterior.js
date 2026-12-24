@@ -83,7 +83,9 @@ export function buildExterior(env) {
   // Hands the shaders where the tunnel, the blast and every vehicle are, just before each view is drawn.
   // On the screen in the dash the subagents' cars are plain bright things in their own colour, and everyone else is grey. In the wet road they keep their paint.
   const show = new THREE.Color(), glow = new THREE.Color(), GREY = new THREE.Color(0x4a4d52), DARK = new THREE.Color(0x000000), paintAll = (over) => { for (const c of convoy) { const mine = c.crew && c.badge.color && c.badge.g.visible; if (!over) { c.toy.paint(show.set(c.real).multiplyScalar(0.5), DARK); continue; } show.set(mine ? c.badge.color : 0x33363a); if (mine) { show.setRGB(show.r ** 1.35, show.g ** 1.35, show.b ** 1.35); c.toy.paint(show, glow.copy(show).multiplyScalar(0.16), 1); } else c.toy.paint(glow.copy(show).multiplyScalar(0.45), show.copy(GREY).multiplyScalar(0.012)); } };
+  const ahead = []; scene.onAfterRender = () => { for (const g of ahead) g.visible = true; ahead.length = 0; };
   scene.onBeforeRender = (renderer, scene_, eye) => {
+    if (eye?.userData.back) for (const { g } of convoy) if (g.visible && g.position.z < -6) { g.visible = false; ahead.push(g); } // the mirror looks back: nothing in front of us is in it
     const over = !!eye?.userData.over; rig.uDull.value = 0; paintAll(over);
     if (++views === 12) scene.remove(warm); shared.uScroll.value %= 13440; // a whole number of every loop out there, and small enough for float noise
     const deep = 165 * tunnel.scale.z; rig.uTube.value.set(tunnel.position.z - deep, tunnel.position.z + deep); rig.uBlast.value.set(blast.position.x, blast.position.y, blast.position.z, blast.intensity * 0.12); let n = 0;
