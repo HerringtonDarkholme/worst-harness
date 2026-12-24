@@ -116,6 +116,7 @@ export function createStage({ renderer, still = false, seed = 1, start = 0 }) {
   first();
   return {
     scene, camera, deep, deepOwn, U, mover, plate, words: wordMat.uniforms, shadow, blobs: blobs.material.uniforms.spot.value, get land() { return land; }, get hour() { return moon; }, spot: project, get size() { return [W, H]; }, wallOf: (px, py) => { const s = (2 * EYE.z * HALF) / H; return [camera.position.x + (px - W / 2) * s, EYE.y + (H * (0.5 + SHIFT) - py) * s]; }, get unit() { return H / (2 * EYE.z * HALF); },
+    /** How many pixels of the window one block is, at the wall */ get block() { return H / (2 * EYE.z * HALF); },
     resize(w, h, r) { W = w; H = h; ratio = r; const s = (2 * EYE.z * HALF) / H; camera.aspect = W / H; camera.position.set(4 - (LEFT - 0.5) * W * s, EYE.y, EYE.z); camera.setViewOffset(W, H, 0, -SHIFT * H, W, H); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); U.eye.value.copy(camera.position); U.frame.value.set(W * r, H * r, 0, 0); mir.setSize(Math.max(2, Math.round((W * r) / 2)), Math.max(2, Math.round((H * r) / 2))); ring.material.uniforms.px.value = 1.6 / (H / (2 * EYE.z * HALF)); dirty = 3; moved = true; },
     time(v) { t = v; }, get ready() { return !!coming && !coming.light.busy; }, get coming() { return coming; }, next(s) { if (!coming && !build) begin(s); },
     /** Goes to the coast that was built meanwhile */ move() { if (!coming) return false; const old = land; land = coming; coming = null; old.dispose(); land.show(true); dirty = 3; moved = true; return true; },
