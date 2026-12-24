@@ -54,7 +54,64 @@ Not in the pictures: background commands, attached files, skill in use (its piec
 - **Idle:** nothing moves. In B the sun moves on, too slowly to see.
 
 ## Sound
-The folk tune Korobeiniki in a remix of our own, one slow and one fast version. Another agent makes it, with real instruments. The struck glass is gone: it did not work for the user. Quiet when idle, off with one key.
+The folk tune Korobeiniki in our own arrangement, a duet: the tune and a second melody of our own, slow for work and fast for a full context. Played by our own synthesis; the real instruments of the first tries are gone. Quiet when idle, off with one key.
+
+## What could tire, and how it is avoided
+- **Always something falling beside the text:** the piece sinks smoothly, without steps or flashes, far from the lines being read. More than about one call a second: the quick ones land together.
+- **The urge to play:** no turning, no steering, no keys. The gaps look like mistakes to a player; that itch is the main risk.
+- **The same stack for hours:** shapes come from the real calls, so no two sessions look alike.
+- **Strong colours:** only the piece at work is at full light, the stack is dimmer (in A the picture still shows it a little too bright).
+
+## The owner of the game
+Tetris v. Xio (2012) protected its shapes, its board of 10 by 20 and its look. Here: own name, own board (8 by 18), pieces of 3, 4 and 5 squares, own colours, glass instead of flat blocks, no logo, no playing. The tune is the folk song Korobeiniki in our own arrangement (user, 2026-12-23: "the melody must be tetris"); check trademarks on it before sharing publicly.
+Three of our eight pieces (L, T and the square) are also among its seven. That is the part to give up first if someone objects; a lawyer has not looked at this.
+
+## What is weak
+- Shape and colour have to be learned; the tool row teaches them, but slowly.
+- In A the well and its rack take a third of the width, for one number, one tool call and two short lists. In a narrow window it must become a thin strip.
+- In A the slab is near to other dark interfaces; its material must stay visible. In B Next and Hold stand away from the well, and a bright picture is hard late at night.
+- The pictures gather light from 256 passes. In the theme the still light is computed once at the start, and only the falling piece is lit live; see "State" at the end.
+
+## Decision
+
+Layout A, "The dark table". The user: "A. the tetris is quite good and the 3D crystal feel is great". The glass of the blocks stays as it is in the picture. Drawing code: `falling-blocks/source/`.
+
+## State on 2026-12-23, night
+
+**Chosen by the user:** one thin sheet of smoked glass for the conversation, a second one for the prompt. The glass of the sheet and of the blocks is approved: `falling-blocks/crystal-sheet-4.jpg`, moving in `crystal-sheet-4.mp4` (6 s: a piece falls and lands, a highlight runs along the left edge, the reflections follow the pointer).
+
+**Round the glass, chosen by the user:** B, the cabinet of glass ("let's use galss"): `falling-blocks/ui-b.jpg`. Rods and plates of glass, small clamps of steel, cool light. The other still, `falling-blocks/ui-a.jpg` (dark bronze, lacquer, warm light), was not taken.
+
+There is no bottom bar any more. On a ledge stand: the model on a plate, effort as a tower of five cubes, the mode as a knob, tasks as cubes on a tray, Allow and Deny as two small keys, the limits as light in two tubes, Menu and ? as tabs. Letters: Saira Semi Condensed. The conversation keeps M PLUS Rounded.
+
+## State on 2026-12-23, evening: the theme runs
+
+In `src/themes/blocks/`, registered as a draft: it comes only when its name is asked for (`#blocks`, `--theme blocks`, `/theme`).
+
+**How it maps:**
+- A tool call is a piece. It hovers while the call runs and lands when the call is over.
+- The height of the stack is the context: 16.5 rows are full. A pointer and a scale stand beside it. Compaction takes rows away.
+- Next holds the messages that wait, and what lies there is what falls. Hold is what was put aside with Ctrl+S; small windows (900 x 600) do not show it.
+- Each subagent has a small cabinet. A click opens that subagent.
+- A request stands in the conversation with its answers. The two keys on the ledge stay small and unlit until then.
+
+**Different from the game on purpose:** a board of 8 by 18, own shapes of 3 to 5 squares, own name and colours, no score and no playing.
+
+**Music:** the duet, approved by the user (2026-12-23), 85 recordings with 11.8 MB. Three slow arcs at 108 beats and two fast ones at 142, with several versions of the joins, so that it tells a story and does not loop; A minor most of the time, also B, G, E, D and C minor. Work: the arcs. Wait and compaction: muffled. End of work: the last line of the tune, then long silence, now and then a quiet piece. Only the recordings that are needed soon are read, the first ones 1.5 s after the first click. Single files that are missing are passed over; when nothing can be read, there are only the short sounds.
+
+**Where it is:** `assets/blocks/music/`, with `pack.json` and `player.js` in `src/themes/blocks/music/`. `music.js` tells the player work, wait, rest and idle, and fast: context over 80 %, or 9 calls within 20 s, and then for 24 s more; a compaction ends it at once. Composition and tools: `falling-blocks/play/sound/synth/` (on this computer only, not in git). Credits: `falling-blocks/CREDITS.md`.
+
+**Short sounds over the music:** each takes the nearest note of the chord that is heard at that moment (`tune.js`; the player says it with `tones()`), as a purer bell, shorter and half as loud, a request at three quarters. The theme's own closing chime and its chord at the goal are left out where the music plays them. Without music they are as written in `score.js`.
+
+**Goal reached:** all pieces turn clear for a moment and take their colours back, one after the other.
+- **Compaction:** the big one, about three seconds: gaps close, rows clear from below, the rest drops with one deep note.
+- **Error:** the piece loses its light and lands as grey glass. The tool row says why. Nothing shakes, nothing is "over".
+- **Context nearly full:** no alarm. From 90% the label says "Context 92%, compacts soon".
+- **Lost connection, limit reached:** the piece stands still, the label at the foot says it in words.
+- **Idle:** nothing moves. In B the sun moves on, too slowly to see.
+
+## Sound
+The folk tune Korobeiniki in our own arrangement, a duet: the tune and a second melody of our own, slow for work and fast for a full context. Played by our own synthesis; the real instruments of the first tries are gone. Quiet when idle, off with one key.
 
 ## What could tire, and how it is avoided
 - **Always something falling beside the text:** the piece sinks smoothly, without steps or flashes, far from the lines being read. More than about one call a second: the quick ones land together.
@@ -101,9 +158,9 @@ In `src/themes/blocks/`, registered as a draft: it comes only when its name is a
 
 **How the recordings come in:** the files go to `assets/blocks/music/`, `pack.json` and `player.js` to `src/themes/blocks/music/`. Nothing else has to change; `music.js` says what the player must be able to do. It hears work, wait, rest and idle, the number of subagents, and fast: context over 80 %, or 9 calls within 20 s, and then for 24 s more; a compaction ends it at once.
 
-**Goal reached:** the music gets one second to say when it gathers, holds its breath and strikes (`createGoal` in `pace.js`); without music the same takes 3.5 s until the strike. `goal.js` is what the light does: a light runs up through the well, the rows glow from the lowest up while the room gets darker, half a beat is dark, then the whole stack flashes once from within, a white line runs up and splinters of glass rise inside the cabinet; after two seconds all is as it was. Only the light moves: the pieces, the pointer and the percent stay, because the context has not changed. A request, a stop or a compaction ends it at once. Reduced motion: one calm glow, and back. Strip: `falling-blocks/goal-strip.jpg`.
+**Goal reached:** the music gets one second to say when it gathers, holds its breath and strikes (`createGoal` in `pace.js`); it strikes 9.5 s after the goal at the latest, on the climax of an arc. Without music the same takes 3.5 s until the strike. `goal.js` is what the light does: a light runs up through the well, the rows glow from the lowest up while the room gets darker, half a beat is dark, then the whole stack flashes once from within, a white line runs up and splinters of glass rise inside the cabinet; after two seconds all is as it was. Only the light moves: the pieces, the pointer and the percent stay, because the context has not changed. A request, a stop or a compaction ends it at once. Reduced motion: one calm glow, and back. Strip: `falling-blocks/goal-strip.jpg`. Film with sound, 12 s: `falling-blocks/goal-music.mp4`.
 
-**Not done:** a session with a real agent, the recordings.
+**Not done:** a session with a real agent; Safari and Firefox; a real hidden tab (only imitated); listening on small loudspeakers.
 
 Pictures of the running theme: `falling-blocks/theme.jpg` (1728 x 1117) and `falling-blocks/theme-900.jpg` (900 x 600).
 

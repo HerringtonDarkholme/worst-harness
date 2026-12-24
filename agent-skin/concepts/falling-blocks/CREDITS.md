@@ -1,9 +1,12 @@
 # Falling Blocks: credits for the music
 
-The tune is "Korobeiniki", a Russian folk song of the nineteenth century. Arrangement, harmony and mix were made for this project.
-The slow second part with the long notes may come from the arrangement in the game and not from the folk song. This has to be settled before publishing.
+The tune is "Korobeiniki", a Russian folk song of the nineteenth century. Arrangement, second melody, harmony and mix were made for this project. All sounds of the music in the theme (`assets/blocks/music/`) are our own synthesis, computed by a program written for it: no recordings, samples or instruments of other people.
 
-The instruments are recordings by other people, played by a program:
+Open: the slow second part with the long notes may come from the arrangement in the game and not from the folk song. This has to be settled before publishing.
+
+## Earlier tries, not in the theme
+
+The first tries were played by a program on recordings by other people:
 
 | Instrument | Name | Maker | Address | Licence |
 |---|---|---|---|---|
