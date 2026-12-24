@@ -34,27 +34,36 @@ So there are two layers: objects that are always there (above), and small surpri
 - With reduced motion or sound off: a still or silent form, or none.
 - Not explained, not listed for users.
 
-## Table 1: always there, each with a job
-Checked on the web on 2026-12-23: marked (c). The others are from general knowledge, widely known, not looked up. At rest they are dim and stand where a club has such things.
-| Object in the UI | Its job | What a fan sees |
+## Table 1: always there, each with a job (final, built)
+The ten album references were approved by the user on 2026-12-23 ("nice, reference looks good") and are final: no swaps, nothing added to the permanent room. The other bands of the list appear only by chance (table 2). (c) = checked on the web.
+| Object in the UI | Its job | Whom it honours |
 |---|---|---|
-| Big wooden television with a delivery strap, thin line of neon round the cabinet | The conversation | Dire Straits, 1985: the video with the delivery men and neon colours (c) |
-| Stack of televisions of all sizes on flight cases | One set per subagent, click = open; one for the tasks | U2, Zoo TV tour, 1992: dozens of screens on the stage (c) |
-| Small grey portable television of the 1970s on the amplifier, "Background" | The background command: name and last line; upper knob = next, lower knob = full output | Television |
-| Prism: one white beam in, one colour out for each | Subagents; click a colour = open that conversation | Pink Floyd |
-| Microphone on half a stand, at the notebook | Speak instead of typing; it catches the light when the prompt has the cursor | Queen |
-| Door ajar | Another theme | The Doors |
-| Drums played standing, bass drum on its side | Seat of the second subagent | The Velvet Underground |
-| Stool of the guitarist | Seat of the third subagent | King Crimson: the guitarist plays seated |
-| Short mended slit in the amplifier's cloth | The amplifier carries effort and model | The Kinks cut a speaker for their sound |
-| Many tracks mixed down to one on a fresh tape | Compaction | The Beatles, 1967: with only four tracks they mixed several down to one to go on (c) |
-| Strips cut out and pasted on the page | Attached files and pictures | David Bowie cut up his texts and laid them anew |
-| Sets in the stack numbered from 0 | Subagents. Nine of them = 0 to 8 | Slipknot |
-| Small portable cassette recorder on the big television | Sound on, off | Talking Heads: the singer began their concert film alone with one |
-| Lorry outside the door, lights on | The session runs in the cloud | The Rolling Stones' recording studio on wheels, 1968 (c) |
+| Yellow sticker with one loose corner, at the end of a tool row | Peel it off: what the tool gave back | The Velvet Underground |
+| Leather bag whose zip runs shut | Compact the context | The Rolling Stones |
+| Oscilloscope on the pile of sets, one line behind the other | What the agent puts out right now | Joy Division |
+| Needle that runs into the red | How full the context is | King Crimson |
+| Red digits in the dark strip of the amplifier | Time of this work, what is left of the two limits | The Police |
+| Bank note of no country on a hook | What the session has cost, an estimate | Nirvana |
+| Tape of a flight case, "Fragile" | A request that needs care | Yes |
+| Lamp in two colours on the amplifier | Fast mode | David Bowie |
+| Empty white sleeve, words pressed into it, with a number | New session | The Beatles |
+| Heavy transformer with a type plate | The model | Lou Reed |
 
-One reference per artist over both tables, no written hint anywhere. Task done and Rewind have no surprise from the list: nothing fitted by itself.
-Left out because the job would be invented: record crate, white piano. The tape loop with a pencil is gone: the small television has its job.
+Approved before, with the room:
+| Object in the UI | Its job | Whom it honours |
+|---|---|---|
+| Prism: one white beam in, one colour out for each | Subagents | Pink Floyd |
+| Microphone on half a stand, at the notebook | Belongs to the prompt | Queen |
+| Big wooden television, thin line of neon round the cabinet | The conversation | Dire Straits, 1985 (c) |
+| Pile of televisions on flight cases | One set for each subagent, one for the tasks | U2, Zoo TV tour, 1992 (c) |
+| Grey portable of the 1970s, "Background" | The background command | Television |
+| Door ajar | Another theme | The Doors |
+
+A personal wish of the user has three more things, without a job and without a hint: the worn notebook of a poet (the prompt), a brass plate beside it, and a small lizard on the amplifier. The plate says "Here sat / Mr. Mojo Risin' / Poet, Artist, Legend" and nothing else. No name stands anywhere: not in the interface, not in hints, not in alt texts.
+- The lizard is the size of a real one, not a mascot. It lies flat while the agent works and lifts its head while a request or a question waits; the words say the same, it only agrees. Seldom, by chance, it has moved, and very seldom it walks out through the open door. It never lies on words or controls. With reduced motion only its pose changes.
+- The plate is a picture of a real thing made in Blender (art/plate.py in the theme). Its words are one constant there; art/plate.sh makes it anew. No signatures, no initials, no logo of a bar.
+
+One reference per artist over both tables, no written hint anywhere.
 
 ## Table 2: surprises, one to three seconds
 Nothing here covers words or moves a control. If the sound is off, what is seen stays. The picture in the last column is never a figure with a known pose.
