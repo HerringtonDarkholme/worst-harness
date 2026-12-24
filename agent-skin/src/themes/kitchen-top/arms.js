@@ -15,6 +15,7 @@ const KIND = {
   stir: { file: stir, grip: 830, hold: [1527, 556], size: 0.54, grow: 1.6, high: 60, sink: [1360, 1450] },
   ladle: { file: ladle, grip: 860, hold: [1514, 625], size: 0.44, grow: 1.7, high: 60, sink: [1400, 1560] },
   take: { file: take, grip: 1000, hold: [1270, 520], size: 0.60, grow: 1.35, high: 50 },
+  give: { file: take, line: "take", mirror: true, grip: 1000, hold: [1270, 520], size: 0.60, grow: 1.35, high: 50 }, // the same arm from the other side: the light comes from above in both
   jar: { file: jar, grip: 1150, hold: [465, 1427], size: 0.53, grow: 1.5, high: 60, tall: [1300, 1.3] },
 };
 const STEP = 20, N = 28, ROWS = 19 /* points across the skin: with only two, every bend tore the painted skin into steps */, BASIS = { left: [1, 0, 0, 1], right: [-1, 0, 0, 1], top: [0, 1, 1, 0] };
@@ -23,13 +24,13 @@ const VERT = "attribute vec2 at; attribute float up; uniform vec4 view; uniform 
 export function createArms({ view }) {
   const group = new THREE.Group(), arms = {}, waits = [];
   for (const [name, K] of Object.entries(KIND)) {
-    const { root, w, h, line } = LINES[name], long = root === "top" ? h : w, wide = root === "top" ? w : h, cols = Math.ceil(long / STEP) + 1, rows = ROWS, B = BASIS[root];
+    const { w, h, line } = LINES[K.line ?? name], root = K.mirror ? "right" : LINES[name].root, long = root === "top" ? h : w, wide = root === "top" ? w : h, cols = Math.ceil(long / STEP) + 1, rows = ROWS, B = BASIS[root];
     const map = new THREE.Texture(); map.colorSpace = THREE.NoColorSpace; map.premultiplyAlpha = true; map.minFilter = THREE.LinearMipmapLinearFilter; map.anisotropy = 4;
     waits.push(new Promise((yes, no) => { const i = new Image(); i.onload = () => { map.image = i; map.needsUpdate = true; yes(); }; i.onerror = no; i.src = K.file; }));
     const geo = new THREE.BufferGeometry(), at = new Float32Array(cols * rows * 2), up = new Float32Array(cols * rows), uv = new Float32Array(cols * rows * 2), index = [];
-    for (let i = 0; i < cols; i++) { const a = Math.min(long, i * STEP); for (let j = 0; j < rows; j++) { const k = i * rows + j, f = j / (rows - 1), s = root === "right" ? 1 - a / long : a / long; uv.set(root === "top" ? [f, 1 - s] : [s, 1 - f], k * 2); if (i && j) index.push(k - rows - 1, k - rows, k - 1, k - rows, k, k - 1); } }
+    for (let i = 0; i < cols; i++) { const a = Math.min(long, i * STEP); for (let j = 0; j < rows; j++) { const k = i * rows + j, f = j / (rows - 1), s = (root === "right") !== !!K.mirror ? 1 - a / long : a / long; uv.set(root === "top" ? [f, 1 - s] : [s, 1 - f], k * 2); if (i && j) index.push(k - rows - 1, k - rows, k - 1, k - rows, k, k - 1); } }
     geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(cols * rows * 3), 3)); geo.setAttribute("at", new THREE.BufferAttribute(at, 2)); geo.setAttribute("up", new THREE.BufferAttribute(up, 1)); geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); geo.setIndex(index);
-    const along = root === "top" ? "1.-v.y" : root === "right" ? "1.-v.x" : "v.x", u = { map: { value: map }, view, slant: { value: new THREE.Vector2() }, layer: { value: 0 }, sink: { value: new THREE.Vector2(...(K.sink ?? [1e5, 1e5])) }, under: { value: 0 }, light: { value: new THREE.Vector3(0.95, 0.88, 0.87) } };
+    const along = root === "top" ? "1.-v.y" : (root === "right") !== !!K.mirror ? "1.-v.x" : "v.x", u = { map: { value: map }, view, slant: { value: new THREE.Vector2() }, layer: { value: 0 }, sink: { value: new THREE.Vector2(...(K.sink ?? [1e5, 1e5])) }, under: { value: 0 }, light: { value: new THREE.Vector3(0.95, 0.88, 0.87) } };
     const skin = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: u, vertexShader: VERT, transparent: true, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, depthTest: false, depthWrite: false, side: THREE.DoubleSide, fragmentShader: `varying vec2 v; varying float h; uniform sampler2D map; uniform vec2 sink; uniform float under; uniform vec3 light;
       void main(){ vec4 c=texture2D(map,v); if(c.a<.004) discard; float a=(${along})*${long.toFixed(1)}; float d=smoothstep(sink.x,sink.y,a+sin(v.y*41.)*6.)*under; c.rgb*=light*(1.-.35*smoothstep(0.,.35,d)); c*=1.-.93*d; gl_FragColor=c; }` })); // what is under the soup is hardly seen
     const shade = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: { ...u, slant: { value: new THREE.Vector2(0.7, 1.05) }, layer: { value: 0.8 - Object.keys(arms).length * 0.08 }, deep: { value: 0.8 } }, vertexShader: VERT, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, depthTest: true, depthFunc: THREE.LessDepth, depthWrite: true, /* where the arm is bent sharply its skin lies double, but the shadow must not */ side: THREE.DoubleSide, fragmentShader: `varying vec2 v; varying float h; uniform sampler2D map; uniform vec2 sink; uniform float deep,under;
