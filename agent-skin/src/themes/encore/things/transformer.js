@@ -3,7 +3,7 @@ import { short } from "../../../engine/names.js";
 import { fit, print } from "../words.js";
 import { hit, part, size } from "./kit.js";
 export const transformer = ({ thing, shadow, sheet, maps }) => {
-  const under = shadow(5.02, 0.9), lead = sheet("lead", 5.06), body = thing("transformer", 5.04, { tint: [0.92, 0.85, 0.785] }), s = sheet("plate", 12); let L = null, r = null, wire = null;
+  const under = shadow(5.02, 0.9), lead = sheet("lead", 5.06), body = thing("transformer", 5.04, { lit: { z: 30 } }), s = sheet("plate", 12); let L = null, r = null, wire = null;
   return {
     lay(layout) { L = layout; const u = L.u, w = 150 * u, x = L.amp[0] - w + 13 * u, y = L.amp[3] + 5 * u; r = [x, y - w * 0.655, x + w, y]; body.at(r);  under.at([r[0] - 14 * u, r[3] - 26 * u, r[2] + 6 * u, r[3] + 14 * u]);
       const a = [L.amp[0] + 5 * u, L.amp[1] + 92 * u], b = [r[0] + w * 0.66, r[1] + 13 * u], box = [r[0] + w * 0.30, a[1] - 14 * u, a[0] + 8 * u, b[1] + 8 * u]; // the lead comes out of the side of the amplifier and goes into the top of the transformer

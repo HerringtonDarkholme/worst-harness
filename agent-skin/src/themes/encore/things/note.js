@@ -3,11 +3,11 @@ import { MARKER, flat, scrawl } from "../words.js";
 import { ease, hit, size } from "./kit.js";
 import { FAN } from "../models/prism.js";
 const W = 86, H = W * 0.992, EYE = [0.176, 0.150], BAR = 14, DROP = 7; // EYE: where the hook hangs in the picture. BAR: the lower edge of the lighting bar, DROP: the cord between them
-export const note = ({ shader, maps, prism, still, renderer }) => {
+export const note = ({ room,  shader, maps, prism, still, renderer }) => {
   const words = flat(), body = shader(8.25, { map: { value: maps.note }, ink: { value: null }, eye: { value: null }, swing: { value: 0 }, lit: { value: 0 }, ...prism.light }, `varying vec2 q,p; uniform sampler2D map,ink; uniform vec3 eye; uniform float swing,u,lit,up; ${FAN}
     void main(){ vec2 d=p/u-eye.xy; float s=sin(swing),c=cos(swing); vec2 o=vec2(d.x*c+d.y*s,-d.x*s+d.y*c)/vec2(${W.toFixed(1)},${H.toFixed(3)})+vec2(${EYE}); vec4 a=texture2D(map,vec2(o.x,1.-o.y),-.4),w=texture2D(ink,vec2(o.x,1.-o.y)); float in_=step(0.,min(min(o.x,o.y),min(1.-o.x,1.-o.y)))*step(.155,o.y+step(.20,o.x)); a*=in_; w*=in_;
       a.rgb=a.rgb*(1.-w.a)+w.rgb; a.rgb*=vec3(.96,.885,.79)*(1.03-.22*smoothstep(.4,1.,o.y)+.10*(1.-o.x)+swing*1.4+lit*.10); a.rgb+=fanWide(p/u)*a.rgb*1.3; 
-      float cord=(1.-smoothstep(.35,.95,abs(d.x-d.y*s*.6)))*step(-${DROP + 2}.,d.y)*step(d.y,.5); vec4 C=vec4(vec3(.42,.38,.33),1.)*cord*.85; a=a+C*(1.-a.a); a.rgb*=.75+.25*up; gl_FragColor=a; }`), eye = body.u.eye;
+      float cord=(1.-smoothstep(.35,.95,abs(d.x-d.y*s*.6)))*step(-${DROP + 2}.,d.y)*step(d.y,.5); vec4 C=vec4(vec3(.42,.38,.33),1.)*cord*.85; a=a+C*(1.-a.a); a.rgb*=.75+.25*up; gl_FragColor=a; }`), eye = body.u.eye; room.over(body, { n: 'normalize(vec3(.15,-.1,.95))', z: '-60.', much: 0.4, low: 0.75 });
   eye.value = { x: 0, y: 0, z: 0 }; let L = null, r = null, down = 0, was = null, t = 0, push = 0, v = 0, a = 0; const text = (c) => (c >= 100 ? `$${Math.round(c)}` : `$${c.toFixed(2)}`);
   return {
     lay(layout) { L = layout; },

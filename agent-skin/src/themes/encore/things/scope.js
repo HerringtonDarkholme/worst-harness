@@ -3,7 +3,7 @@
 import { damp, part } from "./kit.js";
 const LINES = 15, STEPS = 64, SPAN = 1.5, TUBE = [0.078, 0.085, 0.735, 0.835];
 export const scope = ({ thing, shadow, sheet, strip, game, still }) => {
-  const body = thing("scope", 3.95, { tint: [0.78, 0.74, 0.70] }), s = sheet("scope", 9); let L = null, r = null, top = null, line = new Float32Array(STEPS), at = 0, seen = 0, tick = 0, calm = 99, from = null, long = 0; const rows = Array.from({ length: LINES }, () => new Float32Array(STEPS));
+  const body = thing("scope", 3.95, { lit: { z: -100, thick: 0.5 } }), s = sheet("scope", 9); let L = null, r = null, top = null, line = new Float32Array(STEPS), at = 0, seen = 0, tick = 0, calm = 99, from = null, long = 0; const rows = Array.from({ length: LINES }, () => new Float32Array(STEPS));
   const bump = (high, wide) => { const c = (at / SPAN) * STEPS; for (let i = 0; i < STEPS; i++) line[i] += high * Math.exp(-(((i - c) / wide) ** 2)) * (0.7 + 0.6 * Math.random()); };
   const off = game.on((e) => { if (e.replay || (still && e.type !== "tool")) return; if (e.type === "tool") { bump(1.15, 0.8); calm = 0; if (still) { line.high = 1; rows.pop(); rows.unshift(line); line = new Float32Array(STEPS); seen++; } } else if (e.type === "text.stream" || e.type === "text") { const more = (e.text ?? "").length - (e.id === from ? long : 0); if (more > 0) { bump(Math.min(0.62, 0.10 + more / 260), 2.6); calm = 0; } from = e.id; long = (e.text ?? "").length; } });
   return {

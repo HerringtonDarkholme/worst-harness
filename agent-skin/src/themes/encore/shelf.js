@@ -2,10 +2,11 @@
 //   Their fronts are photographs (fronts.webp: eight labels, card.webp: the sleeve); tops, sides, the open lid, the reel in it and the record are made here. The words are ink on the label: they come as one flat sheet and move with the box.
 // Places are points: x from the left edge of the window, y up from the wood, z away from the eye.
 import * as THREE from "three";
+import { ROOM } from "./light.js";
 const EYE = 2350, ABOVE = 285, MOST = 72, SHEET = 928; // SHEET: how high the photograph of the fronts is
 export const LIE = { w: 236, h: 29, d: 178 }, STAND = { w: 31, h: 108, d: 108 }, CARD = { w: 103, h: 101, d: 3 };
 const VERTEX = "attribute vec4 at,word,kind; attribute vec2 size; uniform vec2 win; varying vec2 k,w,s,p; varying vec4 t; void main(){ k=at.zw; w=word.xy; s=size; t=kind; p=at.xy; gl_Position=vec4((at.x/win.x*2.-1.)*word.z,(1.-at.y/win.y*2.)*word.z,0.,word.z); }";
-const PAINT = `varying vec2 k,w,s,p; varying vec4 t; uniform sampler2D fronts,card,words; uniform float u,up,ground; // k: place on the face, 0 to 1, from its upper left. s: its size in points. t: what it is, which box, its light, how much the hand is on it
+const PAINT = `${ROOM} varying vec2 k,w,s,p; varying vec4 t; uniform sampler2D fronts,card,words; uniform float u,up,ground; // k: place on the face, 0 to 1, from its upper left. s: its size in points. t: what it is, which box, its light, how much the hand is on it
   float h2(vec2 a){ return fract(sin(dot(a,vec2(127.1,311.7)))*43758.5453); } float nz(vec2 a){ vec2 i=floor(a),f=fract(a); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1.,0.)),f.x),mix(h2(i+vec2(0.,1.)),h2(i+1.),f.x),f.y); }
   vec2 row(float n){ return n<2.5?vec2(n*96.,96.):vec2(288.+(n-3.)*128.,128.); }
   void main(){ vec2 f=k*s,one=vec2(abs(dFdx(w.x))+abs(dFdy(w.x)),abs(dFdx(w.y))+abs(dFdy(w.y))); float kind=t.x,n=floor(t.y+.5),edge=min(min(f.x,s.x-f.x),min(f.y,s.y-f.y)),px=max(fwidth(f.x)+fwidth(f.y),1e-3)*.5; vec2 r0=row(n); vec4 ink=texture2D(words,vec2(w.x,1.-w.y)),photo=texture2D(fronts,vec2(clamp(k.x,.004,.996),1.-(r0.x+(n<2.5?clamp(k.y,.03,.97):.075+.85*k.y)*r0.y)/${SHEET}.),-.4),sleeve=texture2D(card,vec2(.012+k.x*.976,1.-(.022+k.y*.966)),-.3); vec3 c=vec3(0.); float a=1.;
@@ -19,13 +20,13 @@ const PAINT = `varying vec2 k,w,s,p; varying vec4 t; uniform sampler2D fronts,ca
       vec3 tape=vec3(.23,.112,.060)*(.30+.85*round_)*(.92+.16*nz(vec2(f.x*.05,f.y*5.)))+vec3(.42,.30,.20)*exp(-pow((X+.30)/.13,2.))*.55+vec3(.25,.18,.13)*exp(-pow((X-.42)/.07,2.))*.35,rim=vec3(.44,.42,.39)*(.40+.6*round_)+vec3(.55,.50,.43)*exp(-pow((X+.34)/.09,2.));
       float up_=smoothstep(.20,.20+e,y)*smoothstep(.36+e,.36,y),down_=smoothstep(.80,.80+e,y)*smoothstep(.96+e,.96,y),mid_=smoothstep(.36,.36+e,y)*smoothstep(.80+e,.80,y); c=lid*.10*(.4+y); c=mix(c,tape*(.55+.6*y),mid_*in_); c=mix(c,rim*(.62+.4*y),max(up_*.8,down_)*in_); c*=t.z*smoothstep(-.05,.30,y); }
     float high=abs(ground-p.y)/u; c+=vec3(1.,.36,.66)*up*(kind<.5||kind>1.5&&kind<2.5?1.:.35)*exp(-high/7.)*(.05+dot(c,vec3(.33))*.55); // the neon runs along the edge below them
-    c*=.72+.28*up; gl_FragColor=vec4(c,1.)*a; }`;
+    { vec3 N=t.z>.95?vec3(0.,-.95,.31):t.z<.7?vec3(.9,0.,.44):vec3(0.,0.,1.); c*=roomKeep(p/u,-70.,N,t.z<.95&&t.z>.7?.05:.90); } gl_FragColor=vec4(c,1.)*a; }`;
 
 /** What stands on the set. The faces are given anew for every picture. */
 export function createShelf(kit) {
   const g = new THREE.BufferGeometry(), at = new Float32Array(MOST * 16), word = new Float32Array(MOST * 16), kind = new Float32Array(MOST * 16), size = new Float32Array(MOST * 8), index = []; for (let i = 0; i < MOST; i++) index.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3);
   g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(MOST * 12), 3)); for (const [n, a, s] of [["at", at, 4], ["word", word, 4], ["kind", kind, 4], ["size", size, 2]]) g.setAttribute(n, new THREE.BufferAttribute(a, s).setUsage(THREE.DynamicDrawUsage)); g.setIndex(index);
-  const none = new THREE.DataTexture(new Uint8Array(4), 1, 1); none.needsUpdate = true; const body = kit.shader(8, { fronts: { value: kit.maps.fronts }, card: { value: kit.maps.card }, words: { value: none }, ground: { value: 0 } }, PAINT, VERTEX, g); body.m.material.side = THREE.DoubleSide; let L = null, n = 0, mid = 0, line = 0, spots = [];
+  const none = new THREE.DataTexture(new Uint8Array(4), 1, 1); none.needsUpdate = true; const body = kit.shader(8, { ...kit.room.u, fronts: { value: kit.maps.fronts }, card: { value: kit.maps.card }, words: { value: none }, ground: { value: 0 } }, PAINT, VERTEX, g); body.m.material.side = THREE.DoubleSide; let L = null, n = 0, mid = 0, line = 0, spots = [];
   const see = ([x, y, z]) => { const s = EYE / (EYE + z); return [(mid + (x - mid) * s) * L.u, line - (y * s + ABOVE * (1 - s)) * L.u, 1 / s]; };
   /** One face: four corners from its upper left, clockwise. to: where its words are on the sheet of words, the same four corners. */
   const face = (name, corners, what, box, light, hand, w, h, to = null) => { if (n >= MOST) return; const c = corners.map(see); c.forEach(([x, y, d], i) => { const j = (n * 4 + i) * 4, k = [[0, 0], [1, 0], [1, 1], [0, 1]][i]; at.set([x, y, k[0], k[1]], j); word.set([to ? to[i][0] : 2, to ? to[i][1] : 2, d, 0], j); kind.set([what, box, light, hand], j); size.set([w, h], (n * 4 + i) * 2); }); n++; if (name) spots.push([name, c]); };

@@ -4,6 +4,7 @@
 //   The ribbon is sewn into the fold, lies on the right page and hangs over the edge by its own weight. The pen lies across the right page and rolls a little when one touches it; while one writes, it lies before the book.
 // Places on a page are flat points: x from its left edge, y from its far edge. One flat point is about one point in the window.
 import * as THREE from "three";
+import { ROOM } from "../light.js";
 const PAGE = { w: 268, h: 132 }, DEEP = 1.35, TIP = 0.6, ROLL = 0.1, LONG = 0.95, TINT = "vec3(.80,.77,.72)"; // DEEP: height of the sheet for its width. TIP: how aslant it begins to roll. ROLL: how wide it rolls, in widths of a page. LONG: seconds for one page
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), smooth = (x, a = 0, b = 1) => { const k = clamp((x - a) / (b - a)); return k * k * (3 - 2 * k); };
 // lie(): where a place of the open book is in the photograph. x: -1 left edge, 0 fold, 1 right edge; t: 0 far edge, 1 near edge
