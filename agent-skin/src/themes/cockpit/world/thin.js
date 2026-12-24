@@ -1,0 +1,3 @@
+// Leaner lists of triangles over the same points: see vehicles.js. Runs in a worker (thin-worker.js), or here where there is none.
+import { MeshoptSimplifier } from "three/addons/libs/meshopt_simplifier.module.js";
+export const thinned = async ({ jobs, NEAR_ERROR, FAR_ERROR, LIGHT }) => { await MeshoptSimplifier.ready; return jobs.map(({ index, pos, nor }) => { const small = (list, error) => MeshoptSimplifier.simplifyWithAttributes(list, pos, 3, nor, 3, [LIGHT, LIGHT, LIGHT], null, 0, error, ["ErrorAbsolute"])[0], near = small(index, NEAR_ERROR); return { near, far: small(near, FAR_ERROR) }; }); };

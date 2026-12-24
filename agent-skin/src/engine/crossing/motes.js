@@ -29,8 +29,8 @@ fn bright(c: vec3f) -> vec3f { let l = dot(c, vec3f(.3, .5, .2)); return c * (1.
 const SEE = `${WORLD} ${FULL}
 @group(0) @binding(1) var s: sampler; @group(0) @binding(2) var old: texture_2d<f32>; @group(0) @binding(3) var next: texture_2d<f32>;
 @fragment fn see(v: Full) -> @location(0) vec4f { let p = vec2f((v.uv.x - .5) * u.aspect, .5 - v.uv.y); let w = wave(p); let gone = smoothstep(.02, .22, u.k[1].y - w); let there = smoothstep(.20, .44, u.k[1].z - w * .9); let veil = flow(vec3f(p * 1.2, u.t * .12 + u.seed)) * .05;
-  let deep = mix(blurred(old, s, v.uv + veil, 6.), blurred(next, s, v.uv + veil, 6.), u.k[1].w) * .62 + .003; var col = mix(textureSampleLevel(old, s, v.uv, 0.).rgb, deep, gone); if (there > 0.) { col = mix(col, blurred(next, s, v.uv, 2.6 * (1. - there)), there); }
-  let alpha = 1. - smoothstep(.9, 1., u.r); let live = min(1., u.a * 12.) * smoothstep(1., .8, u.r); return vec4f((encode(col) + dither(v.at.xy) * live) * alpha, alpha); }
+  let deep = mix(blurred(old, s, v.uv + veil, 6.), blurred(next, s, v.uv + veil, 6.), u.k[1].w) * .62 + .003; let col = mix(textureSampleLevel(old, s, v.uv, 0.).rgb, deep, gone);
+  let alpha = (1. - there) * (1. - smoothstep(.9, 1., u.r)); return vec4f((encode(col) + dither(v.at.xy) * min(1., u.a * 12.)) * alpha, alpha); }
 `;
 
 export async function motes({ hand, format, aspect, uniform, rand }) {

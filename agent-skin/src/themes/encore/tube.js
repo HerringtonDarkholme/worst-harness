@@ -58,7 +58,7 @@ export function createTube({ shader, renderer, still, maps, win, u: point }, NOI
       if (sign !== was) { was = sign; restless = 0.45; const cam = ink.camera; cam.left = box[0]; cam.right = box[2]; cam.top = H - box[1]; cam.bottom = H - box[3]; cam.updateProjectionMatrix(); renderer.setRenderTarget(inked); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(ink.scene, cam); renderer.setClearColor(0, 1); }
       if (still || (restless <= 0 && !fresh)) { U.awake.value = 0; since = 0; return; } restless -= since; follow.uniforms.last.value = trails[front].texture; follow.uniforms.much.value = fresh ? 1 : 1 - Math.exp(-since / SETTLE); since = 0; fresh = false; front = 1 - front; renderer.setRenderTarget(trails[front]); renderer.render(own, eye); U.trail.value = trails[front].texture; U.awake.value = clamp(restless / 0.1);
     },
-    dispose() { clear(); follow.dispose(); plane.dispose(); },
+    again() { was = ""; fresh = true; }, dispose() { clear(); follow.dispose(); plane.dispose(); },
   };
   return tube;
 }

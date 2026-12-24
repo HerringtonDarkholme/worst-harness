@@ -199,7 +199,7 @@ export function mount({ root, game }) {
     renderer.setRenderTarget(null); renderer.autoClear = false; renderer.clearDepth(); renderer.render(paper.scene, paper.camera); };
   resize(); glass.write(""); update(0); update(0.02);
   return {
-    parts: { renderer, drag, depth }, update, render, begin, pace, sound, glass, letters, timetable, form, platforms, signs, menu, visit, stage, world, harness, view, plain, spare, door, inside: [paper.scene, paper.camera], camera: paper.camera, get places() { return L; }, get lay() { return lay; }, get hover() { return hover; }, get keyed() { return keyed; }, get shown() { return shown; },
+    parts: { renderer, drag, depth }, loaded: stage.ready, rehearse() { stage.train.at = stage.train.at; /* its shadow is drawn only when it has moved */ }, update, render, begin, pace, sound, glass, letters, timetable, form, platforms, signs, menu, visit, stage, world, harness, view, plain, spare, door, inside: [paper.scene, paper.camera], camera: paper.camera, get places() { return L; }, get lay() { return lay; }, get hover() { return hover; }, get keyed() { return keyed; }, get shown() { return shown; },
     dispose() { clearTimeout(timer); door.dispose(); plain.dispose(); words.dispose(); row.dispose(); slate.dispose(); cover.dispose(); offHear(); offDepth(); offVisit(); for (const n of ["pointerdown", "pointerup", "click"]) root.removeEventListener(n, onOther, true); for (const [o, n, f, x] of pairs) o.removeEventListener(n, f, x === true); removeEventListener("resize", onResize); drag.dispose(); harness.dispose(); sound.dispose(); world.dispose(); stage.dispose(); paper.dispose(); renderer.dispose(); root.replaceChildren(); },
   };
 }

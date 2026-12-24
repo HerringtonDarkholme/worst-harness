@@ -3,8 +3,12 @@
 //   await files.need("tree")          all that the theme needs before its first picture. Tried three times; an error says what could not be read
 //   await files.bytes("a/x-1f.glb")   one of these, for the module that the build puts in the place of a model
 //   files.show(el)                    where the way so far is drawn: an element with the property --done, 0 to 1
-//   files.ahead("tree", () => "abyss")later, in a quiet moment and only on a good line: what this theme needs later, then what the one needs that may come next
-const TRIES = [0, 600, 2000], QUIET = 12000, FAST = 1.2e6, SILENT = 20000; // ms before each try, ms before anything is read ahead, bytes a second below which it is not, ms without a single byte after which a try is given up
+//   files.ahead("tree", () => "abyss")soon, in a quiet moment and only on a good line: what the one needs that may come next, then what this theme needs later, except music
+import { unpack } from "./pack.js";
+const SOUND = /\.(ogg|opus|m4a|mp3)$/; // music is read piece by piece by the theme, when it is heard: eleven megabytes for a visit of a minute, or for a visit without sound, would be for nothing
+const TRIES = [0, 600, 2000], QUIET = 3000, FAST = 1.2e6, SILENT = 20000; // ms before each try, ms before anything is read ahead, bytes a second below which it is not, ms without a single byte after which a try is given up
+/** Models lie packed beside the page (gzip, and mostly pack.js in it). What is not packed goes through as it is. */
+const unzip = async (b) => (b[0] === 0x1f && b[1] === 0x8b ? unpack(new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer())) : b);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export function createFiles(LIST, { get = (...a) => globalThis.fetch(...a), fits = (q) => matchMedia(q).matches, silent = SILENT } = {}) { // LIST: { theme: [[address, bytes, when], ...] }. when: "later", or the shape of the window that needs it, or nothing: before the first picture
@@ -27,20 +31,23 @@ export function createFiles(LIST, { get = (...a) => globalThis.fetch(...a), fits
   const files = {
     list: LIST, sizes, /** Bytes that are still to be read. */ left: (theme) => first(theme).reduce((n, [u, size]) => n + (have.has(u) ? 0 : size), 0),
     show(el) { if (el) { shown.add(el); el.style.setProperty("--done", 0); } return () => shown.delete(el); },
-    need(theme, told = () => {}) {
-      asked++; if (!coming.has(theme)) {
+    need(theme, told = () => {}, more) {
+      if (!more) asked++; if (!coming.has(theme)) {
         const list = first(theme).filter(([u]) => !have.has(u)), all = list.reduce((n, [, s]) => n + s, 0), hear = new Set(), since = performance.now(); let n = 0; if (!list.length) return Promise.resolve();
-        const count = (d) => { n += d; const v = Math.max(0, Math.min(1, n / all)); draw(v); for (const f of hear) f(v); }, work = Promise.all(list.map(([u, s]) => read(u, s, count))).then(() => { if (all > 5e5) speed = all / Math.max(0.001, (performance.now() - since) / 1000); });
+        const count = (d) => { n += d; const v = Math.max(0, Math.min(1, n / all)); draw(v); for (const f of hear) f(v); }, work = Promise.all(list.map(([u, s]) => read(u, s, count, more))).then(() => { if (all > 5e5) speed = all / Math.max(0.001, (performance.now() - since) / 1000); });
         coming.set(theme, { hear, work }); work.catch(() => {}).then(() => coming.delete(theme));
       }
       const c = coming.get(theme); c.hear.add(told); return c.work;
     },
-    async bytes(url) { if (!kept.has(url)) await read(url, sizes.get(url), () => {}); const b = kept.get(url); kept.delete(url); return b; },
-    /** A line that is paid by the megabyte or slow is left alone, and so is the server on this computer, which has everything at once. */
-    get quick() { const c = globalThis.navigator?.connection; return !/^(127\.|localhost$|\[::1)/.test(globalThis.location?.hostname ?? "") && !c?.saveData && !/cellular|2g|3g/.test(`${c?.type} ${c?.effectiveType}`) && speed >= FAST; },
+    async bytes(url) { if (!kept.has(url)) await read(url, sizes.get(url), () => {}); const b = kept.get(url); kept.delete(url); return unzip(b); },
+    /** The server on this computer has everything at once. */ get local() { return /^(127\.|localhost$|\[::1)/.test(globalThis.location?.hostname ?? ""); },
+    /** A line that is paid by the megabyte or slow is left alone, and so is the server on this computer. */
+    get quick() { const c = globalThis.navigator?.connection; return !files.local && !c?.saveData && !/cellular|2g|3g/.test(`${c?.type} ${c?.effectiveType}`) && speed >= FAST; },
     async ahead(now, which) {
       const turn = ++asked; await wait(QUIET); await new Promise((r) => (globalThis.requestIdleCallback ?? setTimeout)(r)); if (turn !== asked || !files.quick) return; const stop = new AbortController(), over = () => { if (turn !== asked) stop.abort(); };
-      for (const [u, s] of [...(LIST[now] ?? []).filter(([, , when]) => when === "later"), ...first(which())]) { while (globalThis.document?.hidden) await wait(2000); if (have.has(u) || turn !== asked) continue; await read(u, s, over, { priority: "low", signal: stop.signal }).catch(() => {}); }
+      // The next theme first, as one piece: a press in the middle of it waits for the rest instead of beginning anew. Its code is also read by the browser, but it does not run yet
+      const next = which(); if (next) { await files.need(next, undefined, { priority: "low" }).catch(() => {}); if (globalThis.document) for (const [u] of first(next)) if (/\.js$/.test(u) && !document.head.querySelector(`link[href="${u}"]`)) document.head.append(Object.assign(document.createElement("link"), { rel: "modulepreload", href: u })); }
+      for (const [u, s] of (LIST[now] ?? []).filter(([u, , when]) => when === "later" && !SOUND.test(u))) { while (globalThis.document?.hidden) await wait(2000); if (have.has(u) || turn !== asked) continue; await read(u, s, over, { priority: "low", signal: stop.signal }).catch(() => {}); }
     },
   };
   return files;

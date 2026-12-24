@@ -147,7 +147,7 @@ export function createWorld({ renderer, kit, light, weave = null }) {
     group, session, beast, passing, get spell() { return name; }, get now() { return now; }, get wind() { return now.wind; },
     get calm() { return u.uCalm.value; }, set calm(k) { u.uCalm.value = k; }, /** The far corner of the words, right and top, in tangents: the land is only quiet behind them. */ words: u.uWords.value, /** How bright the night comes into the room. */ get glow() { return 0.72 + 0.28 * u.uMoon.value + now.aurora * 0.04; },
     begin(kind, quick = false) { forced = kind; turn(quick); }, happen, resize(h, camera) { px.value = h / 2 / Math.tan((camera.fov * Math.PI) / 360); }, update,
-    render() { if (!(painted++ & 1)) paint(); }, compile() { const old = renderer.getRenderTarget(); renderer.setRenderTarget(sky); renderer.compile(skyScene, skyCam); renderer.setRenderTarget(old); for (const t of ["tHaze", "tMoon", "tFire"]) renderer.initTexture(land.material.uniforms[t].value); renderer.initTexture(u.tForm.value); renderer.initTexture(noise); },
+    again() { painted = 0; }, render() { if (!(painted++ & 1)) paint(); }, compile() { const old = renderer.getRenderTarget(); renderer.setRenderTarget(sky); renderer.compile(skyScene, skyCam); renderer.setRenderTarget(old); for (const t of ["tHaze", "tMoon", "tFire"]) renderer.initTexture(land.material.uniforms[t].value); renderer.initTexture(u.tForm.value); renderer.initTexture(noise); },
     dispose() { sky.dispose(); noise.dispose(); shapes.dispose(); for (const t of ["tHaze", "tMoon", "tFire"]) land.material.uniforms[t].value.dispose(); u.tForm.value.dispose(); group.traverse((o) => { o.geometry?.dispose(); o.material?.dispose?.(); }); },
   };
 }

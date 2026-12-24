@@ -1,6 +1,6 @@
 // The way into the Abyss. The old picture is the back wall of a tank that fills with water: a real surface with waves (a wave equation), every ray of the eye is bent
 // where it meets that surface or the glass, a million rays of light fall through it and gather on the wall as caustics, and the water that pours in brings bubbles.
-// Then the lens is far below, the wall is lost in the blue, and the water clears before the bridge.
+// As long as the bridge is not ready the old picture stays there, drowned, and its light goes on playing; then it is lost in the blue and the water clears before the bridge.
 import { COMMON, FULL } from "./gpu.js";
 const NX = 960, NZ = 384, RAYS = 1024, BUBBLES = 67584, D = 1.6, L = 0.62;
 
@@ -75,7 +75,7 @@ fn seen(p: vec2f, soft: vec4f) -> vec3f {
   if (clear > 0.) { let push = soft.xy * 3.5 * (1. - clear); let veil = pow(1. - clear, 1.6); let there = blurred(next, s, v.uv + push, veil * 3.6) * exp(-vec3f(5., 1.7, 1.) * veil); col = mix(col, there, smoothstep(0., .75, clear)); }
   return vec4f(col, 1. - smoothstep(.86, 1., clear)); }
 `;
-const CLEAR = `fn clearing(p: vec2f, n: f32) -> f32 { if (u.r <= 0.) { return 0.; } let far = length(p * vec2f(.8, 1.) - vec2f(u.k[3].w, .02)); return smoothstep(0., 1., (u.r * 2.35 - far * .75 - n * 1.05 + .1) / .62); }`;
+const CLEAR = `fn clearing(p: vec2f, n: f32) -> f32 { if (u.r <= 0.) { return 0.; } let far = length(p * vec2f(.8, 1.) - vec2f(u.k[3].w, .02)); return smoothstep(0., 1., (u.r * 2.35 - far * .75 - n * 1.05 + .34) / .62); }`;
 const SHOW = `${WORLD} ${FULL} @group(0) @binding(1) var scene: texture_2d<f32>; @fragment fn show(v: Full) -> @location(0) vec4f { let c = textureLoad(scene, vec2i(v.at.xy), 0); let wet = smoothstep(0., .06, u.a); let rgb = encode(mix(c.rgb, soft(c.rgb), wet * smoothstep(1., .9, u.r))) + dither(v.at.xy); return vec4f(rgb * c.a, c.a); }`;
 // ---- bubbles
 const LIFE = `${WORLD} struct Bubble { p: vec3f, size: f32, v: vec3f, age: f32 }
@@ -110,7 +110,7 @@ export async function abyss({ hand, format, size, aspect, uniform, rand, turn: c
     cover: 1.0, reveal: 0.95, early: 0.94,
     pictures(old, next) { G.see = hand.bind(look, { 0: uniform, 1: hand.linear, 2: old, 3: next, 4: field, 5: light, 6: hand.clamp, 7: soft }); },
     clock(s, k) { // the water comes with a rush from one side, sloshes back and stands above
-      const a = s.t / this.cover, up = ease(a * 0.92 + 0.06) * 0.55 + Math.min(1.25, a * a) * 0.45, level = -0.55 + 1.23 * up + Math.max(0, a - 1) * 0.35, slosh = lean * Math.cos(a * 5.2) * Math.exp(-a * 1.1) * Math.min(1, a * 5), murk = 0.7 + 3.6 * ease((a - 0.48) / 0.72) ; left += s.dt * 240 * 1.6; steps = Math.min(14, Math.floor(left)); left -= steps;
+      const a = s.t / this.cover, up = ease(a * 0.92 + 0.06) * 0.55 + Math.min(1.25, a * a) * 0.45, level = -0.55 + 1.23 * up + Math.max(0, a - 1) * 0.35, slosh = lean * Math.cos(a * 5.2) * Math.exp(-a * 1.1) * Math.min(1, a * 5), drowned = 0.7 + 1.45 * ease((a - 0.48) / 0.60) + 0.5 * (1 - Math.exp(-Math.max(0, a - 1) * 0.5)), murk = drowned + (4.3 - drowned) * ease(s.since / 0.34); left += s.dt * 240 * 1.6; steps = Math.min(14, Math.floor(left)); left -= steps;
       const gush = Math.min(1, a * 6) * (1 - ease((a - 0.72) / 0.35)), burst = s.r > 0 ? Math.exp(-(((s.since - 0.07) / 0.11) ** 2)) : 0;
       k.set([level, slosh, 0.35 + 0.75 * Math.min(1, a * 3) * Math.exp(-Math.max(0, a - 0.9)), way, murk, side, gush, Math.max(0, a - 0.85) * 0.5, width, depth, dens, 1, map[0], map[1], burst, mid]);
     },

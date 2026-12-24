@@ -6,10 +6,11 @@
 //   const car = fleet.car("gt", { paint: 0x5a0a12, plate: "SCOUT" }); scene.add(car.g);
 //   const lorry = fleet.truck(); lorry.name("HEISENBUG"); lorry.left(0.6);
 import * as THREE from "three";
+import { breath } from "../../../engine/breath.js";
+import { FAR_ERROR, LIGHT, NEAR_ERROR } from "./lean.js";
 import { LABEL } from "../../../engine/fonts.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
-import { MeshoptSimplifier } from "three/addons/libs/meshopt_simplifier.module.js";
 
 export const PAINTS = { gt: 0x5c0a14, mid: 0x80490f, fastback: 0x0d2f52, truck: 0x2a2c2f };
 const GLOW = new THREE.Color(1, 0.014, 0.006);
@@ -33,21 +34,27 @@ const nameArt = (g, w, h, text) => { g.fillStyle = "#101113"; g.fillRect(0, 0, w
 /** data: { gt, mid, fastback, truck }, each a typed array, an ArrayBuffer, a base64 string, a data URL or a URL. */
 // The files hold a hundred thousand triangles for a car, most of them smaller than a pixel. Two leaner lists over the same points, so paint, seams and baked shade stay:
 // one for close by, one for further away. A pixel is 4 mm wide at 8 m, and 8 mm at 15 m.
-const NEAR_ERROR = 0.001, FAR_ERROR = 0.005, LIGHT = 0.5; /* how much a turned normal counts: without it flat panels lose the points at their edges, and what they mirror breaks in two */ export const LEAN = [15, 17]; // metres: nearer than the first the finer one comes, further than the second the leaner one
-export function thin(scene) {
-  const size = new THREE.Vector3(), v = new THREE.Vector3(); scene.updateMatrixWorld(true);
-  scene.traverse((o) => {
-    const g = o.geometry; if (!o.isMesh || !g.index || g.userData.far) return; if (g.index.count < 600) { g.userData.far = g; return; } /* the licence plate, small parts: nothing to win */ const P = g.attributes.position, pos = new Float32Array(P.count * 3), N = g.attributes.normal, nor = new Float32Array(P.count * 3), small = (index, error) => MeshoptSimplifier.simplifyWithAttributes(index, pos, 3, nor, 3, [LIGHT, LIGHT, LIGHT], null, 0, error, ["ErrorAbsolute"])[0];
-    o.getWorldScale(size); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).multiply(size).toArray(pos, i * 3); v.fromBufferAttribute(N, i).normalize().toArray(nor, i * 3); }
-    const near = small(new Uint32Array(g.index.array), NEAR_ERROR), far = small(near, FAR_ERROR), list = (a) => new THREE.BufferAttribute(P.count < 65536 ? new Uint16Array(a) : a, 1); if (!near.length || !far.length) { g.userData.far = g; return; }
-    const lean = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(g.attributes)) lean.setAttribute(k, a); lean.setIndex(list(far)); g.setIndex(list(near)); g.computeBoundingSphere(); lean.boundingSphere = g.boundingSphere; lean.userData.far = lean; g.userData.far = lean;
-  });
-  return scene;
+const beside = globalThis.Worker ? import("worker:./thin-worker.js").then((m) => m.default, () => null) : null; // it takes a tenth of a second and more, in which nothing on the screen would move
+const inWorker = async (what) => {
+  const code = await beside; if (!code) throw new Error("no worker"); const url = URL.createObjectURL(new Blob([code], { type: "text/javascript" })), w = new Worker(url);
+  try { return await new Promise((yes, no) => { w.onmessage = ({ data }) => (data.error ? no(new Error(data.error)) : yes(data)); w.onerror = (e) => { e.preventDefault(); no(new Error(e.message)); }; w.postMessage(what); }); } finally { w.terminate(); URL.revokeObjectURL(url); }
+};
+export const LEAN = [15, 17]; // metres: nearer than the first the finer one comes, further than the second the leaner one
+export async function thin(scenes) {
+  const size = new THREE.Vector3(), v = new THREE.Vector3(), jobs = [], meshes = [];
+  for (const scene of scenes) { scene.updateMatrixWorld(true); scene.traverse((o) => {
+    const g = o.geometry; if (!o.isMesh || !g.index || g.userData.far) return; g.userData.far = g; if (g.index.count < 600) return; /* the licence plate, small parts: nothing to win */ const P = g.attributes.position, pos = new Float32Array(P.count * 3), N = g.attributes.normal, nor = new Float32Array(P.count * 3);
+    o.getWorldScale(size); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).multiply(size).toArray(pos, i * 3); v.fromBufferAttribute(N, i).normalize().toArray(nor, i * 3); } meshes.push(g); jobs.push({ index: new Uint32Array(g.index.array), pos, nor });
+  }); await breath(); }
+  const what = { jobs, NEAR_ERROR, FAR_ERROR, LIGHT }, lists = await inWorker(what).catch(async () => (await import("./thin.js")).thinned(what));
+  lists.forEach(({ near, far }, i) => { const g = meshes[i], n = g.attributes.position.count, list = (a) => new THREE.BufferAttribute(n < 65536 ? new Uint16Array(a) : a, 1); if (!near.length || !far.length) return; g.setIndex(list(near)); leaner(g, list(far)); });
 }
+/** The build has done it already (engine/models.mjs): the second list stands in the file */
+function leaner(g, far) { const lean = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(g.attributes)) lean.setAttribute(k, a); lean.setIndex(far); g.computeBoundingSphere(); lean.boundingSphere = g.boundingSphere; lean.userData.far = lean; g.userData.far = lean; }
 
 export async function parseVehicles(data) {
-  await Promise.all([MeshoptDecoder.ready, MeshoptSimplifier.ready]); const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), files = {};
-  await Promise.all(Object.entries(data).map(async ([k, d]) => { files[k] = (await loader.parseAsync(await bytes(d), "")).scene; })); for (const k of Object.keys(files)) { if (k === "truck") continue; thin(files[k]); await new Promise((r) => setTimeout(r, 0)); /* the picture that is shown meanwhile goes on moving */ } return files;
+  await MeshoptDecoder.ready; const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), files = {};
+  await Promise.all(Object.entries(data).map(async ([k, d]) => { const { scene, parser } = await loader.parseAsync(await bytes(d), ""), all = []; files[k] = scene; scene.traverse((o) => { if (typeof o.geometry?.userData.far === "number") all.push(o.geometry); }); for (const g of all) if (typeof g.userData.far === "number") leaner(g, await parser.getDependency("accessor", g.userData.far)); })); await thin(Object.keys(files).filter((k) => k !== "truck").map((k) => files[k])); return files;
 }
 
 // The light rig adds its lamps and reflections after three.js has applied occlusion, so shade those by the baked map too.

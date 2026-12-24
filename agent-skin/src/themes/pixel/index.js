@@ -194,7 +194,7 @@ export function mount({ root, game }) {
   const render = () => { glass.send(); stage.render(); renderer.setRenderTarget(null); renderer.autoClear = false; renderer.render(paper.scene, paper.camera); };
   void small; void wide; resize(); glass.write(""); update(0); update(0.02);
   return {
-    parts: { renderer, drag, depth, herd, props }, update, render, begin, pick, pace, sound, glass, chat, hud, menu, visit, stage, herd, props, moments, harness, door, paper, depth, inside: [paper.scene, paper.camera], camera: stage.camera, get lay() { return lay; }, get hover() { return hover; }, get keyed() { return keyed; }, get shown() { return shown; }, get clock() { return clock - day * NEXT; }, set clock(t) { clock = day * NEXT + t; }, rectOf,
+    parts: { renderer, drag, depth, herd, props }, rehearse() { stage.again(); }, update, render, begin, pick, pace, sound, glass, chat, hud, menu, visit, stage, herd, props, moments, harness, door, paper, depth, inside: [paper.scene, paper.camera], camera: stage.camera, get lay() { return lay; }, get hover() { return hover; }, get keyed() { return keyed; }, get shown() { return shown; }, get clock() { return clock - day * NEXT; }, set clock(t) { clock = day * NEXT + t; }, rectOf,
     dispose() { door.dispose(); clearTimeout(timer); offHear(); offDepth(); offVisit(); for (const n of ["pointerdown", "pointerup", "click"]) root.removeEventListener(n, onOther, true); for (const [o, n, f, x] of pairs) o.removeEventListener(n, f, x === true); removeEventListener("resize", onResize); drag.dispose(); harness.dispose(); sound.dispose(); herd.dispose(); props.dispose(); moments.dispose(); stage.dispose(); paper.dispose(); glass.dispose(); renderer.dispose(); root.replaceChildren(); },
   };
 }

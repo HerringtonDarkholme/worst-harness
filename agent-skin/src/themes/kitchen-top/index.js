@@ -190,7 +190,7 @@ export function mount({ root, game }) {
   const render = () => { stage.render(); renderer.setRenderTarget(null); renderer.autoClear = false; renderer.render(glass_.scene, glass_.camera); };
   loadLetters(); resize(); stage.ready.then(() => { ready = true; }, (error) => { console.error(error); ready = true; }); glass.write(""); update(0); update(0.02);
   return {
-    parts: { renderer, drag, depth }, update, render, begin, pick, pace, sound, glass, pad, options, controls, menu, visit, stage, work, harness, canAlways, door, ink, inside: [glass_.scene, glass_.camera], camera: glass_.camera, get places() { return L; }, get lay() { return lay; }, get hover() { return hover; }, get keyed() { return keyed; }, get shown() { return shown; },
+    parts: { renderer, drag, depth }, loaded: stage.ready, rehearse() { stage.again(); }, update, render, begin, pick, pace, sound, glass, pad, options, controls, menu, visit, stage, work, harness, canAlways, door, ink, inside: [glass_.scene, glass_.camera], camera: glass_.camera, get places() { return L; }, get lay() { return lay; }, get hover() { return hover; }, get keyed() { return keyed; }, get shown() { return shown; },
     dispose() { door.dispose(); clearTimeout(timer); offHear(); offDepth(); offVisit(); for (const n of ["pointerdown", "pointerup", "click"]) root.removeEventListener(n, onOther, true); for (const [o, n, f, x] of pairs) o.removeEventListener(n, f, x === true); removeEventListener("resize", onResize); drag.dispose(); harness.dispose(); sound.dispose(); stage.dispose(); menu.dispose(); ink.dispose(); glass_.dispose(); renderer.dispose(); root.replaceChildren(); },
   };
 }

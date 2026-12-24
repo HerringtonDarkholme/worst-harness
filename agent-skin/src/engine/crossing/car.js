@@ -50,7 +50,7 @@ fn drawn(which: i32, d: vec2f, zoom: f32, long: f32, mean: f32, lift: f32) -> ve
   let there = u.k[1].z; var stays = 1. - night; if (stays > 0.) { col = drawn(0, d, u.k[0].z, u.k[0].w, dot(textureSampleLevel(old, s, vec2f(.5), 12.).rgb, vec3f(.3, .5, .2)), u.k[3].z) * stays; }
   col += dark * night; let bright = textureSampleLevel(lights, edge, v.uv, 0.).rgb; var bloom = vec3f(0); for (var i = 2; i < 7; i++) { bloom += blurred(lights, edge, v.uv, f32(i)) * array(0., 0., .10, .09, .08, .07, .06)[i]; }
   var alpha = 1.; if (there > 0.) { let part = smoothstep(0., .5, there * 1.75 - far * .62 - .05 * noise(vec3f(atan2(d.y, d.x) * 9., 1., u.seed))); if (part > 0.) { col = mix(col, drawn(1, d, u.k[1].x, u.k[1].y, dot(textureSampleLevel(next, s, vec2f(.5), 12.).rgb, vec3f(.3, .5, .2)), u.k[3].w), part); } }
-  col += bright + bloom; alpha = 1. - smoothstep(.9, 1., u.r); let wet = min(1., u.a * 12.) * smoothstep(1., .82, u.r); return vec4f((encode(mix(col, soft(col), wet)) + dither(v.at.xy) * wet) * alpha, alpha); }
+  col += bright + bloom; alpha = 1. - smoothstep(.80, .97, u.r); let wet = min(1., u.a * 12.) * smoothstep(1., .82, u.r); return vec4f((encode(mix(col, soft(col), wet)) + dither(v.at.xy) * wet) * alpha, alpha); }
 `;
 
 export async function car({ hand, device, format, size, aspect, uniform, rand }) {

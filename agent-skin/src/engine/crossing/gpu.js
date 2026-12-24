@@ -43,11 +43,15 @@ export function createHand(device) {
     },
     /** A picture on the chip, with all its smaller sizes, so that it can be seen soft or from far away. */
     async picture(bitmap) {
-      const w = bitmap.width, h = bitmap.height, levels = Math.floor(Math.log2(Math.max(w, h))) + 1, tex = hand.texture(w, h, "rgba8unorm-srgb", T.COPY_DST, { mipLevelCount: levels });
-      device.queue.copyExternalImageToTexture({ source: bitmap }, { texture: tex, colorSpace: "srgb", premultipliedAlpha: false }, [w, h]); bitmap.close();
-      const enc = device.createCommandEncoder(); (await hand.shrink(tex))(enc); device.queue.submit([enc.finish()]); return tex;
+      const w = bitmap.width, h = bitmap.height, levels = Math.floor(Math.log2(Math.max(w, h))) + 1, tex = hand.texture(w, h, "rgba8unorm-srgb", T.COPY_DST, { mipLevelCount: levels }); await hand.again(tex, bitmap); return tex;
     },
-    dispose() { for (const x of kept) x.destroy(); kept.clear(); modules.clear(); halves.clear(); },
+    /** Another picture of the same size on the same texture. */
+    async again(tex, bitmap) {
+      const { width: w, height: h } = tex; let down = shrunk.get(tex); if (!down) shrunk.set(tex, (down = await hand.shrink(tex)));
+      device.queue.copyExternalImageToTexture({ source: bitmap }, { texture: tex, colorSpace: "srgb", premultipliedAlpha: false }, [w, h]); bitmap.close();
+      const enc = device.createCommandEncoder(); down(enc); device.queue.submit([enc.finish()]);
+    },
+    dispose() { for (const x of kept) x.destroy(); kept.clear(); modules.clear(); halves.clear(); shrunk.clear(); },
   };
-  const halves = new Map(); return hand;
+  const halves = new Map(), shrunk = new Map(); return hand;
 }

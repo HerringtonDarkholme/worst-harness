@@ -118,6 +118,7 @@ export function create(kit) {
   // What stands behind the glass is drawn once more, small and only this part of it, before the picture itself. Copying it out of the finished picture looks the same, but it makes the graphics chip put the whole picture away and fetch it again: 2 ms.
   const FINE = 0.6, region = new THREE.Vector4(), behind = new THREE.WebGLRenderTarget(2, 2, { depthBuffer: false }), none = new THREE.Camera(), hidden = [];
   const drawBehind = () => { const was = renderer.getRenderTarget(), auto = renderer.autoClear; for (const m of kit.scene.children) if (m.visible && m.renderOrder >= 8.2) { m.visible = false; hidden.push(m); } renderer.autoClear = false; renderer.setRenderTarget(behind); renderer.render(kit.scene, none); renderer.setRenderTarget(was); renderer.autoClear = auto; for (const m of hidden) m.visible = true; hidden.length = 0; };
+  kit.before?.push(() => { if (L) drawBehind(); });
   const glass = kit.shader(8.2, { map: { value: kit.maps.prism }, behind: { value: behind.texture }, region: { value: region }, foot: { value: new THREE.Vector4() }, face: { value: FACES.map((f) => new THREE.Vector4(...f)) }, turn: { value: new THREE.Matrix3() }, home: { value: new THREE.Vector3() }, enter: { value: new THREE.Vector3() }, leg: { value: V4(PATHS * (LEGS + 1)) }, line: { value: Array.from({ length: LINES }, () => new THREE.Vector3()) }, ratio: { value: 1 }, rest: { value: 1 }, white: { value: 0 }, lit: { value: 1 }, look: { value: new THREE.Vector2() }, lampAt: kit.air.u.lampAt, lampOn: kit.air.u.lampOn }, GLASS), U = glass.u;
 
   const stand = kit.shader(8.05, { foot: { value: new THREE.Vector2() }, at: { value: new THREE.Vector3() }, facing: { value: new THREE.Vector3(0, 1, 0) }, round_: { value: MIRROR.r }, lit: { value: 1 }, ratio: { value: 1 }, lampAt: kit.air.u.lampAt, lampOn: kit.air.u.lampOn }, STAND);
@@ -180,7 +181,7 @@ export function create(kit) {
       }
       { const s = busyNow > 2 ? 0.62 : 0.85; for (const C of light.rayC.value) C.w *= s; } light.fanK.value.set(0.62 + 0.36 * working, white, up, L.R / foot.u - 2); stand.u.lit.value = light.fanK.value.x;
       { const xs = CORNERS.filter((c) => out(M, c)[1] + home[1] < BASE + 14).map((c) => out(M, c)[0]); shade = { shift: ((Math.min(...xs) + Math.max(...xs)) / 2) * foot.u, wide: Math.max(0.25, (Math.max(...xs) - Math.min(...xs)) / (HALF * 2)) }; }
-      drawBehind(); return (moving = !!body.held || body.flash > 0.01 || Math.abs(body.vy) + Math.abs(body.vr) > 0.002 || Math.abs(body.look[0] - body.to[0]) + Math.abs(body.look[1] - body.to[1]) > 0.01);
+      return (moving = !!body.held || body.flash > 0.01 || Math.abs(body.vy) + Math.abs(body.vr) > 0.002 || Math.abs(body.look[0] - body.to[0]) + Math.abs(body.look[1] - body.to[1]) > 0.01);
     },
     dispose() { behind.dispose(); },
   };

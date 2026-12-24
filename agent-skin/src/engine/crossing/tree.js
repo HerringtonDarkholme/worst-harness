@@ -1,5 +1,6 @@
-// The way into the Tree. A breeze goes over the old picture and takes it away leaf by leaf: each one carries its piece of the picture on one side, leaves a hole of its own shape behind it,
-// full of light, and turns green as it flies. For a while they drift before a crown in the sun, for as long as it must be. Then the wind clears the air, and the old tree stands there.
+// The way into the Tree. The old picture turns out to be foliage: a breeze goes over it, and behind the breeze it is leaves, each with its piece of the picture on it, which turn green. They hang
+// there close together and move in the wind for as long as it must be. When the old tree is ready the wind takes them away, and every leaf leaves a hole of its own shape: behind it is the tree
+// itself, as it is at that moment. So nothing of the new world is drawn here, only its light falls on the leaves.
 import { COMMON, FULL } from "./gpu.js";
 import { createFlight } from "./flight.js";
 import { createSheets, LEAF } from "./sheets.js";
@@ -18,16 +19,15 @@ fn crown(p: vec2f) -> vec3f { let d = length(p - u.k[2].xy); let sway = vec2f(no
 @fragment fn leaves(v: Full) -> @location(0) vec4f { return vec4f(crown(vec2f((v.uv.x - .5) * u.aspect, .5 - v.uv.y)), 1.); }
 `;
 const SEE = `${COMMON} ${FULL}
-// k0: the way of the wind x, y, leaves across, down | k1, k2, k3: as in sheets.js, k3 y: how clear the new picture is, z: the time, w: how much light
-struct Seat { at: vec2f, lean: f32, leaves: f32, tile: f32, size: f32, more: vec2f }
-@group(0) @binding(1) var s: sampler; @group(0) @binding(2) var old: texture_2d<f32>; @group(0) @binding(3) var next: texture_2d<f32>; @group(0) @binding(4) var<storage, read> seats: array<Seat>; @group(0) @binding(5) var paint: texture_2d<f32>; @group(0) @binding(6) var edge: sampler; @group(0) @binding(7) var green: texture_2d<f32>;
+// k0: the way of the wind x, y, leaves across, down | k1, k2, k3: as in sheets.js, k3 z: how long the wind has been taking them
+struct Seat { at: vec2f, lean: f32, leaves: f32, tile: f32, size: f32, wakes: f32, none: f32 }
+@group(0) @binding(1) var s: sampler; @group(0) @binding(2) var old: texture_2d<f32>; @group(0) @binding(4) var<storage, read> seats: array<Seat>; @group(0) @binding(5) var paint: texture_2d<f32>; @group(0) @binding(6) var edge: sampler; @group(0) @binding(7) var green: texture_2d<f32>;
 fn sheet(q: vec2f, tile: f32) -> vec2f { return (vec2f(tile % 4., floor(tile / 4.)) + vec2f(q.x, -q.y) * .5 + .5) / vec2f(4., 3.); }
-@fragment fn see(v: Full) -> @location(0) vec4f { let p = vec2f((v.uv.x - .5) * u.aspect, .5 - v.uv.y); let n = vec2i(u.k[0].zw); let row = i32(floor((.5 - p.y) / ${CELL} + 1.)); var hole = 0.; var web = 0.; var sum = 0.; var shadow = 0.;
-  if (u.k[3].z < 1.8) { for (var y = -2; y <= 2; y++) { let r = row + y; if (r < 0 || r >= n.y) { continue; } let col = i32(floor((p.x + u.aspect * .5) / ${CELL} + 1. - .5 * f32(r & 1))); for (var x = -1; x <= 1; x++) { let c = col + x; if (c < 0 || c >= n.x) { continue; } let b = seats[r * n.x + c]; let d = p - b.at; let since = u.k[3].z - b.leaves; let w = exp(-dot(d, d) / ${(CELL * CELL * 0.45).toFixed(5)}); sum += w; web += w * smoothstep(.06, .34, since); shadow = max(shadow, exp(-dot(d - vec2f(.012, -.02) * since * 8., d - vec2f(.012, -.02) * since * 8.) / .0030) * smoothstep(0., .05, since) * smoothstep(.34, .10, since));
-    if (since > 0.) { let q = vec2f(d.x * cos(b.lean) + d.y * sin(b.lean), d.y * cos(b.lean) - d.x * sin(b.lean)) / b.size; if (max(abs(q.x), abs(q.y)) < .985) { hole = max(hole, textureSampleLevel(paint, edge, sheet(q, b.tile), 1.).a * smoothstep(0., .07, since)); } } } } } else { web = 1.; sum = 1.; }
-  let open = max(hole, smoothstep(.02, .98, web / max(sum, .0001))); var col = vec3f(0.); if (open < 1.) { col = textureSampleLevel(old, s, v.uv, 0.).rgb * (1. - .38 * shadow); let warm = smoothstep(0., 1., web / max(sum, .0001)); col += vec3f(.30, .28, .12) * warm * .5; }
-  if (open > 0.) { let clear = u.k[3].y; var light = textureSampleLevel(green, edge, v.uv, 0.).rgb * u.k[3].w; if (clear > 0.) { let k = clamp(clear * 1.5 - .5 * length((p - u.k[2].xy) * vec2f(.7, 1.)), 0., 1.); let e = k * k * (3. - 2. * k); light = mix(light, blurred(next, s, v.uv, 6.2 * pow(1. - e, 1.5)), smoothstep(0., .62, e)); } col = mix(col, light, open); }
-  let alpha = 1. - smoothstep(.88, 1., u.r); let live = min(1., u.a * 12.) * smoothstep(1., .8, u.r); return vec4f((encode(mix(col, soft(col), live)) + dither(v.at.xy) * live) * alpha, alpha); }
+@fragment fn see(v: Full) -> @location(0) vec4f { let p = vec2f((v.uv.x - .5) * u.aspect, .5 - v.uv.y); let n = vec2i(u.k[0].zw); let row = i32(floor((.5 - p.y) / ${CELL} + 1.)); var hole = 0.; var web = 0.; var sum = 0.; var shadow = 0.; var under = 0.; let leaving = u.k[3].z > 0.;
+  if (u.k[3].z < 1.8) { for (var y = -2; y <= 2; y++) { let r = row + y; if (r < 0 || r >= n.y) { continue; } let col = i32(floor((p.x + u.aspect * .5) / ${CELL} + 1. - .5 * f32(r & 1))); for (var x = -1; x <= 1; x++) { let c = col + x; if (c < 0 || c >= n.x) { continue; } let b = seats[r * n.x + c]; let d = p - b.at; let since = u.k[3].z - b.leaves; let w = exp(-dot(d, d) / ${(CELL * CELL * 0.45).toFixed(5)}); sum += w; under += w * smoothstep(0., .32, u.a - b.wakes); web += w * smoothstep(.06, .34, since); shadow = max(shadow, exp(-dot(d - vec2f(.012, -.02) * since * 8., d - vec2f(.012, -.02) * since * 8.) / .0030) * smoothstep(0., .05, since) * smoothstep(.34, .10, since));
+    if (leaving && since > 0.) { let q = vec2f(d.x * cos(b.lean) + d.y * sin(b.lean), d.y * cos(b.lean) - d.x * sin(b.lean)) / b.size; if (max(abs(q.x), abs(q.y)) < .985) { hole = max(hole, textureSampleLevel(paint, edge, sheet(q, b.tile), 1.).a * smoothstep(0., .07, since)); } } } } } else { web = 1.; sum = 1.; }
+  let open = select(0., max(hole, smoothstep(.02, .98, web / max(sum, .0001))), leaving); if (!leaving) { shadow = 0.; } let deep = under / max(sum, .0001); var col = vec3f(0.); if (open < 1.) { col = textureSampleLevel(old, s, v.uv, 0.).rgb * (1. - .55 * deep); if (deep > 0.) { col = mix(col, textureSampleLevel(green, edge, v.uv, 0.).rgb * vec3f(.10, .13, .085), smoothstep(.25, 1., deep)); } }
+  let over = 1. - smoothstep(.88, 1., u.r); let alpha = max(1. - open, .34 * shadow * open) * over; return vec4f((encode(col) + dither(v.at.xy)) * (1. - open) * over, alpha); }
 `;
 
 export async function tree({ hand, device, format, size, aspect, uniform, rand, turn = 0 }) {
@@ -38,17 +38,22 @@ export async function tree({ hand, device, format, size, aspect, uniform, rand, 
   const seats = new Float32Array(MID * 8), all = Array.from({ length: N }, (_, i) => { const b = own(); b.kind = i < FAR ? 0 : i < FAR + MID ? 1 : 2; b.bend = [...b.full];
     if (b.kind !== 1) { b.p[2] = b.kind ? between(0.72, 0.95) : between(-1.5, -0.5); b.size = b.kind ? between(0.075, 0.105) : between(0.022, 0.034); b.late = groups[b.group].late + (rand() - 0.5) * 0.5; return b; }
     // it lies in the old picture, and goes when the wind has come so far
-    const k = i - FAR, x = k % across, y = Math.floor(k / across), at = [(x - 0.5 + 0.5 * (y & 1) + (rand() - 0.5) * 0.35) * CELL - aspect / 2, 0.5 - (y - 0.5 + (rand() - 0.5) * 0.35) * CELL], line = (at[0] * way[0] + at[1] * way[1]) / (Math.abs(way[0]) * aspect + Math.abs(way[1])) + 0.5, lean = Math.atan2(way[1], way[0]) - Math.PI / 2 + (rand() - 0.5) * 2.2;
-    b.held = true; b.size = SIZE * between(0.88, 1.14); b.leaves = Math.max(0.03, 0.06 + 0.66 * line + 0.07 * Math.sin(at[1] * 7 + phase) + 0.05 * Math.sin(at[0] * 9 + at[1] * 4 + phase * 2) + (rand() - 0.5) * 0.16); b.p = [...at, 0]; b.q = turned(0, 0, 1, lean); b.bend = [0.02, 0.02]; b.more = [...at, lean, 1]; b.v = [0, 0, 0]; seats.set([...at, lean, b.leaves, b.tile, b.size, 0, 0], k * 8); return b; });
+    const k = i - FAR, x = k % across, y = Math.floor(k / across), at = [(x - 0.5 + 0.5 * (y & 1) + (rand() - 0.5) * 0.35) * CELL - aspect / 2, 0.5 - (y - 0.5 + (rand() - 0.5) * 0.35) * CELL], line = (at[0] * way[0] + at[1] * way[1]) / (Math.abs(way[0]) * aspect + Math.abs(way[1])) + 0.5, lean = Math.atan2(way[1], way[0]) - Math.PI / 2 + (rand() + rand() - 1) * 2.6;
+    b.held = b.hangs = true; b.size = SIZE * between(0.86, 1.24); b.wakes = Math.max(0, 0.02 + 0.52 * line + 0.05 * Math.sin(at[1] * 7 + phase) + (rand() - 0.5) * 0.10); b.lean = lean; b.deep = rand() * 0.10; b.shade = (0.20 + 0.62 * (b.deep / 0.10) ** 1.3) * (0.62 + 0.62 * Math.exp(-Math.hypot(at[0] - sun[0], at[1] - sun[1]) * 1.5)); b.leaves = Math.max(0.02, 0.04 + 0.62 * line + 0.07 * Math.sin(at[1] * 7 + phase) + 0.05 * Math.sin(at[0] * 9 + at[1] * 4 + phase * 2) + (rand() - 0.5) * 0.16); b.p = [...at, 0]; b.q = turned(0, 0, 1, lean); b.bend = [0.02, 0.02]; b.more = [...at, lean, 1]; b.v = [0, 0, 0]; seats.set([...at, lean, b.leaves, b.tile, b.size, b.wakes, 0], k * 8); return b; });
   const store = hand.buffer(seats.byteLength), air = createFlight({ all, groups, way, aspect, rand, fall: 0.13, back: 0.40 }); device.queue.writeBuffer(store, 0, seats);
   const green = hand.texture(size[0] / 4, size[1] / 4), [flock, see, leaves] = await Promise.all([createSheets({ hand, device, format, uniform, count: N, size, kind: LEAF, atlas }), hand.draw(SEE, { fragment: "see", format, samples: 4, depth: "read" }), hand.draw(CROWN, { fragment: "leaves", format: "rgba16float" })]), grown = hand.bind(leaves, { 0: uniform, 5: flock.paint, 6: hand.clamp }); let seen;
   return {
-    cover: 1.05, reveal: 1.15, early: 0.95,
-    pictures(old, next) { flock.bind(next, old); seen = hand.bind(see, { 0: uniform, 1: hand.linear, 2: old, 3: next, 4: store, 5: flock.paint, 6: hand.clamp, 7: green }); },
+    cover: 0.95, reveal: 1.55, early: 0.95, wants: "light",
+    pictures(old, next) { flock.bind(next, old); seen = hand.bind(see, { 0: uniform, 1: hand.linear, 2: old, 4: store, 5: flock.paint, 6: hand.clamp, 7: green }); },
     clock(s, k) {
-      const a = s.t / this.cover, blow = 0.95 + 0.35 * ease(a / 0.5) - 0.60 * ease((a - 1.0) / 1.0) + 2.3 * ease(s.r / 0.45);
-      for (const b of all) if (b.leaves !== undefined) { const since = s.t - b.leaves; if (since < 0) continue; if (b.held) { b.held = false; b.v = [way[0] * 0.25, way[1] * 0.25 + 0.05, 0.75]; b.w = [-way[1] * -5.5, -way[0] * -5.5 * -1, (rand() - 0.5) * 3]; } const x = ease(since / 0.45); b.bend = b.full.map((v) => 0.02 + v * x); b.more[3] = since > 1.0 ? 0 : 1 - ease((since - 0.16) / 0.55); }
-      air.fly(s.t, s.dt, blow, s.r < 0.02); const light = [sun[0] * 1.2, sun[1] * 1.2, -0.55]; air.shade(light); air.pack(flock); k.set([...way, across, down, 0.2 / 60, -0.55, 0, 0, ...sun, 0, 1 - ease((s.r - 0.38) / 0.36), ease(s.r / 0.5), ease((s.r - 0.02) / 0.78), s.t, 1]);
+      const { t, a, since: gone } = s, blow = 0.75 + 0.25 * ease(a) + (gone < 0 ? 0 : 2.5 * ease(gone / 0.7));
+      for (const b of all) if (b.leaves !== undefined) {
+        const since = gone < 0 ? -1 : gone - b.leaves, up = ease((a - b.wakes) / 0.34); if (b.more[3]) b.more[3] = Math.max(0, 1 - ease((a - b.wakes - 0.06) / 0.42));
+        if (since < 0) { // it hangs there, and the wind goes through it in waves
+          const wave = 0.5 + 0.5 * Math.sin(t * 2.6 - (b.more[0] * way[0] + b.more[1] * way[1]) * 5 + phase), stir = up * (0.25 + 0.75 * wave * wave), x = stir * (0.30 * Math.sin(t * 3.1 + b.phase) - 0.22), y = stir * 0.34 * Math.sin(t * 2.3 + b.phase * 2), z = b.lean + stir * 0.10 * Math.sin(t * 2.7 + b.phase);
+          const c = [x, y, z].map((v) => Math.cos(v / 2)), n = [x, y, z].map((v) => Math.sin(v / 2)); b.q = [n[0] * c[1] * c[2] + c[0] * n[1] * n[2], c[0] * n[1] * c[2] - n[0] * c[1] * n[2], c[0] * c[1] * n[2] + n[0] * n[1] * c[2], c[0] * c[1] * c[2] - n[0] * n[1] * n[2]]; b.p[2] = up * (b.deep + 0.012 * stir); b.light = b.shade * (0.90 + 0.16 * wave); b.bend = b.full.map((v) => 0.02 + v * 0.75 * up); continue; }
+        if (b.held) { b.held = false; b.v = [way[0] * 0.35, way[1] * 0.35 + 0.06, 0.85]; b.w = [way[1] * 5.5, way[0] * 5.5, (rand() - 0.5) * 3]; } }
+      air.fly(s.t, s.dt, blow, s.r < 0.02); const light = [sun[0] * 1.2, sun[1] * 1.2, -0.55]; air.shade(light); air.pack(flock); k.set([...way, across, down, 0.2 / 60, -0.55, 0, 0, ...sun, 0, 1 - ease((s.r - 0.80) / 0.20), ease(a), 0, gone, 0]);
     },
     frame(enc, view) {
       hand.pass(enc, green.createView(), leaves, grown); flock.blur(enc, FAR + MID, NEAR); const p = enc.beginRenderPass({ colorAttachments: [{ view: wide, resolveTarget: view, loadOp: "clear", storeOp: "discard", clearValue: [0, 0, 0, 0] }], depthStencilAttachment: { view: depth, depthLoadOp: "clear", depthStoreOp: "discard", depthClearValue: 1 } });

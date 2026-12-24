@@ -113,7 +113,7 @@ export function createStage({ renderer, still, ink }) {
       boil.forEach((v, i) => { u.boil.value[i] = still ? 0 : v; }); u.spin.value = spin; steam.forEach((v, i) => { u.pots.value[i].w = v; }); lamps.forEach((v, i) => { u.lamps.value[i].w = i ? v * 0.3 : v; }); move?.(L); late.update(quiet);
     },
     /** The goal is reached: the festive dish and the arm that brings it are needed next. */ hurry() { dishes.want(); arms.arms.give.want(); },
-    render() {
+    /** Everything is drawn anew */ again() { wake = true; was = ""; }, render() {
       const before = renderer.autoClear; renderer.autoClear = false; let sum = 0; for (const m of ink.scene.children) if (m.visible) { const p = m.position, s = m.scale; sum = (sum * 31 + (m.material.map?.id ?? 0) * 7 + (m.material.map?.version ?? 0) + (m.userData.drawn ?? 0) * 13 + p.x * 3.1 + p.y * 5.3 + s.x * 1.7 + s.y * 2.9 + m.material.opacity * 11.3 + m.id) % 1e9; } const sign = `${sum}`, wet = sign !== was; was = sign;
       const go = (scene, cam, into) => { renderer.setRenderTarget(into); renderer.render(scene, cam); };
       if (wet) { renderer.setRenderTarget(inked); renderer.setClearColor(0, 0); renderer.clear(); go(ink.scene, ink.camera, inked); renderer.setClearColor(0, 1); } if (wake && now) { go(table, camera, laid); stage.passes.table++; } if ((wet || wake) && now) { go(print, camera, printed); stage.passes.print++; } wake = false;

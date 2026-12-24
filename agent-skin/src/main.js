@@ -1,6 +1,7 @@
 import "./style.css";
 import "./engine/guide.css";
 import { createAudio } from "./audio.js";
+import { ready } from "./engine/ready.js";
 import { createGame } from "./core.js";
 import { createDemo } from "./demo.js";
 import { createFilm, isFilm } from "./film.js";
@@ -32,9 +33,9 @@ const start = async () => {
   game.act = (act, payload) => { if (act === "fight" && !isRpg) { if (told) return; told = true; } return fight(act, payload); };
   // What is on the screen, and how a theme gets there. `prepare` reads models that a theme uses up while it runs.
   const page = {
-    theme: null, canvas: null, gl: null, changing: false,
+    theme: null, canvas: null, gl: null, changing: false, /* while it changes: the next theme plays already, unseen (next.js) */ behind: false, warm: 0, drew: null,
     /** late(): nobody waits for it any more, so it must not appear. */
-    async load(n, late = () => false) { await files?.need(n); const m = await THEMES[n](); await m.prepare?.(); if (late()) throw new Error(`${n} came too late.`); guard.clear(n); return guard.adopt(m.mount({ root, game, audio })); },
+    async load(n, late = () => false) { await files?.need(n); const m = await THEMES[n](); await m.prepare?.(); if (late()) throw new Error(`${n} came too late.`); guard.clear(n); const t = guard.adopt(await m.mount({ root, game, audio })); await ready(t, late).catch((error) => guard.report("ready", error)); if (late()) throw new Error(`${n} came too late.`); return t; },
     /** One step and one picture. What fails in them is written down, and the rest goes on: see engine/guard.js. */ update(dt) { guard.frame(page.theme, dt); }, render() { guard.attempt("picture", page.theme.render); },
     seat(t) { page.theme = t; page.canvas = document.querySelector("#game canvas"); page.gl = page.canvas?.getContext("webgl2"); syncs = []; shown = performance.now(); },
   };
@@ -45,14 +46,15 @@ const start = async () => {
     const chip = !!document.createElement("canvas").getContext("webgl2"); skinFailed(chip ? `${error.message.replace(/\.?$/, ".")} Without it nothing can begin.` : ""); // without words: src/index.html has those about WebGL
     return;
   }
-  const step = (dt) => { if (page.changing) return; guard.attempt("agent", () => agent.update(dt)); guard.attempt("weave", () => weave.update(dt)); page.update(dt); };
+  const step = (dt) => { if (page.changing) { if (page.behind) page.update(dt); return; } guard.attempt("agent", () => agent.update(dt)); guard.attempt("weave", () => weave.update(dt)); page.update(dt); };
   // At most one picture waits while the chip draws another. Otherwise they queue up, and a typed key is seen several pictures late.
   const busy = () => { const { gl } = page; if (performance.now() - shown > 1000) { for (const q of syncs) gl.deleteSync(q); syncs = []; } while (syncs.length && gl.clientWaitSync(syncs[0], 0, 0) !== gl.TIMEOUT_EXPIRED) gl.deleteSync(syncs.shift()); return syncs.length > 1; };
   const frame = (now) => {
-    requestAnimationFrame(frame); if (skin.paused || page.changing) { last = now; return; } if (busy()) return; const begun = performance.now();
+    requestAnimationFrame(frame); if (skin.paused || (page.changing && !page.behind)) { last = now; return; } if (busy()) return; const begun = performance.now();
     const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); /* the first frame can be stamped before the page was ready */ last = now;
     for (let left = dt; left > 0; left -= 0.05) step(Math.min(0.05, left)); // no step longer than the scenes can take
-    const { theme, gl } = page; page.render(); const t = performance.now(); counted(page, (t - shown) / 1000, (t - begun) / 1000); shown = t;
+    for (let n = 0; n < 2 && page.warm > 0; n++) { page.warm -= 0.05; page.update(0.05); }
+    const { theme, gl } = page; page.render(); const t = performance.now(); if (!game.theme?.busy) counted(page, (t - shown) / 1000, (t - begun) / 1000); shown = t; page.drew?.();
     if (gl) { syncs.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)); gl.flush(); }
   };
   // `skin` lets a recorder step time exactly: skin.paused = true; skin.advance(12); skin.render().

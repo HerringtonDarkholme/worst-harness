@@ -61,7 +61,7 @@
 - [ ] Task done: several versions, none twice in a row
 - [ ] Goal reached: the rare, big one
 - [ ] Compaction: a scene of its own, and a new place after it
-- [ ] The way in: every theme brings an element of its own that its world is made of (water, leaves, a cloth, a television that is switched over, panes of its own glass, blocks that are dug away). It is one file in `src/engine/crossing` and its name in `variants.js`. It covers the old picture, holds as long as the new world needs without looking stuck, and ends exactly on the new picture. Look at a single thing of it large first. Until it is there the old picture comes loose as grains; that is a stopgap, a finished theme does not use it
+- [ ] The way in: every theme brings an element of its own that its world is made of (water, leaves, a cloth, a television that is switched over, panes of its own glass, blocks that are dug away). It is one file in `src/engine/crossing` and its name in `variants.js`. It covers the old picture, holds as long as the new world needs without looking stuck, and opens onto the new world itself: where that is to be seen the picture of the way in is clear, never a photograph of the world (`stage.js`). One idea and one movement: no second act, no scene of its own in between, no empty moment. Look at a single thing of it large first. Until it is there the old picture comes loose as grains; that is a stopgap, a finished theme does not use it
 
 ## 5. World
 - [ ] Made of parts, composed with `src/engine/weave.js`

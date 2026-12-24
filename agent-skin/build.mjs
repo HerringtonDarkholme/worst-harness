@@ -3,8 +3,10 @@
 //                           Their names carry a hash of what is in them, so they may be kept for ever. What belongs to which theme stands in the page (src/engine/files.js).
 import { context, build } from "esbuild";
 import { createHash } from "node:crypto";
+import { gzipSync } from "node:zlib";
+import { packed } from "./src/engine/models.mjs";
 import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
-import { basename, extname, relative, resolve } from "node:path";
+import { basename, dirname, extname, relative, resolve } from "node:path";
 
 const out_dir = process.argv.includes("--out") ? process.argv[process.argv.indexOf("--out") + 1] : process.env.OUT ?? "dist"; // set OUT, or say --out page, to build somewhere else without touching dist
 const split = process.argv.includes("--split");
@@ -86,12 +88,18 @@ const APART = ["tree", "encore"], apart = {
 };
 
 // `import code from "worker:./worker.js"` gives a script for a worker as text, with everything that it needs, because the page is a single file.
+// `import script from "ways:./variants.js"` gives a function: script("tree") is the code of the worker beside that list, with this one way of it. In a page of several files each way is a file of its own,
+// so a change reads 10 to 250 KB instead of all 670. In the single page there is one code with all of them, and script.names has one name for it.
 const worker = {
   name: "worker",
   setup(b) {
-    b.onResolve({ filter: /^worker:/ }, (a) => ({ path: resolve(a.resolveDir, a.path.slice(7)), namespace: "worker" }));
+    b.onResolve({ filter: /^worker:/ }, (a) => { const [path, way] = a.path.slice(7).split("#"); return { path: resolve(a.resolveDir, path), namespace: "worker", pluginData: way, suffix: way ? `#${way}` : "" }; });
+    b.onResolve({ filter: /^ways:/ }, (a) => ({ path: resolve(a.resolveDir, a.path.slice(5)), namespace: "ways" }));
+    const waysOf = async (path) => { const text = await readFile(path, "utf8"), from = Object.fromEntries([...text.matchAll(/^import \{ (\w+) \} from ("[^"]+");/gm)].map(([, n, f]) => [n, f])); return Object.fromEntries([.../VARIANTS = \{(.*)\}/s.exec(text)[1].matchAll(/"?([\w-]+)"?(?:: (\w+))?/g)].map(([, n, own = n]) => { if (!from[own]) throw new Error(`${path}: ${n} is not imported.`); return [n, `import { ${own} } from ${from[own]}; export const VARIANTS = { ${JSON.stringify(n)}: ${own} };`]; })); };
+    b.onLoad({ filter: /.*/, namespace: "ways" }, async (a) => { const out = gone.map((w) => PLACES[w][3] ?? PLACES[w][0]), names = split ? Object.keys(await waysOf(a.path)).filter((n) => !out.includes(n)) : ["all"]; return { resolveDir: dirname(a.path), watchFiles: [a.path], contents: `const WAYS = { ${names.map((n) => `${JSON.stringify(n)}: () => import("worker:./worker.js${split ? `#${n}` : ""}")`).join(", ")} };\nexport default Object.assign((name) => (${split ? "WAYS[name] ?? WAYS.motes" : "WAYS.all"})().then((m) => m.default), { names: Object.keys(WAYS) });` }; });
     b.onLoad({ filter: /.*/, namespace: "worker" }, async (a) => {
-      const { outputFiles, metafile } = await build({ entryPoints: [a.path], bundle: true, minify: true, format: "iife", write: false, metafile: true, loader: { ".webp": "binary" }, plugins: [without] });
+      const way = a.pluginData, one = { name: "one", setup(b) { if (way) b.onLoad({ filter: /[\\/]variants\.js$/ }, async (v) => ({ contents: (await waysOf(v.path))[way], resolveDir: dirname(v.path) })); } };
+      const { outputFiles, metafile } = await build({ entryPoints: [a.path], bundle: true, minify: true, format: "iife", write: false, metafile: true, loader: { ".webp": "binary" }, plugins: [one, without] });
       return { contents: outputFiles[0].text, loader: "text", watchFiles: Object.keys(metafile.inputs).map((f) => resolve(f)) };
     });
   },
@@ -108,15 +116,19 @@ const licences = async (inputs) => {
 
 // ---- the page in several files
 // Not needed for the first picture of a theme: read by the theme itself, later or never. A name that is missing here only makes the start wait for it.
-const LATER = [/^assets\/season\/(?!cg-morning|sprite\.|wind\.|faces\.|chibi\.|street-(morning|mask)|shop-mask)/, // the season's own list: src/themes/season/assets.js
+const LATER = [/(?:^|\/)assets\/season\/(?!cg-morning|sprite\.|wind\.|faces\.|chibi\.|street-(morning|mask)|shop-mask)/, // the season's own list: src/themes/season/assets.js. The website builds in a copy whose assets lie elsewhere, so the way may begin with anything
   /^src\/themes\/tree\/(plates\/(spring|autumn|winter)-|plates\/leaves-autumn|things\/pictures\/limb-|animals\/pictures\/((raven|nightingale|hummingbird|robin)-|owl-feet-(autumn|winter)))/, // the tree begins in summer, with the owl
   /^src\/themes\/encore\/pictures\/(liz-(head|tail|walk-[ab])|zip-open|fragile|sticker|note)\./]; // what comes by chance, or with the first tool
+// Read by the theme with import(), and needed before its first picture all the same.
+const SOON = [/cockpit\/world\/thin-worker\.js$/];
 // Only needed in a window of this shape (src/themes/kitchen-top/stage.js and the loading scene in src/index.html).
 const SHAPE = [[/kitchen-top\/tall/, "(max-aspect-ratio: 1660/1000)"], [/kitchen-top\/mid/, "(min-aspect-ratio: 1661/1000) and (max-aspect-ratio: 2042/1000)"], [/kitchen-top\/wide/, "(min-aspect-ratio: 2043/1000)"]];
 const FOLDER = { "kitchen-top": "kitchen" }; // themes whose folder has another name than src/main.js gives them
 const stored = new Map(); // address -> {source, bytes}
+// Models are written packed, about half as big: hardly any file host packs them on its own. The page unpacks them itself (src/engine/files.js, pack.js).
+const CARS = /(^|\/)vehicles\/(gt|mid|fastback)\.glb$/, model = async (raw, path) => [gzipSync(raw, { level: 9 }), gzipSync(await packed(new Uint8Array(raw), { lean: CARS.test(path.replaceAll("\\", "/")) }), { level: 9 })].sort((a, b) => a.length - b.length)[0];
 const beside = async (path) => {
-  const data = await readFile(path), ext = extname(path), url = `a/${basename(path, ext)}-${createHash("sha256").update(data).digest("base64url").replace(/[-_]/g, "").slice(0, 10)}${ext}`;
+  const raw = await readFile(path), data = extname(path) === ".glb" ? await model(raw, path) : raw, ext = extname(path), url = `a/${basename(path, ext)}-${createHash("sha256").update(data).digest("base64url").replace(/[-_]/g, "").slice(0, 10)}${ext}`;
   if (!stored.has(url)) { stored.set(url, { source: relative(".", path).replaceAll("\\", "/"), bytes: data.length }); await mkdir(`${out_dir}/a`, { recursive: true }); await writeFile(`${out_dir}/${url}`, data); } return url;
 };
 const several = {
@@ -132,7 +144,7 @@ const several = {
       const web = (path) => relative(out_dir, path).replaceAll("\\", "/"), reach = (path, all = false, seen = new Set()) => { if (seen.has(path)) return seen; seen.add(path); for (const i of outputs[path].imports) if ((all || i.kind === "import-statement") && outputs[i.path]) reach(i.path, all, seen); return seen; };
       const start = Object.keys(outputs).find((o) => outputs[o].entryPoint === "src/main.js"), first = reach(start), css = Object.keys(outputs).filter((o) => o.endsWith(".css")).sort((a, b) => (outputs[b].entryPoint === "src/main.js") - (outputs[a].entryPoint === "src/main.js"));
       // The address of each file stands in the code of the chunks that use it. more: what a theme itself reads with import(), after its first picture
-      const files = {}; for (const o of Object.keys(outputs)) { const theme = /^src\/themes\/([\w-]+)\/index\.js$/.exec(outputs[o].entryPoint)?.[1]; if (!theme || !o.endsWith(".js")) continue; const mine = [...reach(o)].filter((c) => !first.has(c)), more = [...reach(o, true)].filter((c) => !first.has(c) && !mine.includes(c)), words = (l) => l.map((c) => of(c).text).join("\n"), text = words(mine), after = words(more); files[FOLDER[theme] ?? theme] = [...mine.map((c) => [web(c), outputs[c].bytes]), ...more.map((c) => [web(c), outputs[c].bytes, "later"]), ...[...stored].sort(([a], [b]) => (a < b ? -1 : 1)).filter(([url]) => text.includes(url) || after.includes(url)).map(([url, { source, bytes }]) => [url, bytes, !text.includes(url) || SOUNDS[extname(url)] || LATER.some((l) => l.test(source)) ? "later" : SHAPE.find(([l]) => l.test(source))?.[1]].filter(Boolean)).sort((x, y) => (x[2] === "later") - (y[2] === "later"))]; }
+      const files = {}; for (const o of Object.keys(outputs)) { const theme = /^src\/themes\/([\w-]+)\/index\.js$/.exec(outputs[o].entryPoint)?.[1]; if (!theme || !o.endsWith(".js")) continue; const mine = [...reach(o)].filter((c) => !first.has(c)), more = [...reach(o, true)].filter((c) => !first.has(c) && !mine.includes(c)), words = (l) => l.map((c) => of(c).text).join("\n"), text = words(mine), after = words(more); files[FOLDER[theme] ?? theme] = [...mine.map((c) => [web(c), outputs[c].bytes]), ...more.map((c) => [web(c), outputs[c].bytes, ...(Object.keys(outputs[c].inputs).some((i) => SOON.some((l) => l.test(i))) ? [] : ["later"])]), ...[...stored].sort(([a], [b]) => (a < b ? -1 : 1)).filter(([url]) => text.includes(url) || after.includes(url)).map(([url, { source, bytes }]) => [url, bytes, !text.includes(url) || SOUNDS[extname(url)] || LATER.some((l) => l.test(source)) ? "later" : SHAPE.find(([l]) => l.test(source))?.[1]].filter(Boolean)).sort((x, y) => (x[2] === "later") - (y[2] === "later"))]; }
       let page = html; for (const [mark, file] of html.matchAll(/%(loading\/[\w-]+\.webp)%/g)) page = page.replace(mark, await beside(resolve("assets", file)));
       // Only the pictures of the scene that is on are read: the others lie in sections that are not shown.
       page = page.replaceAll("<img ", '<img loading="lazy" ').replace("/*CSS*/", () => css.map((c) => of(c).text).join("\n")).replace('<script type="module">/*JS*/</script>', () => `<script type="application/json" id="files">${JSON.stringify(files)}</script>\n${[...first].filter((c) => c !== start).map((c) => `<link rel="modulepreload" href="${web(c)}">\n`).join("")}<script type="module" src="${web(start)}"></script>`);

@@ -1,6 +1,6 @@
 // How petals and leaves fly: the wind pushes against their flat side, they glide along it, roll over now slower and now quicker, and come in groups with gaps between them.
 //   const air = createFlight({ all, groups, way, aspect })     air.fly(t, dt, blow, open)     air.shade(sun)     air.pack(flock)
-// One of `all`: { kind: 0 far, 1 middle, 2 near; group, off, p, v, q, w, size, tile, bend, light, drag, axis, rate, phase, late: when it comes in, or `held` while it is not in the air yet }
+// One of `all`: { kind: 0 far, 1 middle, 2 near; group, off, p, v, q, w, size, tile, bend, light, drag, axis, rate, phase, late: when it comes in, or `held` while it is not in the air yet (not seen either, unless it `hangs`) }
 import { EYE as D } from "./sheets.js";
 
 export function createFlight({ all, groups, way, aspect, rand, fall = 0.05, back = 1 }) {
@@ -20,6 +20,6 @@ export function createFlight({ all, groups, way, aspect, rand, fall = 0.05, back
     } },
     /** One that stands between another and the sun takes a little of its light. Every second picture is enough. */
     shade(S) { if (turns++ % 2) return; const near = middle.filter((b) => !b.held && !b.gone); for (const a of near) { const l = Math.hypot(S[0] - a.p[0], S[1] - a.p[1], S[2]), to = [(S[0] - a.p[0]) / l, (S[1] - a.p[1]) / l, S[2] / l]; let light = 1; for (const b of near) { if (b === a) continue; const d = [b.p[0] - a.p[0], b.p[1] - a.p[1], b.p[2] - a.p[2]], along = d[0] * to[0] + d[1] * to[1] + d[2] * to[2]; if (along < 0.01 || along > 0.35) continue; const off = (d[0] ** 2 + d[1] ** 2 + d[2] ** 2 - along * along) / (b.size * b.size); if (off < 4) light *= 1 - 0.55 * Math.exp(-off * 1.4) * (1 - along / 0.35); } a.light = Math.max(0.42, light); } },
-    pack(flock) { order.sort((a, b) => all[a].p[2] - all[b].p[2]); order.forEach((k, i) => { const b = all[k], f = D / (D - b.p[2]); flock.data.set([...b.p, b.gone || b.held ? 0 : b.size, ...b.q, b.v[0] * f, b.v[1] * f, b.tile, b.phase / 6.3, ...b.bend, b.kind === 0 ? Math.min(1, -b.p[2] / 1.5) : 0, b.light, ...(b.more ?? [0, 0, 0, 0])], i * 20); }); flock.write(); },
+    pack(flock) { order.sort((a, b) => all[a].p[2] - all[b].p[2]); order.forEach((k, i) => { const b = all[k], f = D / (D - b.p[2]); flock.data.set([...b.p, b.gone || (b.held && !b.hangs) ? 0 : b.size, ...b.q, b.v[0] * f, b.v[1] * f, b.tile, b.phase / 6.3, ...b.bend, b.kind === 0 ? Math.min(1, -b.p[2] / 1.5) : 0, b.light, ...(b.more ?? [0, 0, 0, 0])], i * 20); }); flock.write(); },
   };
 }

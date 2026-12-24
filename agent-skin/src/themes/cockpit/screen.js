@@ -86,7 +86,7 @@ export function createScreen({ renderer, out, me, crew, calm = 1 }) {
         const at = { tx: p.x, ty: p.y - sign.h * 0.3, w: sign.w - 10, h: sign.h - 8 }, hit = screen.items.some((i) => !i.hidden && Math.abs(i.tx - at.tx) < (i.w + at.w) / 2 && Math.abs(i.ty - at.ty) < (i.h + at.h) / 2); if (!hit && at.ty < bottom - 4 && at.ty > words.top.h && q) { sign.m.visible = true; lay(sign.m, at.tx, at.ty); } }
     },
     /** Every second picture at most, and slower when nothing happens. With reduced motion only when something has changed. */
-    draw(frame) {
+    again() { stale = true; }, draw(frame) {
       if (!on || !view) return false; const lively = view.busy || view.waiting || agents.length || pointed; if (still ? moved < 0 && seen.far < 60 : seen.far < (lively ? 0.03 : 0.062) && !stale) return false; if (frame % 2 && !stale) return false; stale = false; seen.far = 0;
       renderer.setRenderTarget(far); renderer.render(scene, eye); if (inset.visible && seen.near > 0.075) { seen.near = 0; follow(); renderer.setRenderTarget(near); renderer.render(scene, side); } renderer.setRenderTarget(page); renderer.render(stage, lens); return true;
     },

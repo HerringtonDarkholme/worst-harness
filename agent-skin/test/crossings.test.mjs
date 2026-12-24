@@ -9,6 +9,12 @@ test("every theme has a way in of its own, the grains are only for one that is n
   const [main, list] = await Promise.all([read("main.js"), read("engine/crossing/variants.js")]), themes = [...main.slice(main.indexOf("const THEMES = {")).split("\n")[0].matchAll(/"?([\w-]+)"?: (?:async )?\(\)/g)].map((m) => m[1]).filter((n) => n !== "rpg") /* the first of all, no longer offered */, named = Object.fromEntries(/VARIANTS = \{(.*)\}/.exec(list)[1].split(",").map((x) => x.split(":").map((y) => y.trim().replaceAll('"', ""))).map(([a, b = a]) => [a, b]));
   assert.ok(themes.length >= 10, `${themes}`); for (const t of themes) assert.ok(named[t] && named[t] !== "motes", t); assert.ok(named.motes);
 });
+test("no way in shows a photograph of the new world as if it were the world", async () => {
+  const [main, next, stage] = await Promise.all([read("main.js"), read("next.js"), read("engine/crossing/stage.js")]);
+  for (const n of ["abyss", "blocks", "car", "encore", "kitchen", "pixel", "season", "tower", "town", "tree"]) { // what takes no pictures of it all the time may only take its light, and has to leave the world behind it to be seen
+    const code = await read(`engine/crossing/${n}.js`), wants = /wants: "(\w+)"/.exec(code)?.[1] ?? "live"; assert.ok(["live", "light", "nothing"].includes(wants), n); if (wants !== "live") assert.ok(!/(blurred|Level)\(next\b/.test(code), `${n} draws the new world itself`); }
+  assert.match(stage, /act\.wants \?\? "live"/); assert.match(next, /await steady\(\); page\.drew = \(\) => cross\.look/, "it plays before anything opens, and is seen as it is at every moment"); assert.match(main, /page\.drew\?\.\(\)/);
+});
 test("the pieces of glass fill the well without a gap, each falls straight to its place, and no row is full before the open column is", () => {
   const rnd = dice(7); for (let i = 0; i < 400; i++) {
     const W = 6 + (i % 21), H = 9, open = i % 3 ? 1 + (i % (W - 2)) : -1, list = tiling(W, H, rnd, open), g = Array.from({ length: H }, () => Array(W).fill(null));

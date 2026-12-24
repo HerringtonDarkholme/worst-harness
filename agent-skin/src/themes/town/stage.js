@@ -2,6 +2,7 @@
 // plate.webp      the whole room as it was rendered, with the empty slate and a blank card in each of the 56 places of the tool call (art/town)
 // CHALK           how rough the writing is: 0 a clean font, 1 a dry, old piece of chalk
 import * as THREE from "three";
+import { breath } from "../../engine/breath.js";
 import lanternFile from "./lantern.webp";
 import handsFile from "./hands.webp";
 import { HANDS, SHEET } from "./hands.js";
@@ -45,7 +46,7 @@ const flat = { depthTest: false, depthWrite: false, toneMapped: false };
 export function createStage({ renderer, still }) {
   const scene = new THREE.Scene(), camera = new THREE.OrthographicCamera(0, 1, 0, 1, -1, 1), size = [1, 1], origin = [0, 0], hand = { x: 0, y: 0, tx: 0, ty: 0 }; let scale = 1, view = null, took = -1, sponge = 0, wiping = -1, trace = 0, halt = 0;
   const map = (file) => { const t = new THREE.Texture(); t.colorSpace = THREE.NoColorSpace; const done = new Promise((yes, no) => { const i = new Image(); i.onload = () => { t.image = i; t.needsUpdate = true; yes(); }; i.onerror = no; i.src = file; }); return [t, done]; };
-  const [plate, plateDone] = map(plateFile), tooth = teeth(); plate.anisotropy = 4;
+  const [plate, plateDone] = map(plateFile), [tooth, toothDone] = teeth(); plate.anisotropy = 4;
   const place = { value: new THREE.Vector3(1, 0, 0) }, shared = { pointsWide: { value: 1 }, plate: { value: plate }, // pointsWide: so many points of the picture lie on one pixel of the screen
      plateAt: { value: new THREE.Vector4(PLATE.u0 * WIDE, PLATE.v0 * HIGH + TOP, (PLATE.u1 - PLATE.u0) * WIDE, (PLATE.v1 - PLATE.v0) * HIGH) }, place };
   const SEEN = "uniform vec3 place; vec4 seen(vec2 p){ return projectionMatrix*viewMatrix*vec4(p*place.x+place.yz,0.,1.); }"; // points of the picture to pixels of the window
@@ -141,7 +142,7 @@ export function createStage({ renderer, still }) {
   const onMove = (e) => { hand.tx = e.clientX / size[0] - 0.5; hand.ty = e.clientY / size[1] - 0.5; }, onLeave = () => { hand.tx = hand.ty = 0; }; if (!still) { addEventListener("pointermove", onMove, { passive: true }); document.documentElement.addEventListener("pointerleave", onLeave); }
   const points = ([a, b, c, d], to) => to.set((a - origin[0]) / scale, (b - origin[1]) / scale, (c - origin[0]) / scale, (d - origin[1]) / scale);
   return {
-    ready: Promise.all([plateDone, glowDone, handsDone, train.ready]), scene, camera, chalk, train, row: "cells", props: {
+    ready: Promise.all([plateDone, glowDone, handsDone, toothDone, train.ready]), scene, camera, chalk, train, row: "cells", props: {
       context(x) { ruled.used.value = Math.min(1, Math.max(0, x || 0)); }, clock(x) { hour = x; }, knob(x) { held.knob.to = x; held.knob.own.pose.value = x; }, fast(on) { held.fast.to = on ? 1 : 0; }, stop(on) { held.stop.to = on ? 1 : 0; }, mode(i, of) { held.mode.to = of > 1 ? i / (of - 1) : 0; },
       lever(n, x, lit, asked) { const h = held[n]; h.to = x; h.own.pose.value = x; h.asked = asked ? 1 : 0; h.lit = lit ? 1 : 0; } }, pick: () => null,
     tell(e) { if (e.type === "clear" || (e.type === "pack" && e.state === "end" && e.ok !== false)) sponge = 0.5; train.tell(e); if (e.type === "signal") halt = e.red ? 1 : 0; }, // seconds in which the words that go are wiped off, not faded
@@ -162,10 +163,10 @@ export function createStage({ renderer, still }) {
   };
 }
 
-/** The teeth of the slate: one tile with four pictures of the same grain, drawn out along 0, 45, 90 and 135 degrees. The same on every start. */
+/** The teeth of the slate: one tile with four pictures of the same grain, drawn out along 0, 45, 90 and 135 degrees. The same on every start. Worked out in pieces, a tenth of a second in all. */
 function teeth(n = 512, long = 7) {
   let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647), raw = new Float32Array(n * n), d = new Uint8Array(n * n * 4), m = n - 1, ways = [[1, 0], [1, -1], [0, 1], [1, 1]]; for (let i = 0; i < raw.length; i++) raw[i] = rnd();
   const soft = new Float32Array(n * n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) soft[y * n + x] = raw[y * n + x] * 0.4 + (raw[y * n + ((x + 1) & m)] + raw[y * n + ((x - 1) & m)] + raw[((y + 1) & m) * n + x] + raw[((y - 1) & m) * n + x]) * 0.15;
-  ways.forEach(([a, b], k) => { const out = new Float32Array(n * n), reach = a && b ? Math.round(long * 0.72) : long; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let s = 0; for (let i = -reach; i <= reach; i++) s += soft[((y + i * b) & m) * n + ((x + i * a) & m)] * (1 - Math.abs(i) / (reach + 1)); out[y * n + x] = s; } const all = Float32Array.from(out).sort(), at = (v) => { let lo = 0, hi = all.length - 1; while (lo < hi) { const c = (lo + hi) >> 1; if (all[c] < v) lo = c + 1; else hi = c; } return lo / all.length; }; const min = all[0], span = all.at(-1) - min, table = Float32Array.from({ length: 1024 }, (_, i) => at(min + (span * i) / 1023)); for (let i = 0; i < out.length; i++) d[i * 4 + k] = 255 * table[Math.round(((out[i] - min) / span) * 1023)]; }); // every value is as common as every other
-  const t = new THREE.DataTexture(d, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+  const work = async () => { await breath(); for (const [k, [a, b]] of ways.entries()) { const out = new Float32Array(n * n), reach = a && b ? Math.round(long * 0.72) : long; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let s = 0; for (let i = -reach; i <= reach; i++) s += soft[((y + i * b) & m) * n + ((x + i * a) & m)] * (1 - Math.abs(i) / (reach + 1)); out[y * n + x] = s; } const all = Float32Array.from(out).sort(), at = (v) => { let lo = 0, hi = all.length - 1; while (lo < hi) { const c = (lo + hi) >> 1; if (all[c] < v) lo = c + 1; else hi = c; } return lo / all.length; }; const min = all[0], span = all.at(-1) - min, table = Float32Array.from({ length: 1024 }, (_, i) => at(min + (span * i) / 1023)); for (let i = 0; i < out.length; i++) d[i * 4 + k] = 255 * table[Math.round(((out[i] - min) / span) * 1023)]; await breath(); } t.needsUpdate = true; }; // every value is as common as every other
+  const t = new THREE.DataTexture(d, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; return [t, work()];
 }
