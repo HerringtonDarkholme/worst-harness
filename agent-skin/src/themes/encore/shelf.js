@@ -6,7 +6,7 @@ import { ROOM } from "./light.js";
 const EYE = 2350, ABOVE = 285, MOST = 72, SHEET = 928; // SHEET: how high the photograph of the fronts is
 export const LIE = { w: 236, h: 29, d: 178 }, STAND = { w: 31, h: 108, d: 108 }, CARD = { w: 103, h: 101, d: 3 };
 const VERTEX = "attribute vec4 at,word,kind; attribute vec2 size; uniform vec2 win; varying vec2 k,w,s,p; varying vec4 t; void main(){ k=at.zw; w=word.xy; s=size; t=kind; p=at.xy; gl_Position=vec4((at.x/win.x*2.-1.)*word.z,(1.-at.y/win.y*2.)*word.z,0.,word.z); }";
-const PAINT = `${ROOM} varying vec2 k,w,s,p; varying vec4 t; uniform sampler2D fronts,card,words; uniform float u,up,ground; // k: place on the face, 0 to 1, from its upper left. s: its size in points. t: what it is, which box, its light, how much the hand is on it
+const PAINT = `${ROOM} varying vec2 k,w,s,p; varying vec4 t; uniform sampler2D fronts,card,words; uniform float u,up,ground,way; // k: place on the face, 0 to 1, from its upper left. s: its size in points. t: what it is, which box, its light, how much the hand is on it
   float h2(vec2 a){ return fract(sin(dot(a,vec2(127.1,311.7)))*43758.5453); } float nz(vec2 a){ vec2 i=floor(a),f=fract(a); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1.,0.)),f.x),mix(h2(i+vec2(0.,1.)),h2(i+1.),f.x),f.y); }
   vec2 row(float n){ return n<2.5?vec2(n*96.,96.):vec2(288.+(n-3.)*128.,128.); }
   void main(){ vec2 f=k*s,one=vec2(abs(dFdx(w.x))+abs(dFdy(w.x)),abs(dFdx(w.y))+abs(dFdy(w.y))); float kind=t.x,n=floor(t.y+.5),edge=min(min(f.x,s.x-f.x),min(f.y,s.y-f.y)),px=max(fwidth(f.x)+fwidth(f.y),1e-3)*.5; vec2 r0=row(n); vec4 ink=texture2D(words,vec2(w.x,1.-w.y)),photo=texture2D(fronts,vec2(clamp(k.x,.004,.996),1.-(r0.x+(n<2.5?clamp(k.y,.03,.97):.075+.85*k.y)*r0.y)/${SHEET}.),-.4),sleeve=texture2D(card,vec2(.012+k.x*.976,1.-(.022+k.y*.966)),-.3); vec3 c=vec3(0.); float a=1.;
@@ -20,7 +20,7 @@ const PAINT = `${ROOM} varying vec2 k,w,s,p; varying vec4 t; uniform sampler2D f
       vec3 tape=vec3(.23,.112,.060)*(.30+.85*round_)*(.92+.16*nz(vec2(f.x*.05,f.y*5.)))+vec3(.42,.30,.20)*exp(-pow((X+.30)/.13,2.))*.55+vec3(.25,.18,.13)*exp(-pow((X-.42)/.07,2.))*.35,rim=vec3(.44,.42,.39)*(.40+.6*round_)+vec3(.55,.50,.43)*exp(-pow((X+.34)/.09,2.));
       float up_=smoothstep(.20,.20+e,y)*smoothstep(.36+e,.36,y),down_=smoothstep(.80,.80+e,y)*smoothstep(.96+e,.96,y),mid_=smoothstep(.36,.36+e,y)*smoothstep(.80+e,.80,y); c=lid*(.16+.10*y)*(1.-.5*smoothstep(.93,1.,abs(k.x-.5)*2.)); c+=vec3(.62,.52,.38)*smoothstep(.93,1.,y)*.22; c=mix(c,tape*(.95+.75*y),mid_*in_); c=mix(c,rim*(1.05+.55*y),max(up_*.8,down_)*in_); c*=t.z*(.30+.70*smoothstep(-.05,.42,y)); }
     float high=abs(ground-p.y)/u; c+=vec3(1.,.36,.66)*up*(kind<.5||kind>1.5&&kind<2.5?1.:.35)*exp(-high/7.)*(.05+dot(c,vec3(.33))*.55); // the neon runs along the edge below them
-    { vec3 N=t.z>.95?vec3(0.,-.95,.31):t.z<.7?vec3(.9,0.,.44):vec3(0.,0.,1.); c*=roomKeep(p/u,-70.,N,t.z<.95&&t.z>.7?.05:.90); } gl_FragColor=vec4(c,1.)*a; }`;
+    { vec3 N=t.z>.95?vec3(0.,-.95,.31):t.z<.7?vec3(.9,0.,.44):vec3(0.,0.,1.); c*=roomKeep(p/u,-70.,N,t.z<.95&&t.z>.7?.05:.90); } { float far=max(0.,p.x/u-72.); c+=(c*2.2+.02)*vec3(1.,.60,.25)*mix(.55,1.15,way)*exp(-far/mix(60.,95.,way))*(t.z>.95?1.3:1.); } gl_FragColor=vec4(c,1.)*a; }`; // the light of the open door reaches the boxes next to it
 
 /** What stands on the set. The faces are given anew for every picture. */
 export function createShelf(kit) {
