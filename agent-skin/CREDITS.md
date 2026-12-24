@@ -25,15 +25,15 @@ These are homages. None of the people, bands, studios and companies named here m
 
 ## Music and sound
 
-- **Falling Blocks**: "Korobeiniki", a Russian folk song of the 19th century, after a poem by **Nikolay Nekrasov**. Arrangement and all sounds were made for this project.
-- **The Tower and Encore**: recordings made by the author with a music generator, then cut and joined.
-- **All other music and effects**: computed in the browser from our own notes.
-- **Japanese lines in Season One**: a computer voice, Gemini text to speech by Google.
+- **Falling Blocks**: "Korobeiniki", a Russian folk song of the 19th century, after a poem by **Nikolay Nekrasov**. Arrangement and all sounds by **Claude Opus** by Anthropic.
+- **The Tower and Encore**: composed with **Gemini Lyria** by Google, then cut and joined.
+- **All other music and effects**: written as code by **Claude Opus** and computed in the browser.
+- **Japanese lines in Season One**: voiced by **Gemini TTS** by Google.
 
 ## Pictures and models
 
-- Season One, The Tree, and parts of Abyss, The Kitchen and Encore: made with an image generator (Codex by OpenAI), then cut, coloured and lit for this project.
-- 3D models, surfaces and light: made for this project with scripts, many of them rendered with **Blender**.
+- Season One, The Tree, and parts of Abyss, The Kitchen and Encore: made with **ChatGPT** (through Codex) by OpenAI, then cut, coloured and lit for this project.
+- 3D models, surfaces and light: scripted by **Claude Opus**, many of them rendered with **Blender**.
 - Falling Blocks and Pixel Quest are drawn in code.
 
 ## Fonts
