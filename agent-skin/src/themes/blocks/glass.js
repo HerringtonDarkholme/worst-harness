@@ -1,17 +1,8 @@
 // The blocks: cast glass, an exact rounded shape for every piece. The ray is bent, reflected inside and coloured by the way it goes; a light stands in the heart of each piece.
 //   block(renderer, look, cells, size)   one piece: a mesh, its uniforms are in .u      turn, bag   shapes of our own, 3 to 5 squares      KIND   the colour says which kind of tool it is
 import * as THREE from "three";
-const S = { line: [[0, 0], [1, 0], [2, 0]], corner: [[0, 0], [1, 0], [0, 1]], square: [[0, 0], [1, 0], [0, 1], [1, 1]], hook: [[0, 0], [1, 0], [2, 0], [2, 1]], hook2: [[0, 0], [1, 0], [2, 0], [0, 1]], tee: [[0, 0], [1, 0], [2, 0], [1, 1]], stairs: [[0, 0], [0, 1], [1, 1], [1, 2], [2, 2]], gate: [[0, 0], [1, 0], [2, 0], [0, 1], [2, 1]], nose: [[0, 0], [1, 0], [0, 1], [1, 1], [0, 2]], bend: [[0, 0], [1, 0], [2, 0], [0, 1], [0, 2]], cross: [[1, 0], [0, 1], [1, 1], [2, 1], [1, 2]], post: [[0, 0], [1, 0], [2, 0], [1, 1], [1, 2]], step: [[0, 0], [1, 0], [1, 1], [2, 1]] };
-export const SHAPES = S;
-export const KIND = { read: "#2f8fe8", search: "#12b59a", edit: "#f59a1b", bash: "#ef4a3c", web: "#7a5bf0", agent: "#e84fa0", skill: "#9ac42c", words: "#f3ead6", straw: "#f1ebc6", rose: "#f0c4c8", ice: "#bcd8ee", mint: "#bde8d2", violet: "#d3c8f2", grey: "#6b6e75" };
-/** Three shades of every colour: two pieces of one kind that touch must still be two pieces */ const SHADES = { read: ["#2f8fe8", "#5cc4f2", "#2f56dc"], search: ["#12b59a", "#5cd68e", "#0a8c98"], edit: ["#f59a1b", "#f8cc45", "#e36a16"], bash: ["#ef4a3c", "#fb7f78", "#c4263f"], web: ["#7a5bf0", "#a98cf8", "#5633c4"], agent: ["#e84fa0", "#f590cb", "#b32c86"], skill: ["#9ac42c", "#c9e25a", "#63951c"] };
-export const shades = (look) => SHADES[look] ?? [KIND[look]];
-/** What a person wrote: clear glass with a breath of colour, much paler than any tool */ export const TINTS = ["straw", "rose", "ice", "mint", "violet"];
-export const turn = (c, n) => { for (; n > 0; n--) c = c.map(([x, y]) => [-y, x]); const mx = Math.min(...c.map((a) => a[0])), my = Math.min(...c.map((a) => a[1])); return c.map(([x, y]) => [x - mx, y - my]); };
-/** A shuffled bag: everything once before anything comes again, and never the same twice in a row */
-export const bag = (all, rnd = Math.random) => { let rest = [], last = null; return () => { if (!rest.length) { rest = [...all]; for (let i = rest.length - 1; i > 0; i--) { const k = Math.floor(rnd() * (i + 1)); [rest[i], rest[k]] = [rest[k], rest[i]]; } if (rest.length > 1 && rest.at(-1) === last) rest.unshift(rest.pop()); } return (last = rest.pop()); }; };
-export const pieces = (rnd = Math.random) => { const next = bag(Object.keys(S), rnd); return () => turn(S[next()], Math.floor(rnd() * 4)); };
-export const sizeOf = (c) => [Math.max(...c.map((a) => a[0])) + 1, Math.max(...c.map((a) => a[1])) + 1], maskOf = (c) => c.reduce((m, [a, b]) => m | (1 << (a + 4 * b)), 0);
+import { KIND, maskOf, shades, SHAPES as S, sizeOf, TINTS, turn } from "./shapes.js";
+export * from "./shapes.js";
 const heart = (c) => { const mx = c.reduce((a, b) => a + b[0] + 0.5, 0) / c.length, my = c.reduce((a, b) => a + b[1] + 0.5, 0) / c.length, n = c.map(([x, y]) => [x + 0.5, y + 0.5]).sort((a, b) => Math.hypot(a[0] - mx, a[1] - my) - Math.hypot(b[0] - mx, b[1] - my))[0]; return new THREE.Vector2((n[0] + mx) / 2, (n[1] + my) / 2); };
 const frag = /* glsl */ `
 precision highp float; precision highp int; precision highp sampler3D; uniform sampler2D uSd, uDc; uniform sampler3D uHaze; uniform vec3 uSeed; uniform float uAlpha, uWhite, uTest; uniform vec2 uRes; uniform int uMask; uniform vec3 uCol, uCam; uniform vec2 uHeart; uniform float uGlow, uDens; uniform mat4 projectionMatrix, modelViewMatrix; in vec3 vP; out vec4 o;

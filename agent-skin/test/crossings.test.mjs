@@ -1,0 +1,24 @@
+// The ways into the worlds: each theme has one of its own, and those of the blocks and of the coast keep to the rules of their games.   node --test test/crossings.test.mjs
+import assert from "node:assert/strict"; import test from "node:test"; import { readFile } from "node:fs/promises";
+import { tiling } from "../src/engine/crossing/blocks.js";
+import { AT, compose, EYE, FOV, LEFT, SHIFT } from "../src/themes/pixel/coast.js";
+import { layout } from "../src/themes/encore/places.js";
+const read = (path) => readFile(new URL(`../src/${path}`, import.meta.url), "utf8"), dice = (n) => () => { n = (Math.imul(n | 0, 1664525) + 1013904223) | 0; return (n >>> 0) / 4294967296; };
+
+test("every theme has a way in of its own, the grains are only for one that is not named", async () => {
+  const [main, list] = await Promise.all([read("main.js"), read("engine/crossing/variants.js")]), themes = [...main.slice(main.indexOf("const THEMES = {")).split("\n")[0].matchAll(/"?([\w-]+)"?: (?:async )?\(\)/g)].map((m) => m[1]).filter((n) => n !== "rpg") /* the first of all, no longer offered */, named = Object.fromEntries(/VARIANTS = \{(.*)\}/.exec(list)[1].split(",").map((x) => x.split(":").map((y) => y.trim().replaceAll('"', ""))).map(([a, b = a]) => [a, b]));
+  assert.ok(themes.length >= 10, `${themes}`); for (const t of themes) assert.ok(named[t] && named[t] !== "motes", t); assert.ok(named.motes);
+});
+test("the pieces of glass fill the well without a gap, each falls straight to its place, and no row is full before the open column is", () => {
+  const rnd = dice(7); for (let i = 0; i < 400; i++) {
+    const W = 6 + (i % 21), H = 9, open = i % 3 ? 1 + (i % (W - 2)) : -1, list = tiling(W, H, rnd, open), g = Array.from({ length: H }, () => Array(W).fill(null));
+    for (const p of list) { assert.ok(p.cells.length > 1, "a piece of the game"); for (const [a, b] of p.cells) { const x = p.x + a, y = p.y + b; assert.ok(x >= 0 && x < W && y >= 0 && y < H && x !== open && !g[y][x], `${W} wide: ${x}, ${y}`); for (let k = y + 1; k < H; k++) assert.ok(!g[k][x], "nothing lies above it yet"); } for (const [a, b] of p.cells) g[p.y + b][p.x + a] = p; }
+    for (const row of g) { assert.equal(row.filter(Boolean).length, open < 0 ? W : W - 1); }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) for (const q of [g[y][x + 1], g[y + 1]?.[x]]) if (g[y][x] && q && q !== g[y][x]) assert.ok(q.look !== g[y][x].look || q.look === "read", "two pieces that touch have two colours");
+  }
+});
+test("the land stands before the coast is made into triangles, so its way in can build it up", () => {
+  const stub = [0, 0, 0, 0]; for (const seed of [1, 3, 77]) { let world = null, steps = 0; for (const v of compose(seed, { flat: () => stub, place: () => stub })) { steps++; if (v?.world) { world = v.world; break; } } assert.ok(world && steps < 40, `${steps}`); assert.ok(world.get(0, 2, -1) && world.get(6, -1, 0) && !world.get(6, 2, 0), "the rock with the words, sand before it, air above"); }
+  assert.ok(FOV > 40 && SHIFT > 0 && LEFT > 0.5 && EYE.z > 7.2 && AT.hand);
+});
+test("the television of the club has its glass where the words lie", () => { for (const w of [1000, 1728, 2600]) { const { glass: [a, b, c, d], W, H } = layout(w, 1117); assert.ok(a >= 0 && b >= 0 && c > a + W * 0.3 && d > b + H * 0.3 && c <= W && d <= H); } });

@@ -5,13 +5,13 @@
 //   stage.spot(x, y, z) -> [x, y] in the window        stage.wall(rect)  a rectangle of the window on the rock
 import * as THREE from "three";
 import { GLOW, Models, Skin } from "./blocks.js";
-import { AT, compose, composed, EYE, POST, PROBES, WALL, WATER } from "./coast.js";
+import { AT, compose, composed, EYE, FOV, LEFT, POST, PROBES, SHIFT, WALL, WATER } from "./coast.js";
 import { hour, paint, SKY, skyUniforms } from "./hours.js";
 import { createLight, WIDE } from "./light.js";
 import { rng, tiles } from "./tex.js";
 
-const FOV = 60, SHIFT = 0.062, HALF = Math.tan((FOV * Math.PI) / 360), NEAR = 14, FARTHER = 76, RAYS = [96, 480], V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
-export const LEFT = 0.68; // where the post begins, as a share of the window
+const HALF = Math.tan((FOV * Math.PI) / 360), NEAR = 14, FARTHER = 76, RAYS = [96, 480], V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+export { LEFT };
 const HEAD = `precision highp float; precision highp int; precision highp sampler2DArray; precision highp sampler2DShadow;`;
 // two lights of the day and the torches, for a corner of the place
 const LIT = `uniform highp sampler2D la, lb, lt; uniform float lw, torch; vec3 litAt(int i){ ivec2 p=ivec2(i%${WIDE},i/${WIDE}); return mix(texelFetch(la,p,0).rgb,texelFetch(lb,p,0).rgb,lw)+texelFetch(lt,p,0).rgb*torch; }`;
