@@ -1,0 +1,3 @@
+// The looks of the terminal, in one place: the first screen and the opening of the film use the same values. outer.css gets them as properties (build.mjs)
+export const LOOK = { paper: "#0d0f11", white: "#eceff1", grey: "#a9b1b8", green: "#5fe08a", prompt: "~/code % ", weight: 500, strong: 700, face: '"SF Mono", ui-monospace, Menlo, Consolas, monospace', high: 1.42 /* a row, in heights of the letters */,
+  window: { bar: 32, radius: 16, button: 14, first: 9, step: 23, title: 13, red: "#ff5f57", yellow: "#febc2e", green: "#28c840", top: "#26282b" } }; // points, as a window of macOS 26 has them (read from a real one: its frame, buttons and corners)

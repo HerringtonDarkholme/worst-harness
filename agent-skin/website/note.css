@@ -1,0 +1,14 @@
+/* a few words at the thing they speak about (notes.js): the size, the letters and the material of the small labels which that world has anyway */
+.note { position: fixed; left: 0; top: 0; z-index: 9; pointer-events: none; width: max-content; max-width: 22em; opacity: 0; transition: opacity .8s; padding: 2px 7px; font: 600 clamp(14px, 1.75vh, 21px)/1.3 "National Park", "Avenir Next", sans-serif; color: #f4efe6; } .note[data-on=yes] { opacity: 1; }
+[data-theme=cockpit] .note { font-family: "Saira Semi Condensed", "Barlow Condensed", sans-serif; font-style: italic; color: #ffd9b0; text-shadow: 0 0 3px #000, 0 1px 5px #000; }
+[data-theme=blocks] .note { font-family: "Saira Semi Condensed", "Barlow Condensed", sans-serif; text-transform: uppercase; letter-spacing: .05em; font-size: clamp(14px, 1.55vh, 19px); color: #e8f1f5; background: rgba(7, 11, 17, .82); border-radius: 2px; }
+[data-theme=encore] .note { font-family: "Encore Text", "Courier New", monospace; color: #2a211b; background: #d8cbab; border-radius: 1px; clip-path: polygon(0 0, 100% 0, calc(100% - 2px) 30%, 100% 55%, calc(100% - 3px) 100%, 2px 100%, 0 70%, 3px 40%); }
+[data-theme=town] .note { color: #2b2008; background: linear-gradient(#e3c878, #c9a850); border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(80, 55, 10, .5), 0 1px 2px rgba(0, 0, 0, .5); }
+[data-theme=tower] .note { font-family: "Alegreya", Georgia, serif; color: #2a1407; background: #d9bd87; border-radius: 1px; box-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
+[data-theme=tree] .note { color: #23190d; background: #d9cbb0; border-radius: 9px 7px 10px 6px; box-shadow: 0 1px 3px rgba(20, 14, 6, .5); }
+[data-theme=kitchen] .note { font-family: "Alegreya", Georgia, serif; color: #2a1710; background: #f3ddb8; border-radius: 3px; box-shadow: 0 1px 3px rgba(40, 14, 4, .55); }
+[data-theme=pixel] .note { color: #fff; background: rgba(16, 16, 18, .72); border-radius: 0; }
+[data-theme=abyss] .note { color: #e2f5fd; background: rgba(2, 16, 26, .38); border-radius: 9px; text-shadow: 0 0 3px #02101a, 0 0 7px #02101a, 0 1px 2px #02101a; }
+[data-theme=season] .note { color: #fff; font-size: clamp(16px, 2vh, 23px); background: rgba(38, 32, 62, .92); border: 1px solid rgba(214, 206, 240, .7); border-radius: 7px; padding: 3px 11px; }
+.guide { overscroll-behavior: contain; } html, body { overscroll-behavior: auto; }
+@media (prefers-reduced-motion: reduce) { .note { transition: none; } }
