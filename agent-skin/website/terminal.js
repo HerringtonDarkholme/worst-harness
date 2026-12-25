@@ -1,10 +1,10 @@
 // What stands in the window of the terminal (window.js). Sharp letters on almost black, as in the opening of the film: comments white and strong, the command green.
-//   const t = createTerminal(canvas)   t.show(rows, play, done)  every row has its place from the first picture on. play: the first one stands at once, the others up to the choice are typed in about two seconds, and what the command prints comes line by line. done: all of it stands
+//   const t = createTerminal(canvas)   t.show(rows, play, done)  every row has its place from the first picture on. play: all of them up to the choice are typed at the pace of a quick hand, about six seconds, and what the command prints comes line by line. done: all of it stands
 //   t.busy   t.skip()   t.marked   t.mark(i)  the mark before a line of the choice   t.places()  where these lines are   t.take()  the marked one is chosen
 //   t.say(words)  other words in the small row   t.type(key)  what the person types   t.fit()  the window has another size   t.picture()  the screen as a canvas, for the change   t.stop()
 // It paints when something changes on it: a letter, a row, the cursor.
 import { LOOK } from "./look.js";
-const COLS = 40, SMALL = 0.62, BLINK = 0.53, FIRST = 0.35, PAUSE = 0.17, LETTER = { "#": 0.0125, $: 0.034 }, PRINT = { "=": 0.33, "!": 0.75 }; /* seconds before such a line is printed, whole */
+const COLS = 40, SMALL = 0.62, BLINK = 0.53, FIRST = 0.4, PAUSE = 0.26, LETTER = { "#": 0.027, $: 0.058 }, PRINT = { "=": 0.33, "!": 0.75 }; /* seconds before such a line is printed, whole */
 
 export function createTerminal(canvas) {
   const g = canvas.getContext("2d", { alpha: false }); let rows = [], keys = [], count = Infinity, over = null, run = 0, clock = 0, lit = true, px = 24, wide = 14, high = 36, left = 40, top = 60, k = 1, here = [0, 0, 0, 0], own = "", marked = 0, taken = false, lines = [];
@@ -16,7 +16,7 @@ export function createTerminal(canvas) {
   const paint = () => {
     g.fillStyle = LOOK.paper; g.fillRect(0, 0, canvas.width, canvas.height); g.textAlign = "center"; g.textBaseline = "alphabetic"; let at = null, one = -1; lines = [];
     rows.forEach((l, i) => { const n = shown(i), words = l.slice(2), some = [...words].slice(0, n).join("");
-      if (kind(l) === "#") { if (n) { write(i, 0, "#", LOOK.grey, LOOK.strong); write(i, 2, some, LOOK.white, LOOK.strong); } if (n && n !== Infinity) at = [i, 2 + some.length]; if (over && !at && i === 0) at = [0, 2 + words.length]; }
+      if (kind(l) === "#") { if (n) { write(i, 0, "#", LOOK.grey, LOOK.strong); write(i, 2, some, LOOK.white, LOOK.strong); } if (n && n !== Infinity) at = [i, 2 + some.length]; }
       else if (kind(l) === "$") { if (n) { write(i, 0, LOOK.prompt, LOOK.grey); write(i, LOOK.prompt.length, some, LOOK.green); if (n !== Infinity) at = [i, LOOK.prompt.length + some.length]; } }
       else if (PRINT[kind(l)]) { if (n) { const fun = kind(l) === "!"; write(i, 0, words, fun ? LOOK.green : LOOK.white, fun ? LOOK.strong : LOOK.weight); if (over) at = [i + 1, 0]; } }
       else if (kind(l) === ">") { const on = ++one === marked; lines.push(i); if (on) sign(i); write(i, 2, words + (on && own ? ` ${own}` : ""), on ? LOOK.white : LOOK.grey); if (on && !over) at = [i, 2 + words.length + (own ? own.length + 1 : 0) + 1]; }
@@ -25,7 +25,7 @@ export function createTerminal(canvas) {
   }, cursor = () => { g.fillStyle = lit ? LOOK.white : LOOK.paper; g.fillRect(...here); }; // it blinks by itself, nothing else is painted for it
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches, tick = () => { clearInterval(clock); lit = true; paint(); if (!still && !over) clock = setInterval(() => { lit = !lit; if (!document.hidden) cursor(); }, BLINK * 1000); }, all = () => { run++; count = Infinity; const f = over; over = null; tick(); f?.(); };
   return {
-    show(list, play, done) { rows = list; over = done; size(); keys = []; if (!play) return all(); let s = 11, t = FIRST; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; list.forEach((l, i) => { const step = LETTER[kind(l)]; if (PRINT[kind(l)]) return void keys.push([t += PRINT[kind(l)], i]); if (!i || !step) return; for (const c of l.slice(2)) { keys.push([t, i]); t += step * (0.7 + 0.6 * r()) * (c === " " ? 1.3 : 1); } t += PAUSE; });
+    show(list, play, done) { rows = list; over = done; size(); keys = []; if (!play) return all(); let s = 11, t = FIRST; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; list.forEach((l, i) => { const step = LETTER[kind(l)]; if (PRINT[kind(l)]) return void keys.push([t += PRINT[kind(l)], i]); if (!step) return; for (const c of l.slice(2)) { keys.push([t, i]); t += step * (0.7 + 0.6 * r()) * (c === " " ? 1.3 : 1); } t += PAUSE; });
       count = 0; tick(); const mine = ++run, t0 = performance.now(), step = () => { if (mine !== run) return; const now = (performance.now() - t0) / 1000; let n = count; while (n < keys.length && keys[n][0] <= now) n++; if (n !== count) { count = n; if (n === keys.length) return all(); paint(); } requestAnimationFrame(step); }; requestAnimationFrame(step); },
     fit() { size(); paint(); }, get grid() { return [Math.max(1, Math.floor((canvas.width - left * 2) / wide)), Math.max(1, Math.floor(canvas.height / high))]; }, get busy() { return !!over; }, skip: () => over && all(),
     get marked() { return marked; }, mark(i) { if (i === marked || taken) return; marked = i; own = ""; over ? paint() : tick(); }, take() { taken = true; own = ""; over ? all() : tick(); }, /** In points of the window: [left, top, width, height] */ places: () => lines.map((i) => [left / k, (top + i * high - px * 1.04) / k, (canvas.width - left * 2) / k, high / k]),

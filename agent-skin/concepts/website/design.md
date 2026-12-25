@@ -23,7 +23,7 @@ Name and command come from the `package.json` of the project (`name`, `subtitle`
 
 ## What is set in `website/place.json`
 
-- `"published": false`. As long as it is false, the page says "Coming soon" and there is nothing to copy. `true` takes these words away everywhere, in the terminal, in the answers and on the phone, and the command can be copied. Nothing else has to be changed.
+- `"published": true` since 2026-12-24 (the user: the website goes out only when the package is on npm). As long as it is `false`, the page says "Coming soon" and there is nothing to copy. `true` takes these words away everywhere, in the terminal, in the answers and on the phone, and the command can be copied. Nothing else has to be changed.
 - `"address": ""`. The web address of the page, with https://, as soon as there is one. With it the build names the page and its preview picture (`website/preview.jpg`, 1200x630, chosen by the user: the letters of the worlds, the four lines, Falling Blocks, Season One, Night Shift) for links in posts. Without it links show only the name and one sentence.
 - `"hold": []`. What stands here ("season", "abyss", "plate") is left out of a public build completely, files included, and the build looks for their names and files afterwards. It is empty: everything is in, and the artists are credited on `credits.html`, which the build makes from `CREDITS.md`.
 
