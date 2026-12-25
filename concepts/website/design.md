@@ -70,7 +70,7 @@ What a visitor loads (25 December 2026, `check/bytes.mjs`, empty store, 50 Mbit/
 
 From the press to the next world: 0.02 to 0.05 s as before, except the first change of somebody who goes straight to the switch: 0.37 s. Nothing is loaded twice. Music comes only with the sound on. 100 GB a month are about 25,000 visitors who only look at Night Shift, or 3,800 who see five worlds.
 
-The whole page: 89.8 MB in 617 files. Pictures 41, music and sounds 26, models 7, code 6, letters 5, the two short films 4.
+The whole page: 81.1 MB in 647 files. Pictures 33, music and sounds 26, models 7, code 6, letters 5, the film for telephones 3.5.
 
 ## Tested
 

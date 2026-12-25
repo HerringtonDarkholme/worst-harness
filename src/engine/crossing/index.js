@@ -36,7 +36,7 @@ export const warmCrossing = async () => {
 };
 
 /** The loading scene of the theme that arrives, as at the start. */
-const plain = (scene, since = performance.now()) => {
+export const plain = (scene, since = performance.now()) => {
   const cover = scene.cloneNode(true); cover.classList.add("again", "wait"); document.getElementById("loading")?.remove(); document.body.append(cover);
   setTimeout(() => (globalThis.sceneReady ?? ((el) => el.classList.remove("wait")))(cover)); // by then the page has the name of the new theme, and with it the scene is chosen
   return { kind: "scene", over: Promise.resolve(), async arrive() { await wait(LEAST - (performance.now() - since)); cover.classList.add("leave"); setTimeout(() => cover.remove(), FADE + 100); } };
@@ -49,6 +49,7 @@ const calm = (picture) => {
 /** Enough for the colour of the light. */ const small = (from) => { const c = document.createElement("canvas"); c.width = 256; c.height = Math.max(1, Math.round(256 * from.height / from.width)); c.getContext("2d").drawImage(from, 0, 0, c.width, c.height); return c; };
 const sizeOf = () => { const own = Math.min(devicePixelRatio, Math.sqrt(MOST / (innerWidth * innerHeight))); return [innerWidth, innerHeight].map((x) => Math.max(2, Math.round(x * own))); };
 let ahead = null; const drop = () => { const a = ahead; ahead = null; if (!a) return; removeEventListener("resize", drop); a.worker?.terminate(); if (a.url) URL.revokeObjectURL(a.url); };
+/** The chip has lost what it held: the way that waits there is made anew */ export const forgetCrossing = drop;
 /** Everything of the effect for `name` that can be made before the press. It waits in its worker and costs no time there; the next press on the way to `name` takes it. */
 export async function prepareCrossing({ name, title, colors }) {
   if (!able() || broken > 1 || document.hidden || (ahead?.name === name && ahead.title === title)) return; drop(); const mine = (ahead = { name, title, size: sizeOf(), seed: seedOf(name), turn: turn++, usual: usualOf(name), worker: null, url: "" }); addEventListener("resize", drop, { once: true });

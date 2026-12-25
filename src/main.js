@@ -46,7 +46,7 @@ const start = async () => {
     /** late(): nobody waits for it any more, so it must not appear. */
     async load(n, late = () => false) { await files?.need(n).catch((error) => { throw Object.assign(error, { unread: true }); }); const m = await THEMES[n](); await m.prepare?.(); if (late()) throw new Error(`${n} came too late.`); guard.clear(n); const t = guard.adopt(await m.mount({ root, game, audio })); await ready(t, late).catch((error) => guard.report("ready", error)); if (!late()) await Promise.resolve(soundAhead()).catch((error) => guard.report("sound", error)); if (late()) throw new Error(`${n} came too late.`); return t; },
     /** One step and one picture. What fails in them is written down, and the rest goes on: see engine/guard.js. */ update(dt) { guard.frame(page.theme, dt); }, render() { guard.attempt("picture", page.theme.render); },
-    seat(t) { page.theme = t; page.canvas = document.querySelector("#game canvas"); page.gl = page.canvas?.getContext("webgl2"); syncs = []; shown = performance.now(); },
+    seat(t) { page.theme = t; page.canvas = document.querySelector("#game canvas"); page.gl = page.canvas?.getContext("webgl2"); page.canvas?.addEventListener("webglcontextlost", () => game.theme?.lost?.()); syncs = []; shown = performance.now(); },
   };
   let syncs = [], last = performance.now(), shown = last; if (!isRpg) game.theme = createNext({ game, agent, root, page, scene });
   try { page.seat(await page.load(name)); }
@@ -64,7 +64,7 @@ const start = async () => {
     for (let left = dt; left > 0; left -= 0.05) step(Math.min(0.05, left)); // no step longer than the scenes can take
     for (let n = 0; n < 2 && page.warm > 0; n++) { page.warm -= 0.05; page.update(0.05); }
     const { theme, gl } = page; page.render(); const t = performance.now(); if (!game.theme?.busy) counted(page, (t - shown) / 1000, (t - begun) / 1000); shown = t; page.drew?.();
-    if (gl) { syncs.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)); gl.flush(); }
+    const wait = gl?.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); if (wait) { syncs.push(wait); gl.flush(); } // none, when the chip has just lost everything
   };
   // `skin` lets a recorder step time exactly: skin.paused = true; skin.advance(12); skin.render().
   const skin = window.skin = {

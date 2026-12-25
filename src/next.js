@@ -3,12 +3,13 @@
 //   game.theme.next()          a random other theme: each comes once before one comes again. game.theme.next("abyss") names it.
 //                              Returns a sentence for the person when that cannot be done
 //   game.theme.near(item)      this row of the list is marked, or null: the list is closed. Its way is made ready
+//   game.theme.lost()          the chip has lost what it held (another program stopped it, the driver began anew): the same world is built again in its place
 //   game.theme.names           what /theme understands
 //   game.theme.list()          all of them for the list that /themes opens: [{ word, label, line, now, draft }], those that are not finished last
 //
 // The agent is not asked for anything and does not notice. Its events wait meanwhile (game.hold), a demo stands still, and the next theme is told what is
 // going on from `game.state`. The conversation itself, the prompt and all that belongs to it go over from one harness to the other (keep, take).
-import { createCrossing, prepareCrossing, warmCrossing } from "./engine/crossing/index.js";
+import { createCrossing, forgetCrossing, plain, prepareCrossing, warmCrossing } from "./engine/crossing/index.js";
 import { breath } from "./engine/breath.js";
 import { files } from "./engine/files.js";
 import { curtain } from "./engine/sound.js";
@@ -28,7 +29,7 @@ const ALL = { // draft: not finished. It comes only when its name is asked for, 
   town: { word: "town", name: "Tiny Town", label: "Tiny Town", line: "A model railway, with the words on the station board", title: "Tiny Town: worst-harness", hash: "#town" },
 };
 const LEAVES = { blocks: 1.7 }; // seconds in which the old music goes, where the way begins with a rest
-const REST = 250, SOON = 1500, SETTLE = 350, WARM = 1, LIMIT = 20000, STEADY = 5, TOLD = 34, PATIENCE = 1500; // ms that the mark has to rest on a theme in the list; ms after which the way into the next theme is made ready; ms before a key may answer a request; seconds the next theme has to light up, unseen; ms that it may take to get ready; so many pictures of it have to come one after another without a stop, none later than so many ms, before anything opens onto it; ms after which it opens anyway
+const REST = 250, SOON = 1500, SETTLE = 350, WARM = 1, LIMIT = 20000, STEADY = 5, TOLD = 34, PATIENCE = 1500, CALM = 600, TWICE = 60000; // CALM: ms that the chip gets after it has lost everything. TWICE: ms; when it happens again within them, nothing is built any more | ms that the mark has to rest on a theme in the list; ms after which the way into the next theme is made ready; ms before a key may answer a request; seconds the next theme has to light up, unseen; ms that it may take to get ready; so many pictures of it have to come one after another without a stop, none later than so many ms, before anything opens onto it; ms after which it opens anyway
 const paint = () => new Promise((r) => { const t = setTimeout(r, 120); requestAnimationFrame(() => setTimeout(() => { clearTimeout(t); r(); })); }); // a hidden tab paints nothing
 
 /** What a theme has to hear to know where things stand. What is over has `replay`; what still goes on comes without it, so that it is shown. */
@@ -100,7 +101,17 @@ export function createNext({ game, agent, root, page, scene }) {
     }
     guard.hold(); await steady(cross.still); page.drew = () => cross.look?.(page.canvas);
     await cross.arrive(picture); rise(cross.meets); agent.shown?.(); game.flow(); if (sorry) game.harness.say("warn", sorry); page.changing = page.behind = false; await cross.over; page.drew = null;
-    agent.shown?.(); game.harness.shown?.(); if (game.harness.waiting) await new Promise((r) => setTimeout(r, SETTLE)); await guard.open(); busy = false; // a request can be answered once it has been seen
+    agent.shown?.(); game.harness.shown?.(); if (game.harness.waiting) await new Promise((r) => setTimeout(r, SETTLE)); await guard.open(); busy = false; /* a request can be answered once it has been seen */ if (page.gl?.isContextLost()) lost(); // on the way
+  };
+
+  // The chip can lose everything it holds, through no fault of this page: another program has stopped it, or its driver began anew. The world is then built again where it was, with the conversation and what was typed, behind its loading scene.
+  // Once: when it is lost again soon after, or the browser gives no new picture, one sentence says so, and the person decides. The agent works on meanwhile, and after a reload the page is told everything again.
+  let lostAt = -Infinity; const lost = async () => {
+    if (busy || page.changing) return; busy = page.changing = true; const from = now(), twice = performance.now() - lostAt < TWICE; lostAt = performance.now(); game.hold(); const guard = shield(), kept = game.harness.keep(), prompt = kept.keys.past.findLast((x) => !x.draft)?.text, cover = plain(scene);
+    try { forgetCrossing(); take(); await new Promise((r) => setTimeout(r, CALM)); if (twice) throw new Error("The graphics were lost twice."); await bring(from, kept, prompt); guard.hold(); await steady(); if (page.gl?.isContextLost()) throw new Error("The graphics were lost again."); } catch (error) {
+      console.error(error); await guard.open(); const box = document.getElementById("fallback"); document.getElementById("loading")?.remove(); box.querySelector("p").textContent = "The browser has stopped the graphics of this page."; box.hidden = false; box.querySelector("button").focus(); return;
+    }
+    await cover.arrive(); agent.shown?.(); game.flow(); game.harness.say("dim", "The graphics had stopped, so this world was built again."); page.changing = page.behind = false; page.drew = null; lostAt = performance.now(); game.harness.shown?.(); await guard.open(); busy = false; soon();
   };
 
   // ---- a page in several files (engine/files.js): the theme that is on stays, and works, until those of the next one are here
@@ -118,7 +129,7 @@ export function createNext({ game, agent, root, page, scene }) {
   };
   if (!agent.opens) { soon(6000); setTimeout(() => { if (!files || files.local) warmCrossing(); }, 14000); } // a demo that has a way into its first theme says itself when it is through
   return {
-    soon, near,
+    soon, near, lost,
     names: Object.values(ALL).filter((t) => !t.draft).map((t) => t.word), list: () => Object.entries(ALL).map(([n, { word, label, line, draft }]) => ({ word, label, line, now: n === now(), draft: !!draft })).sort((a, b) => a.draft - b.draft), get busy() { return busy || !!wanted; }, ahead,
     next(word = "") {
       if (busy || page.changing || !ALL[now()]) return; const asked = word?.trim().toLowerCase(), name = asked ? Object.keys(ALL).find((n) => ALL[n].word === asked || n === asked) : draw(); if (!name) return `There is no theme called ${asked.slice(0, 30)}. The names are ${this.names.join(", ")}.`; if (name === now()) return `This is ${ALL[name].name} already.`;
