@@ -1,0 +1,17 @@
+// The keyboard of the terminal, computed: the deep, soft one from the opening of the film. The cap lands on the plate, the case answers, the key comes back. No two are alike.
+//   stroke(letter, n, force)   enter()   one sound each, as numbers at RATE per second
+export const RATE = 24000;
+const ROWS = ["1234567890-=", "qwertyuiop[]", "asdfghjkl;'", "zxcvbnm,./"], IN = [0, 0.5, 0.75, 1.25], place = (c) => { if (c === " ") return [0.45, 4]; for (let r = 0; r < 4; r++) { const i = ROWS[r].indexOf(c); if (i >= 0) return [(i + IN[r]) / 14, r]; } return [0.5, 2]; };
+const chance = (s) => () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }, room = (seconds) => new Float32Array(Math.ceil(seconds * RATE));
+/** Noise through a filter, `low` or a band around f, that dies away */
+const rustle = (x, r, f, q, long, fall, level, at, low) => { const w = (2 * Math.PI * f) / RATE, c = Math.cos(w), a = Math.sin(w) / 2 / q, n = 1 + a, b0 = (low ? (1 - c) / 2 : a) / n, b1 = low ? (1 - c) / n : 0, b2 = (low ? (1 - c) / 2 : -a) / n, a1 = (-2 * c) / n, a2 = (1 - a) / n, o = Math.round(at * RATE), m = Math.round(long * RATE); let p = 0, s = 0; for (let i = 0; i < m && i + o < x.length; i++) { const v = r() * 2 - 1, y = b0 * v + p; p = b1 * v - a1 * y + s; s = b2 * v - a2 * y; x[i + o] += level * y * Math.exp(-i / RATE / fall) * Math.min(1, (m - i) / 60); } };
+/** A tone of the case: it begins `bend` times higher, falls within `fall` and is gone after `long` */
+const tone = (x, f, long, level, at, { bend = 1, fall = 0.01, rise = 0.0008, ph = 0 } = {}) => { let p = ph; const o = Math.round(at * RATE), n = Math.min(x.length - o, Math.ceil(long * RATE * 1.2)); for (let i = 0; i < n; i++) { const t = i / RATE; p += (2 * Math.PI * f * (1 + (bend - 1) * Math.exp(-t / fall))) / RATE; x[i + o] += level * Math.sin(p) * Math.exp((-6.91 * t) / long) * Math.min(1, t / rise); } };
+export function stroke(c, n, force = 0.85) {
+  const r = chance(9100 + n * 53), v = (a) => 1 + (r() - 0.5) * a, [x, row] = place(c), wide = c === " ", y = room(0.24), k = (wide ? 0.8 : 1.05 - row * 0.035 + Math.abs(x - 0.5) * 0.1) * v(0.045), deep = wide ? 1.35 : 1, F = force * v(0.1), hard = F ** 1.5, at = 0.004, back = at + 0.07 * v(0.3);
+  rustle(y, r, 2600 + 4200 * hard, 0.7, 0.012, 0.0016, 0.55 * F, at, true);
+  for (const [f, long, a] of [[118, 0.095, 0.52 * deep], [186, 0.085, 0.6 * deep], [297, 0.06, 0.46], [462, 0.04, 0.3], [735, 0.028, 0.25], [1180, 0.018, 0.19 * hard], [1930, 0.012, 0.13 * hard], [3350, 0.007, 0.085 * hard]]) tone(y, f * k * v(0.03), long * v(0.25), F * a * v(0.35), at + r() * 0.0006, { bend: 1.1, fall: 0.006, rise: 0.0007 + 0.0004 / hard, ph: r() * 0.6 });
+  rustle(y, r, 3000 * v(0.2), 0.9, 0.02, 0.004, 0.05 * F, back); for (const [f, long, a] of [[262, 0.04, 0.1], [540, 0.024, 0.09], [1010, 0.016, 0.085], [2150, 0.01, 0.06]]) tone(y, f * k * v(0.06), long, a * F * v(0.4), back); return y;
+}
+/** One heavy, round stroke; its low end stays for a moment */
+export function enter() { const y = room(1.1); stroke("'", 4001, 1.12).forEach((s, i) => { y[i] += 1.5 * s; }); for (const [f, long, a] of [[61.7, 0.9, 0.5], [92, 0.2, 0.75], [139, 0.16, 0.5], [208, 0.12, 0.34], [330, 0.095, 0.62], [495, 0.07, 0.5], [742, 0.048, 0.36], [1210, 0.022, 0.13], [2050, 0.012, 0.07]]) tone(y, f, long, a, 0.004, { bend: 1.25, fall: 0.012, rise: 0.0015 }); return y; }

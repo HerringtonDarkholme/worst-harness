@@ -32,7 +32,11 @@ Name and command come from the `package.json` of the project (`name`, `subtitle`
 
 The worlds cannot run there, so the page is a film of them (`website/phone.js`). The user wants it across, always. A page cannot turn an iPhone (`screen.orientation.lock` is missing in Safari; Chrome on Android has it, only in full screen). So on a telephone the page is one screen across: held upright it lies on its side, with its upper edge at the right, and one turns the telephone. Then the browser turns the page and the rule for upright ends; nothing is loaded again. A small telephone turns once and says so, for four seconds. A tap on the film goes to full screen on Android and stays across there.
 
-The film fills the screen. The terminal stands over it with the three lines, the command and the rest, and folds up to the command after six and a half seconds, unless somebody touches it. The three lights bring it back. With reduced motion the film waits for a tap and nothing folds by itself. Telephone means touch and a shorter side under 600: tablets, small windows and browsers without WebGL 2 keep an upright page with the same film in it, and a sentence that says why.
+The first screen is the terminal alone, from edge to edge, as on a computer (`website/first.js`; the user, 2026-12-25: "on mobile should still have the terminal on the first screen", with the typing, its sound and a little vibration). Nothing of a world is seen. The cursor blinks above "tap to start". The touch starts the typing, at the pace of the computer; after three seconds it begins by itself, without sound, and the first touch brings the sound from there on. The next touch shows all of it at once. Then Enter, the four lines, "The real one runs on your computer.", and after a second and a half the way into Night Shift, the first world of the film: the letters are drawn out into lines of light and the road stands there. About nine seconds from the touch to the film.
+
+The keyboard is the one from the opening of the film, computed in the page (`website/strokes.js`, no file). The comments run at 37 letters a second, so only every second letter sounds there, and one pulse of 9 ms comes for each word; the command has a stroke and a pulse for every letter, Enter a heavier stroke and 24 ms. Sound and vibration need a touch first (MDN, User activation). An iPhone has no vibration for web pages, and with the switch at its side on silent it gives no sound; nothing is done against that. With reduced motion the whole terminal stands at once, silent, and a tap goes on.
+
+Then the film fills the screen, and the terminal lies over it folded to the command with Copy. The three lights open it, and it folds again after six and a half seconds, unless somebody touches it. "Turn your phone" is shown to whoever holds it upright before the typing, and once more on the film. With reduced motion the film waits for a tap and nothing folds by itself. Telephone means touch and a shorter side under 600: tablets, small windows and browsers without WebGL 2 keep an upright page with the same film in it, and a sentence that says why.
 
 The film is `loops/wide.mp4`, 33 seconds, 1280 x 640, 3.5 MB: Night Shift, Falling Blocks, Season One, Encore, Tiny Town, The Abyss and back, with the real ways between them, in a window of 1000 x 500 so that its letters can be read. `check/widefilm.mjs` records it from a finished build. It begins seven seconds after the car, because the display in the car first shows its own start.
 
@@ -59,16 +63,17 @@ Decided on 25 December 2026, because static files cost nothing there and Vercel'
 - Rare Chinese and Japanese letters are left out here; a face of the system draws them. The program has them in files of their own and reads them when they are needed.
 - 16 pictures are packed again for the website (`website/smaller.json`). One that has changed since then is left as it is.
 
-What a visitor loads (25 December 2026, `check/bytes.mjs`, empty store, 50 Mbit/s, the same order of worlds):
+What a visitor loads (25 December 2026, from https://worst-harness.pages.dev, 0.1.1, empty store, the order Night Shift, Falling Blocks, Season One, The Tree, Encore, 12 to 20 s in each):
 
-| Up to here, in all | Before | Now |
+| Up to here, in all | Without sound | With sound |
 |---|---|---|
-| Night Shift, one can type | 10.6 MB, 92 requests | 3.9 MB, 38 requests |
-| After a minute without a hand on it | 10.9 MB | 3.9 MB |
-| After one change (The Tree) and 25 s there | 21.2 MB | 20.5 MB |
-| After four changes (The Tree, Encore, Falling Blocks, Tiny Town) | 27.7 MB, 242 requests | 26.3 MB, 244 requests |
+| The terminal takes keys (0.2 s) | 0.01 MB | 0.01 MB |
+| Night Shift ready behind it (1.2 s), and 20 s there | 3.98 MB | 3.99 MB |
+| One change (Falling Blocks) | 6.0 MB | 7.0 MB |
+| Four changes, five worlds | 17.9 MB | 19.3 MB |
+| The same visitor again | 0.0 MB | 0.0 MB |
 
-From the press to the next world: 0.02 to 0.05 s as before, except the first change of somebody who goes straight to the switch: 0.37 s. Nothing is loaded twice. Music comes only with the sound on. 100 GB a month are about 25,000 visitors who only look at Night Shift, or 3,800 who see five worlds.
+The Tree alone is about 7 MB. From the press until the new world has arrived: 2.4 to 3.5 s on a fast line. 100 GB are about 25,000 visitors who only look at Night Shift, or 5,000 who see five worlds. Cloudflare Pages does not count them.
 
 The whole page: 81.1 MB in 647 files. Pictures 33, music and sounds 26, models 7, code 6, letters 5, the film for telephones 3.5.
 
@@ -87,14 +92,15 @@ On 24 December 2026, in Chrome on one Mac, without a visible window, on a public
 | First screen * | all lines after 4 s; at once on a second visit, with reduced motion, by key or click | `start.mjs` |
 | All ten worlds in four window sizes, with sound, switch by mouse and by keyboard | no fault | `final.mjs` |
 | All 34 kinds of events in all ten worlds | all shown, no errors | `steps.mjs` |
-| 40 changes of world in one visit | no errors; page memory 14, 53, 55 MB; graphics 0.97, 1.27, 1.19 GB; pictures as even as at the start | `long.mjs` |
+| 40 changes of world in one visit | no errors, one graphics context at a time; page memory 15, 114, 92 MB at the start, after 20 and after 40; graphics 0.94 to 1.5 GB, by world; pictures as even as at the start (0.1.1) | `long.mjs` |
 | The switch breathes | after 10 s, after own use after 20 s, label there in 80 to 100% of the light, in all ten worlds | `hints.mjs`, `hint.mjs` * |
 | What the breathing costs | nothing that can be measured, 60 pictures a second | `cost.mjs` |
 | Label | at least 14 px and 7.6:1 against what is behind it | `contrast.mjs` |
 | Moving background of Season One | switch and light within 1 px of the lamp, label within 2.2 px | `depth.mjs` |
 | Strawberry in The Kitchen | does not touch switch or label, three taps write three r | `berry.mjs` |
 | With and without sound * | silent before the choice; without sound no sound file is loaded | `choice.mjs` |
-| Phone page, four telephones and a tablet | one screen across, plays by itself, turning loads nothing again, folds and comes back, every button at least 38 high, no skin loaded | `phonepage.mjs` |
+| The graphics chip loses everything (Night Shift, The Tree, Encore) | the same world again after 1.1 to 1.4 s, conversation and typed text kept; the second time within a minute one sentence and "Load again" | `lost.mjs` |
+| Phone page, four telephones and a tablet | the terminal alone first, typed by itself or after a touch, sound and pulses only after one, then the film; one screen across, turning loads nothing again, folds and comes back, every button at least 38 high, no skin loaded | `phonepage.mjs` |
 
 **Still open: the change of world is not even.** On the first visit to a world the picture stands still for up to 225 ms (The Abyss), 223 (tree), 195 (Pixel Quest), 176 (Falling Blocks), 138 (Encore), 123 (tower); town, The Kitchen and Season One stay under 85 (`change.mjs`). The engine is being changed for it. After that the page has to be built and measured again.
 
