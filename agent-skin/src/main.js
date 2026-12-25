@@ -6,6 +6,7 @@ import { createGame } from "./core.js";
 import { createDemo } from "./demo.js";
 import { createFilm, isFilm } from "./film.js";
 import { files } from "./engine/files.js";
+import { firstWords } from "./engine/first.js";
 import { loadFonts } from "./engine/fonts.js";
 import { createGuard } from "./engine/guard.js";
 import { counted } from "./engine/pace.js";
@@ -63,7 +64,7 @@ const start = async () => {
     advance(seconds, by = 1 / 60) { for (let t = 0; t < seconds; t += by) step(by); },
     render: () => page.changing || page.render(),
   };
-  if (isRpg) game.act("fight");
+  if (isRpg) game.act("fight"); else if (!isFilm()) firstWords({ input: () => game.harness?.input, begin: () => page.theme.begin?.() });
   requestAnimationFrame(frame); await paint(); await paint(); loaded(); files?.ahead(name, game.theme?.ahead ?? (() => ""));
 };
 start();
