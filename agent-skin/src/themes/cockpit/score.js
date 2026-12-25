@@ -1,6 +1,7 @@
 // "Night Shift": synthwave in D minor at 108 bpm that resolves to D major when the job is done.
 // One idea holds it together: a leap up through the third and fifth of a chord to its ninth, in a 3 + 3 + 10 rhythm.
 // It hides in calm and council, answers the bass in battle, turns sour in peril, and becomes the full theme in the finale.
+import { withHands } from "../../engine/touch.js";
 import { hz } from "../../engine/sound.js";
 
 // b: bass note. r: root for melodies. v: pad voicing. m: minor.
@@ -333,7 +334,7 @@ function ambience(kit) {
   };
 }
 
-export const score = {
+export const score = withHands({
   bpm: 108, level: -5.5, setup, levels: LEVELS,
   // Big moments may break in half way through a bar; the finale waits for a whole bar of build-up.
   enter: { triumph: { grid: 8, lead: 3 }, peril: { grid: 8, lead: 4 }, rest: { grid: 8, lead: 3 }, battle: { grid: 8, lead: 6 }, finale: { grid: 16, lead: 10 } },
@@ -344,4 +345,4 @@ export const score = {
     ACTS[t.act](kit, p, t, band);
   },
   sfx, ambience,
-};
+});

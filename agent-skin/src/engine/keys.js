@@ -17,6 +17,7 @@ import { agentRows, countOf, inPlace } from "./agents.js";
 import { cut as clip, ordered } from "./script.js";
 import { YESNO, frontOf } from "./front.js";
 import { caret, columns, createRing, createUndo, erase, fold, insert, MOVES, rowMove } from "./edit.js";
+import { felt } from "./touch.js";
 
 const MAC = /mac|iphone|ipad/i.test(globalThis.navigator?.platform ?? "");
 export const CHORD_MS = 3000, EXIT_MS = 800, ESC_MS = 800, SHOWN = 8;
@@ -119,8 +120,9 @@ export const themeRows = (list) => [{ what: "Random", how: "Jumps to another the
 // ------------------------------------------------------------------ at work
 const EDITS = new Set(["Edit", "Write", "MultiEdit", "NotebookEdit", "File", "Patch"]);
 const ASKS = /^(gate\.ask|plan\.show|ask|form|link)$/;
-export function createKeys({ input, game, glass, menu, helper, tell, act, submit, choose, view, text, spare = () => {}, offers = [], guide = null, visit = null, copied = () => false, front = () => frontOf(game.state), aged = () => 1e9, heed = () => false, recalled = () => {} }) { // copied(): copies the words marked in the conversation, true when there were any
+export function createKeys({ touch = () => {}, input, game, glass, menu, helper, tell: say, act, submit, choose, view, text, spare = () => {}, offers = [], guide = null, visit = null, copied = () => false, front = () => frontOf(game.state), aged = () => 1e9, heed = () => false, recalled = () => {} }) { // copied(): copies the words marked in the conversation, true when there were any
   let bindings = createBindings(), now = 0, pending = null, twice = null, over = null, sheet = false, was = caret("", 0), past = [], earlier = null, drafts = [], at = null, held = null, stash = null, artifact = "", asked = false, ring = createRing(), undo = createUndo(), page = Math.random().toString(36).slice(2);
+  let hand = false; const tell = (t) => { if (hand) touch("refuse"); say(t); }, state = () => ({ over, at: over?.at, menu: helper.open, text: input.value, pictures: helper.pictures?.length ?? 0 }); // hand: a key is down. What it did to the lists and the prompt is heard: touch.js
   // over: the list that has the keys. past: this session's prompts. earlier: those of older sessions in this folder. at: where Up has gone in them; held: what was being written then
   input.wrap = "off"; const s = () => game.state, live = () => !!s().connection, busy = () => s().working || s().resting, question = () => { const f = front(); return f && YESNO.has(f.kind) ? f : null; };
   // An answer needs a press that can be meant for it. Plain keys count when the request has been in sight for a moment and nobody is in the middle of a word; before that they are letters.
@@ -132,14 +134,14 @@ export function createKeys({ input, game, glass, menu, helper, tell, act, submit
   const put = (t, quiet, still) => { // still: words that were taken from somewhere, so no list opens for them
     if (t.text !== was.text && !quiet) undo.keep(was, now, true); input.value = t.text; input.setSelectionRange(t.from, t.to, t.at === t.from && t.from < t.to ? "backward" : "forward"); was = t; show(); if (over) over.typed?.(); else if (still) helper.hide(); else helper.refresh(); };
   const move = (to, extend) => { const t = read(), other = extend ? (t.at === t.from ? t.to : t.from) : to; put({ text: t.text, from: Math.min(to, other), to: Math.max(to, other), at: to }, true); };
-  const again = (name, ms, hint) => { if (twice?.name === name && now - twice.at <= ms / 1000) { twice = null; return true; } twice = { name, at: now, ms }; if (hint) glass.note(hint); return false; };
-  const need = (name, payload) => { if (!live()) { tell("This needs a real agent. The demo has none."); return false; } game.act(name, payload); return true; };
+  const again = (name, ms, hint) => { if (twice?.name === name && now - twice.at <= ms / 1000) { twice = null; return true; } twice = { name, at: now, ms }; touch("press"); if (hint) glass.note(hint); return false; };
+  const need = (name, payload) => { if (!live()) { tell("This needs a real agent. The demo has none."); return false; } touch("press"); game.act(name, payload); return true; };
   const keep = () => { const t = read(); if (t.text.trim() || helper.pictures.length) { drafts.push({ text: t.text, pictures: helper.pictures, draft: true }); past.push(drafts[drafts.length - 1]); if (drafts.length > 10) past.splice(past.indexOf(drafts.shift()), 1); } helper.pictures = []; at = null; put(caret("", 0)); };
   const press = (key) => helper.key({ key, shiftKey: false });
 
   // ---- lists. A list is { items: [{text, ...}], at, note, contexts, take(item), typed?, close?, letters? }
-  const sheets = { at(i) { if (over?.sheet && i !== over.at && over.items[i]) { over.at = i; paint(); } }, take(i) { if (over?.sheet && over.items[i]) { over.at = i; paint(); take(); } }, close() { if (over?.sheet) close(); }, stop(i) { if (over?.sheet && over.items[i]) { over.at = i; over.stop?.(over.items[i]); } }, hold(on) { if (over?.sheet && over.hold) over.hold(on); } };
-  const paint = () => { if (!over?.sheet) guide?.hide(); if (!over) return menu.over(null); if (over.sheet && guide) { menu.over(null); return guide.show({ name: over.name, title: over.title, items: over.items, at: over.at, query: input.value, note: over.note, live: !!over.renew, none: over.none }, sheets); } const n = over.items.length, most = Math.max(3, Math.min(over.most ?? SHOWN, glass.high - 2)), fit = (t) => clip(t, glass.wide), from = Math.max(0, Math.min(over.at - (most >> 1), n - most)); menu.over(over.items.slice(from, from + most).map((x) => fit(x.text)), over.at - from, `${n > most && over.at >= 0 ? `${over.at + 1} of ${n}. ` : ""}${over.note ?? ""}`); };
+  const sheets = { at(i) { if (over?.sheet && i !== over.at && over.items[i]) { over.at = i; paint(); } }, take(i) { if (over?.sheet && over.items[i]) { touch(over.items[i].use === false ? "refuse" : "choose"); over.at = i; paint(); take(); } }, close() { if (over?.sheet) { touch("close"); close(); } }, stop(i) { if (over?.sheet && over.items[i]) { touch("press"); over.at = i; over.stop?.(over.items[i]); } }, hold(on) { if (over?.sheet && over.hold) over.hold(on); } };
+  const paint = () => { if (!over?.sheet) guide?.hide(); if (!over) return menu.over(null); if (over.sheet && guide) { menu.over(null); return guide.show({ name: over.name, title: over.title, items: over.items, at: over.at, query: input.value, note: over.note, live: !!over.renew, none: over.none }, sheets); } const n = over.items.length, most = Math.max(3, Math.min(over.most ?? SHOWN, glass.high - 2)), fit = (t) => clip(t, glass.wide), from = Math.max(0, Math.min(over.at - (most >> 1), n - most)); over.from = from; menu.over(over.items.slice(from, from + most).map((x) => fit(x.text)), over.at - from, `${n > most && over.at >= 0 ? `${over.at + 1} of ${n}. ` : ""}${over.note ?? ""}`); };
   const open = (list) => { const old = over; over = { at: 0, items: [], ...list }; old?.close?.(); paint(); view.focus(60); };
   const drop = () => { over = null; guide?.hide(); menu.over(null); }, close = () => { const o = over; drop(); o?.close?.(); helper.refresh(); view.focus(6); };
   const step = (by) => { pointed.newer = false; const n = over.items.length; if (!n) return; over.at = Math.abs(by) > 1 ? Math.max(0, Math.min(n - 1, over.at + by)) : (over.at + by + n) % n; paint(); };
@@ -169,7 +171,7 @@ export function createKeys({ input, game, glass, menu, helper, tell, act, submit
     open({ items, at: first ?? -1, picked: first !== null, note, contexts: ["Confirmation", "Scroll"], digits: true, take: (item) => answer(item, over.field && input.value.trim()), typed: () => {}, close() { if (input.value) put(caret("", 0), true); },
       comment() { const item = over.items[over.at]; if (!item) return tell("Choose an answer first, then Tab adds a comment."); if (!takes || item.choice === "always" || item.choice === "full") return tell("This answer takes no comment."); if (over.field) { over.field = false; over.kept = input.value; put(caret("", 0), true); over.note = note; } else { over.field = true; put(caret(over.kept ?? "", (over.kept ?? "").length), true); over.note = `Your comment on "${item.text.slice(3)}". Enter sends both, Tab closes it.`; } paint(); } });
   };
-  const options = (first) => { const a = s().ask; if (!a?.options.length) return false; open({ items: a.options.map((o, i) => ({ text: `${i + 1}. ${o}`, i })), at: first ?? -1, picked: first !== null, note: a.multi ? "Space marks, Enter sends. Or type your own answer." : "Enter chooses. Or type your own answer.", contexts: ["Select"], digits: true, ask: a, take(item) { if (!a.multi) return choose(item.i); if (!choose()) choose(item.i); } }); return true; };
+  const options = (first) => { const a = s().ask; if (!a?.options.length) return false; open({ items: a.options.map((o, i) => ({ text: `${i + 1}. ${o}`, i })), at: first ?? -1, picked: first !== null, note: a.multi ? "Space marks, Enter sends. Or type your own answer." : "Enter chooses. Or type your own answer.", contexts: ["Select"], digits: true, ask: a, take(item) { touch("choose"); if (!a.multi) return choose(item.i); if (!choose()) choose(item.i); } }); return true; };
 
   const models = () => {
     const list = s().choices?.models ?? []; if (!list.length) return act("model"); const now = s().loadout, note = () => `Effort (Left, Right): ${s().loadout.effort}. Enter takes the model.`;
@@ -226,7 +228,7 @@ export function createKeys({ input, game, glass, menu, helper, tell, act, submit
     if (canAlways(gate)) { if (can()) act("answer", { choice: "always" }); } else tell("There is no always for this one: allow it once, or deny it.");
   };
   const stop = () => { // true when there was something to stop
-    if (!(question() || s().ask || s().form || busy())) return false; twice = null; game.act("interrupt"); return true;
+    if (!(question() || s().ask || s().form || busy())) return false; twice = null; touch("stop"); game.act("interrupt"); return true;
   };
   const leave = () => { if (!live()) return tell("This is the demo. Close the tab to leave it."); tell("Leaving. The session can be opened again later."); game.act("exit", {}); };
   const clipboard = async () => {
@@ -237,18 +239,18 @@ export function createKeys({ input, game, glass, menu, helper, tell, act, submit
   const edit = (text, more) => { if (need("editor", { text, page, ...more }) && !more) tell("Your prompt is open in your editor. Each time you save it there, it comes back here."); };
 
   // ------------------------------------------------------------------ every action. One that returns false did not want the key.
-  const cut = (how) => () => put(ring.cut(read(), how)), go = (where) => (e) => { const t = read(); if (!t.text) return false; move(MOVES[where](t), e?.shiftKey); }, scroll = (rows) => () => { glass.scroll(rows); view.focus(20); };
+  const cut = (how) => () => put(ring.cut(read(), how)), go = (where) => (e) => { const t = read(); if (!t.text) return false; move(MOVES[where](t), e?.shiftKey); }, scroll = (rows) => () => { touch("roll"); glass.scroll(rows); view.focus(20); };
   const ACTIONS = {
     "app:interrupt"() { if (copied(true) || copy()) return; if (over) return close(); if (helper.open || helper.form) return press("Escape"); if (stop()) return; const had = !!input.value || helper.pictures.length; if (had) keep(); if (again("exit c", EXIT_MS * 2, "Press Ctrl+C again to exit")) leave(); },
     "app:exit"() { if (input.value) return put(erase(read(), 1)); if (again("exit d", EXIT_MS, "Press Ctrl+D again to exit")) leave(); },
     "app:redraw"() { glass.redraw(); dispatchEvent(new Event("resize")); }, "chat:clearInput": () => ACTIONS["app:redraw"](), "chat:clearScreen": () => ACTIONS["app:redraw"](),
-    "app:toggleTodos"() { sheet = !sheet; tasks(); view.focus(8); }, "app:toggleTranscript": transcript, "app:openArtifact"() { if (artifact) window.open(artifact, "_blank", "noopener,noreferrer"); else tell("No artifact in this session yet."); },
+    "app:toggleTodos"() { touch("switch"); sheet = !sheet; tasks(); view.focus(8); }, "app:toggleTranscript": transcript, "app:openArtifact"() { if (artifact) window.open(artifact, "_blank", "noopener,noreferrer"); else tell("No artifact in this session yet."); },
     "chat:cancel"() { if (over) return close(); if (helper.open || helper.form) return press("Escape"); if (stop()) return; if (input.value === "!") return put(caret("", 0)); if (input.value || helper.pictures.length) { if (again("clear", ESC_MS, "")) keep(); return; } if (again("rewind", ESC_MS, "")) act("rewind"); },
     "chat:cycleMode": mode, "chat:modelPicker": models, "chat:increaseEffort": () => effort(1), "chat:decreaseEffort": () => effort(-1), "chat:fastMode": () => act("haste"), "chat:thinkingToggle": () => need("think", {}),
     "chat:submit"() { if (helper.open && press("Enter")) return; const t = read(); if (t.from === t.to && t.text[t.at - 1] === "\\") return put(insert({ ...t, from: t.at - 1 }, "\n")); if (helper.form) return void (heed() || press("Enter")); if (!t.text && s().ask?.multi && choose()) return; submit(); },
     "chat:queueSubmit": () => submit({ later: true }), "chat:sendNow": () => { if (!input.value.trim() && !s().queue.length) return; submit({ now: true }); }, "chat:newline": () => put(insert(read(), "\n")),
     "chat:undo"() { const back = undo.undo(read()); if (back) put(back, true); }, "chat:externalEditor": () => edit(input.value),
-    "chat:stash"() { if (input.value || helper.pictures.length) { stash = { ...read(), pictures: helper.pictures }; helper.pictures = []; put(caret("", 0)); glass.note("Put aside. Ctrl+S brings it back."); } else if (stash) { const { pictures, ...t } = stash; stash = null; helper.pictures = pictures; put(caret(t.text, t.at)); glass.note(""); } },
+    "chat:stash"() { if (input.value || helper.pictures.length) { touch("press"); stash = { ...read(), pictures: helper.pictures }; helper.pictures = []; put(caret("", 0)); glass.note("Put aside. Ctrl+S brings it back."); } else if (stash) { touch("back"); const { pictures, ...t } = stash; stash = null; helper.pictures = pictures; put(caret(t.text, t.at)); glass.note(""); } },
     "chat:imagePaste"() { if (!MAC) return false; /* elsewhere the browser pastes by itself */ clipboard(); },
     "chat:killAgents"() { if (![...s().minions].length) return tell("No subagents are running."); if (again("agents", CHORD_MS, "Press Ctrl+X Ctrl+K again to stop the subagents")) need("killAgents", {}); }, "task:background": () => need("background", {}),
     "history:previous": () => recall(-1), "history:next": () => recall(1), "history:search": search,
@@ -261,13 +263,13 @@ export function createKeys({ input, game, glass, menu, helper, tell, act, submit
     "select:accept"() { if (over) return take(); if (helper.open) return press("Enter"); return false; }, "select:cancel"() { if (over && !over.ask) return close(); if (helper.open) return press("Escape"); drop(); stop(); },
     "scroll:pageUp": scroll(8), "scroll:pageDown": scroll(-8), "scroll:halfPageUp": scroll(8), "scroll:halfPageDown": scroll(-8), "scroll:fullPageUp": scroll(16), "scroll:fullPageDown": scroll(-16), "scroll:lineUp": scroll(1), "scroll:lineDown": scroll(-1), "scroll:top": scroll(1e6), "scroll:bottom": scroll(-1e6),
     "selection:copy": () => (copied() || copy() ? undefined : false), "selection:extendLeft": () => (input.value ? ACTIONS["edit:charLeft"]({ shiftKey: true }) : tell(NO.cursor)), "selection:extendRight": () => (input.value ? ACTIONS["edit:charRight"]({ shiftKey: true }) : tell(NO.cursor)),
-    "transcript:toggleShowAll": () => tell("Everything is open already."), "transcript:exit": close, "transcript:promptBefore": () => glass.leap(-1), "transcript:promptAfter": () => glass.leap(1), "transcript:editor"() { if (need("editor", { text: glass.plain(), page, view: true })) tell("The conversation is open in your editor."); },
+    "transcript:toggleShowAll": () => tell("Everything is open already."), "transcript:exit": close, "transcript:promptBefore": () => { touch("roll"); glass.leap(-1); }, "transcript:promptAfter": () => { touch("roll"); glass.leap(1); }, "transcript:editor"() { if (need("editor", { text: glass.plain(), page, view: true })) tell("The conversation is open in your editor."); },
     "voice:pushToTalk"() { if (input.value || over || s().ask) return false; tell(MISSING["voice:pushToTalk"]); },
     "edit:lineStart": go("lineStart"), "edit:lineEnd": go("lineEnd"), "edit:charLeft": go("charLeft"), "edit:wordLeft": go("wordLeft"), "edit:wordRight": go("wordRight"), "edit:charRight": (e) => { if (!input.value) return suggest(); return go("charRight")(e); },
     "edit:cutLineEnd": cut("toLineEnd"), "edit:cutLineStart": cut("toLineStart"), "edit:cutBlank": cut("toBlank"), "edit:cutWordLeft": cut("wordLeft"), "edit:cutWordRight": cut("wordRight"), "edit:paste": () => put(ring.paste(read())), "edit:pasteOlder"() { const t = ring.cycle(read()); if (t) put(t); },
     "edit:back"() { typedAt = now; if (!input.value) return press("Backspace"); put(erase(read(), -1)); },
     "edit:tab"() { const t = input.value; if (!t) return void suggest(); if (t[0] === "!") { const whole = lines().findLast((x) => x.text.startsWith(t) && x.text !== t); if (whole) put(caret(whole.text, whole.text.length)); } },
-    /* used, also when it was not taken */ "skin:allow"() { act("answer", { choice: "allow" }); }, "skin:deny"() { act("answer", { choice: "deny" }); }, /* it only marks the rule, and Enter takes it */ "skin:always"() { const f = question(); if (f?.kind !== "gate" || !canAlways(f.of)) return false; if (answering()) { over.at = over.items.findIndex((x) => x.choice === "always"); over.picked = true; paint(); } else answers(1); }, "skin:look": () => spare("look"), "skin:text": () => (text ? text() : false), "skin:theme": () => (game.theme ? act("theme") : false), "skin:agents": () => (visit?.out && over?.name !== "agents" ? visit.out() : agents()),
+    /* used, also when it was not taken */ "skin:allow"() { act("answer", { choice: "allow" }); }, "skin:deny"() { act("answer", { choice: "deny" }); }, /* it only marks the rule, and Enter takes it */ "skin:always"() { const f = question(); if (f?.kind !== "gate" || !canAlways(f.of)) return false; if (answering()) { over.at = over.items.findIndex((x) => x.choice === "always"); over.picked = true; paint(); } else answers(1); }, "skin:look": () => { touch("switch"); return spare("look"); }, "skin:text": () => { if (!text) return false; touch("switch"); return text(); }, "skin:theme": () => (game.theme ? act("theme") : false), "skin:agents": () => (visit?.out && over?.name !== "agents" ? visit.out() : agents()),
   };
   const suggest = () => { if (!s().suggest || busy()) return false; put(caret(s().suggest, s().suggest.length)); };
   const pick = (by) => { if (over) return over.ask ? mark(by) : step(by); if (helper.open) return press(by > 0 ? "ArrowDown" : "ArrowUp"); return s().ask?.options.length ? unmarked(options) : false; };
@@ -300,7 +302,7 @@ export function createKeys({ input, game, glass, menu, helper, tell, act, submit
     if (input.value) { stray = ""; put(caret("", 0), true); } if (yes && /^n$/i.test(e.key)) tail = { text: e.key, at: now }; if (yes && /^[a23]$/i.test(e.key)) begun = { text: e.key, at: now }; return undefined;
   };
   let spill = null; // a request took a search away in the middle of a word: the rest of that word must not answer it, so keys do nothing until a short pause
-  const ROW = /^(Arrow(Up|Down|Left|Right)|Tab|Home|End|Page(Up|Down))$/, key = (e) => { try { return onKey(e); } finally { if (ROW.test(e.key) || (e.ctrlKey && /^[np]$/i.test(e.key))) arrowAt = now; } };
+  const ROW = /^(Arrow(Up|Down|Left|Right)|Tab|Home|End|Page(Up|Down))$/, key = (e) => { const was = state(); let used = false; hand = true; try { return (used = onKey(e)); } finally { hand = false; if (used) touch(felt(e.key, was, state())); if (ROW.test(e.key) || (e.ctrlKey && /^[np]$/i.test(e.key))) arrowAt = now; } };
   const onKey = (e) => {
     if (e.isComposing || e.keyCode === 229 || /^(Shift|Control|Alt|Meta|CapsLock|Fn)$/.test(e.key) || (e.key === "Dead" && !e.altKey)) return false; const names = strokes(e); if (!names.length) { input.focus(); return false; }
     const plain = !e.ctrlKey && !e.altKey && !e.metaKey && e.key.length === 1;
@@ -322,7 +324,7 @@ export function createKeys({ input, game, glass, menu, helper, tell, act, submit
       const own = names.map((k) => over.own?.[k]).find(Boolean); if (own) return run(own, e); if (over.digits && /^[1-9]$/.test(e.key) && over.items[e.key - 1]) { over.at = e.key - 1; paint(); take(); return true; } if (over.items.length && over.contexts[0] === "Confirmation" && GATE[names[0]]) { run(GATE[names[0]], e); return true; }
       if (over.ask && s().ask?.multi && e.key === " ") { if (over.items[over.at]) choose(over.items[over.at].i); return true; } if (!over.ask) return plain || !!NAMED[e.key]; if (plain || !NAMED[e.key]) drop();
     }
-    if (!input.value && !over && !helper.form) { if (names.includes("home") && /^(plan|ask)$/.test(front()?.kind ?? "")) { glass.bring("first"); view.focus(20); return true; } /* the first line of what waits; Ctrl+Home is the start of everything */ const g = names.map((k) => GATE[k]).find(Boolean); if (question() && g && run(g, e)) return true; if (question() && e.key === "1") return run("skin:allow", e); if (question() && /^[23]$/.test(e.key)) { answers(Number(e.key) - 1); return true; } if (front()?.kind === "ask" && /^[1-9]$/.test(e.key)) { choose(Number(e.key) - 1); return true; } }
+    if (!input.value && !over && !helper.form) { if (names.includes("home") && /^(plan|ask)$/.test(front()?.kind ?? "")) { glass.bring("first"); view.focus(20); return true; } /* the first line of what waits; Ctrl+Home is the start of everything */ const g = names.map((k) => GATE[k]).find(Boolean); if (question() && g && run(g, e)) return true; if (question() && e.key === "1") return run("skin:allow", e); if (question() && /^[23]$/.test(e.key)) { answers(Number(e.key) - 1); return true; } if (front()?.kind === "ask" && /^[1-9]$/.test(e.key)) { touch("choose"); choose(Number(e.key) - 1); return true; } }
     for (const k of names) if (FIXED[k] && run(FIXED[k], e)) return true;
     input.focus(); return false;
   };
@@ -352,6 +354,8 @@ export function createKeys({ input, game, glass, menu, helper, tell, act, submit
     },
     /** The subagent whose row is marked in the open list, by the arrow keys or the pointer; else null. */ get marked() { return over?.name === "agents" ? over.items[over.at]?.id ?? null : null; },
     /** What was put aside with Ctrl+S, for a theme that shows it: { text } or null. */ get stash() { return stash && { text: stash.text }; },
+    /** A row of the open list was pressed, counted from the first one in sight: the same as the arrow keys and Enter. The answers to a request are pressed where they stand in the conversation, not here. */
+    choice(row) { if (!over) return null; const i = (over.from ?? 0) + row; if (over.ask || over.field || over.contexts?.includes("Confirmation") || !over.items[i]) return false; over.at = i; take(); return true; },
     /** The pointer went onto an answer while the list has the keys: the list follows, so that Enter takes the one that is lit. A number is an option, a word an answer. */
     point(what) { if (!over || !(over.ask || over.contexts.includes("Confirmation")) || over.field) return false; const i = over.items.findIndex((x) => (typeof what === "number" ? x.i : x.choice) === what); if (i < 0) { close(); return false; } if (!over.picked && !ready()) return true; over.picked = true; if (i !== over.at) { over.at = i; paint(); } return true; },
     /** For a change of theme. An open list is closed; the one that answers a request is remembered, with the comment in it. */

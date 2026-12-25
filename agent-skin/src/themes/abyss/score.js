@@ -17,6 +17,7 @@
 // THEME   key click (a pad), strip {index, of}, notch {index}, set (a part is let go), cast.* skill.* ship.* {pan, small} (casts.js, dock.js, moments.js), ascend, submerge, brown, ballast, slam, hatch (when the dive begins), bubbles, creak, groan, surface, gull, well {size 0..1, of 0..3, pan} (a task is done), fathom (the seabed is near)
 // EGGS    whale (21 s) squid anglerfish eel octopus shoal leviathan (20 s) city (15 s) mermaid (13 s) girl
 //         For example sound.event({ type: "whale", from: -0.8, to: 0.8 }). from and to are the stereo path and may be left out.
+import { withHands } from "../../engine/touch.js";
 import { hz } from "../../engine/sound.js";
 
 // b: bass. v: four notes for the strings. All of them carry the call.
@@ -427,7 +428,7 @@ export function story(game, { long = 90, clock = () => performance.now() / 1000 
 const CROWDED = 90, MUST = new Set(["gate.ask", "plan.show", "ask", "form", "link", "turn.end", "reset", "goal.end", "surface"]);
 const bounded = Object.fromEntries(Object.entries(sfx).map(([name, play]) => [name, (k, e, s) => { if (k.voices < CROWDED || MUST.has(name)) play(k, e, s); }]));
 
-export const score = {
+export const score = withHands({
   bpm: 60, level: -3, setup, levels: LEVELS, sfx: bounded, ambience,
   // A bar lasts four seconds, so changes may also come in the middle of one.
   enter: { calm: { grid: 8, lead: 2 }, council: { grid: 8, lead: 2 }, battle: { grid: 8, lead: 2 }, peril: { grid: 8, lead: 2 }, rest: { grid: 8, lead: 2 }, finale: { grid: 8, lead: 6 }, triumph: { grid: 4, lead: 3 } },
@@ -436,4 +437,4 @@ export const score = {
     const p = parts(kit, band, t); if (t.fresh) approach(kit, t, band); (ACTS[t.act] ?? ACTS.calm)(kit, p, t, band); beacons(kit, t); glints(kit, band, t);
     const s = t.state, left = s.known?.health === false ? 1 : s.health ?? 1; if (t.s === 0 && (t.act === "peril" || left < 0.2)) p.breathe(0.05 + 0.05 * Math.min(1, Math.max(0, (0.2 - left) / 0.15)));
   },
-};
+});

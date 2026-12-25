@@ -2,6 +2,7 @@
 // plays what), program.js (what is played when), instruments.js (the players, computed), desk.js (the mixing desk). This file says which mood it is, and
 // holds the sound effects and the sounds of the place.
 //   sound.update({ hour: 0 morning .. 4 night, rate, talk: words are coming, focus: a decision waits, quiet })
+import { withHands } from "../../engine/touch.js";
 import { hz } from "../../engine/sound.js";
 import { createDesk } from "./music/desk.js";
 import { story as tale } from "../abyss/score.js";
@@ -60,4 +61,4 @@ function ambience(kit) {
     if (talk && t > next) { next = t + Math.max(0.075, 0.13 - rate * 0.0003); const f = 392 * (1 + (rand() - 0.5) * 0.16); kit.osc({ type: "triangle", freq: f, to: f * (0.96 + rand() * 0.1), len: 0.045, gain: 0.026, attack: 0.008, filter: { type: "bandpass", from: 1100, q: 0.8 } }); }
   };
 }
-export const score = { bpm: 84, setup, tick, sfx: lifted, ambience, levels: LEVELS, enter: Object.fromEntries(Object.keys(LEVELS).map((act) => [act, { grid: 16, lead: 1 }])), gaps: { key: 0.03, tool: 0.12, diff: 0.12, "tool.error": 0.3, click: 0.05, cg: 1, tap: 0.08, ornament: 0.5 } };
+export const score = withHands({ bpm: 84, setup, tick, sfx: lifted, ambience, levels: LEVELS, enter: Object.fromEntries(Object.keys(LEVELS).map((act) => [act, { grid: 16, lead: 1 }])), gaps: { key: 0.03, tool: 0.12, diff: 0.12, "tool.error": 0.3, click: 0.05, cg: 1, tap: 0.08, ornament: 0.5 } });

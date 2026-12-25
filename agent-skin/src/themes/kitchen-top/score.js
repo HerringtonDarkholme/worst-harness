@@ -1,10 +1,11 @@
 // The sound of the kitchen, all of it made here and kept low: wood, tin and a marimba in G. Little sounds are tuned to the same five notes, so that a busy
 // kitchen plays along with itself. When the agent rests there is only a clock and now and then a drip.
+import { withHands } from "../../engine/touch.js";
 import { hz } from "../../engine/sound.js";
 const FIVE = [67, 69, 71, 74, 76, 79, 81, 83, 86, 88], CH = { G: [43, 59, 62, 67], Em: [40, 59, 64, 67], C: [36, 60, 64, 67], D: [38, 57, 62, 66], Am: [45, 60, 64, 69] }, ROADS = { calm: ["G", "C"], council: ["Em", "Am", "C", "D"], battle: ["G", "Em", "C", "D", "G", "Am", "C", "D"], peril: ["Em", "Am", "Em", "D"], rest: ["C", "G"], finale: ["C", "D", "Em", "D"], triumph: ["G", "C", "D", "G"] };
 const wood = (k, at, f = 900, g = 0.05) => k.osc({ freq: f, to: f * 0.6, len: 0.05, at, gain: g, bus: k.mem.dry }), bar = (k, n, at, g = 0.08, len = 0.45) => k.fm({ freq: hz(n), ratio: 4, index: 0.7, len, at, gain: g, bite: 0.12, bus: k.mem.keys });
 const tin = (k, f, g = 0.1, len = 0.5) => { k.fm({ freq: f, ratio: 1.41, index: 2.2, len, gain: g }); }, tap = (k, f, g = 0.1, len = 0.06) => k.noise({ len, gain: g, filter: { type: "bandpass", from: f, q: 1.4 } }), note = (k, n, g = 0.09, len = 0.4, at) => k.fm({ freq: hz(n), ratio: 4, index: 0.8, len, gain: g, bite: 0.15, at: at ?? k.now() });
-export const score = {
+export const score = withHands({
   bpm: 112, level: 11.5, levels: { calm: 0.34, council: 0.4, battle: 0.55, peril: 0.55, rest: 0.4, finale: 0.6, triumph: 0.62 }, gaps: { chop: 0.05, key: 0.02, tick: 0.1 },
   setup(k) { k.mem.dry = k.strip({ level: 0.9 }); k.mem.keys = k.strip({ level: 0.9, hall: 0.18, echo: 0.1 }); return k.mem; },
   tick(k, { act, s, bar: b, at, state }) {
@@ -28,4 +29,4 @@ export const score = {
     spoon: (k) => { k.osc({ freq: 520, to: 400, len: 0.05, gain: 0.05, bus: k.mem.dry }); k.fm({ freq: 940, ratio: 1.5, index: 0.6, len: 0.18, gain: 0.02 }); }, reveal: (k) => { k.noise({ len: 1.8, gain: 0.030, filter: { type: "bandpass", from: 1400, to: 4200, q: 0.5 } }); k.fm({ freq: hz(79), ratio: 2.76, index: 0.5, len: 2.2, gain: 0.03 }); k.fm({ freq: hz(74), ratio: 2, index: 0.4, len: 2.4, gain: 0.03, at: k.now() + 0.12 }); },
     swipe: (k) => k.noise({ len: 0.16, gain: 0.045, filter: { type: "bandpass", from: 1800, to: 700, q: 0.9 } }), set: (k) => tap(k, 1500, 0.08, 0.04),
   },
-};
+});

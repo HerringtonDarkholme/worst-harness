@@ -7,14 +7,14 @@ const SHOWN = 8, STATUS = { connected: "connected", "needs-auth": "needs sign-in
 const DOES = { "needs-auth": ["signin", "disable"], failed: ["reconnect", "disable"], disabled: ["enable"], connected: ["reconnect", "disable"], pending: ["disable"] }, VERB = { signin: "Sign in", reconnect: "Reconnect", enable: "Turn on", disable: "Turn off" };
 const KINDS = ["image/png", "image/jpeg", "image/gif", "image/webp"], MAX = 5, BYTES = 5 * 1024 * 1024;
 
-export function createPrompt({ input, game, glass, say, words, skin = () => [], option = (text) => say("option", text), sender = () => {}, front = () => true, forget = () => {} }) { // skin(): the commands of the theme itself, [{ name, description, args() }]. front(): the form is what lies on top, so it has the keys. forget(tag): takes lines away
+export function createPrompt({ touch = () => {}, input, game, glass, say, words, skin = () => [], option = (text) => say("option", text), sender = () => {}, front = () => true, forget = () => {} }) { // skin(): the commands of the theme itself, [{ name, description, args() }]. front(): the form is what lies on top, so it has the keys. forget(tag): takes lines away
   const mine = [], typed = (t) => t.replace(/^!\s*/, "! "); /* a shell command, however it was spaced */ let back = null, images = [], menu = null, form = null, closed = null, sent = null, servers = null; // sent: the last message, until the agent has it; servers: the /mcp list, { name } once one is chosen
   // closed: the word whose menu was dismissed
   const names = () => (images.length ? `${images.length} picture${images.length > 1 ? "s" : ""} attached. Backspace removes the last.` : "");
   const word = () => { const left = input.value.slice(0, input.selectionStart), file = left.match(/(?:^|\s)@([^\s@]*)$/), command = left.match(/^\/(\S*)$/), mid = left.match(/\s\/([a-z][\w:-]*)$/i), emoji = left.match(/(?:^|\s):([\w+-]{2,})$/), after = left.match(/^\/(\S+)\s+(\S*)$/), args = after && skin().find((c) => c.name === after[1].toLowerCase())?.args; return args ? { kind: "word", query: after[2], args } : file ? { kind: "file", query: file[1] } : command ? { kind: "command", query: command[1] } : mid ? { kind: "command", query: mid[1], mid: true } : emoji ? { kind: "emoji", query: emoji[1] } : null; };
   const show = (kind, items, at = 0) => { menu = items.length ? { kind, items, at } : null; draw(); }; // at -1: nothing is chosen yet, so Enter still sends
   const draw = () => { // a window of the list, so that a long one scrolls
-    if (!menu) return glass.menu([], 0, names()); const n = menu.items.length, from = Math.max(0, Math.min(menu.at - (SHOWN >> 1), n - SHOWN)), more = n > SHOWN ? `${menu.at + 1} of ${n}. ` : "";
+    if (!menu) return glass.menu([], 0, names()); const n = menu.items.length, from = menu.from = Math.max(0, Math.min(menu.at - (SHOWN >> 1), n - SHOWN)), more = n > SHOWN ? `${menu.at + 1} of ${n}. ` : "";
     glass.menu(menu.items.slice(from, from + SHOWN).map((i) => i.text), menu.at - from, servers ? `${more}${servers.name ? servers.name : "Type to filter"}. Enter chooses, Esc goes back.` : `${more}${names()}`);
   };
   const listServers = () => {
@@ -22,6 +22,7 @@ export function createPrompt({ input, game, glass, say, words, skin = () => [], 
     const q = input.value.trim().toLowerCase(), items = servers.name ? DOES[one.status].map((v) => ({ value: v, text: VERB[v] })) : all.filter((m) => m.name.toLowerCase().includes(q)).sort((a, b) => URGENT.indexOf(a.status) - URGENT.indexOf(b.status) || a.name.localeCompare(b.name)).map((m) => ({ value: m.name, text: `${m.name}  ${STATUS[m.status] ?? m.status}${m.status === "connected" ? `, ${m.tools} tool${m.tools === 1 ? "" : "s"}` : ""}` }));
     menu = { kind: "mcp", items: items.length ? items : [{ value: null, text: "Nothing matches" }], at: 0 }; menu.at = Math.max(0, menu.items.findIndex((i) => i.value === keep)); draw();
   };
+  const chosen = () => { const v = menu.items[menu.at].value; if (!v) return true; if (servers.name) { const { name } = servers; closeServers(); say("dim", `${VERB[v]}: ${name}`); game.act("mcp", { name, do: v }); } else { servers.name = v; input.value = ""; glass.write(""); menu = null; listServers(); } return true; };
   const closeServers = () => { servers = null; input.value = ""; glass.write(""); show(null, []); };
   const refresh = () => {
     if (servers) return listServers();
@@ -37,7 +38,7 @@ export function createPrompt({ input, game, glass, say, words, skin = () => [], 
   const take = () => { const w = word(), item = menu?.items[Math.max(0, menu.at)]; if (!w || !item) return; const end = input.selectionStart, start = end - w.query.length - (w.kind === "emoji" ? 1 : 0); input.setRangeText(w.kind === "emoji" || w.kind === "word" ? item.value : `${item.value} `, start, end, "end"); show(null, []); glass.write(input.value, input.selectionStart); };
 
   // pictures: pasted or dropped
-  const attach = async (files) => {
+  const attach = async (files) => { touch("choose");
     for (const f of files) {
       if (!KINDS.includes(f.type)) { if (f.type.startsWith("image/")) say("warn", `${f.name || "That picture"} is not a PNG, JPEG, GIF or WebP.`); else seek(f); continue; }
       if (f.size > BYTES) { say("warn", `${f.name || "That picture"} is larger than 5 MB.`); continue; } if (images.length >= MAX) { say("warn", `Only ${MAX} pictures fit in one message.`); break; }
@@ -69,6 +70,7 @@ export function createPrompt({ input, game, glass, say, words, skin = () => [], 
     get form() { return up() && front(); }, /** Which question of the form is open. */ get step() { return up() ? form.at : null; }, /** The question of the form once more, when it lies on top again. */ again: anew, get open() { return servers ? "servers" : menu ? "menu" : null; }, refresh, draw, attach, hide() { if (menu && !servers) show(null, []); },
     // the pictures that wait in the prompt, so that a draft can be put aside whole
     get pictures() { return images; }, set pictures(list) { images = [...list]; draw(); }, dispose() { removeEventListener("paste", onPaste); removeEventListener("dragover", onOver); removeEventListener("drop", onDrop); },
+    /** A row of the list was pressed, counted from the first one in sight: the same as choosing it with Tab. */ choice(row) { const i = (menu?.from ?? 0) + row; if (!menu?.items[i]) return false; menu.at = i; if (servers) return chosen(); take(); return true; },
     /** A choice of the form was pressed; without a number the marked ones are sent. */ pick(i) { const f = up() && form.fields[form.at]; if (!f) return; if (f.type !== "multi") return i !== undefined && answer(String(i + 1)); const { id, at } = form, open = () => up() && form.id === id && form.at === at; if (i === undefined) return picked.size && answer([...picked].sort((a, b) => a - b).map((n) => n + 1).join(" ")); if (!picked.delete(i)) picked.add(i); sender([...picked].sort((a, b) => a - b).map((n) => f.options[n].label ?? f.options[n]), open); },
     files(e) { if (found(e)) return; const w = word(); if (w?.kind === "file" && w.query === e.query) show("file", e.list.map((p) => ({ value: /\s/.test(p) ? `"${p}"` : p, text: p }))); },
     openForm(e) { if (form?.id !== undefined && form.id === e.id && up()) return; form = null; say("ask", `${e.server} asks: ${e.message}`); if (!e.fields?.length) return; /* nothing to fill in: the harness writes Accept and Decline under it */ form = { ...e, at: 0, values: {} }; say("dim", "Do not type passwords here. Esc cancels."); ask(); },
@@ -86,7 +88,7 @@ export function createPrompt({ input, game, glass, say, words, skin = () => [], 
     takeImages() { const out = images.filter((i) => i.data); images = []; draw(); return out; }, get waiting() { return images.some((i) => !i.data); },
     // true when the key was used here
     key(e) {
-      if (servers && (e.key === "Enter" || e.key === "Tab")) { const v = menu.items[menu.at].value; if (!v) return true; if (servers.name) { const { name } = servers; closeServers(); say("dim", `${VERB[v]}: ${name}`); game.act("mcp", { name, do: v }); } else { servers.name = v; input.value = ""; glass.write(""); menu = null; listServers(); } return true; }
+      if (servers && (e.key === "Enter" || e.key === "Tab")) return chosen();
       if (servers && e.key === "Escape") { if (servers.name) { const back = servers.name; servers.name = null; menu = { items: [{ value: back }], at: 0 }; listServers(); } else closeServers(); return true; }
       if (menu) { if (e.key === "ArrowDown" || e.key === "ArrowUp") { menu.at = menu.at < 0 ? (e.key === "ArrowDown" ? 0 : menu.items.length - 1) : (menu.at + (e.key === "ArrowDown" ? 1 : -1) + menu.items.length) % menu.items.length; draw(); return true; } if (e.key === "Tab" || (e.key === "Enter" && !e.shiftKey && menu.at >= 0 && !(menu.kind === "command" && word()?.query === menu.items[menu.at]?.value))) { const go = menu.kind === "word" && e.key === "Enter"; take(); return !go; /* a whole command: it is sent at once */ } if (e.key === "Escape") { closed = menu.kind; show(null, []); return true; } }
       if (up() && front()) { if (e.key === "Escape") { const at_ = form; if (game.act("form", { id: at_.id, ok: false }) !== false) { at_.gone = true; say("dim", "Form cancelled."); } return true; } if (e.key === "Enter" && !e.shiftKey) { if (answer(input.value.trim())) { input.value = ""; glass.write(""); } return true; } return false; }

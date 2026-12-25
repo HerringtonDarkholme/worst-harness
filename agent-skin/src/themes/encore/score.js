@@ -10,6 +10,7 @@
 // BED     hum always, softer after three minutes without work. Hiss, organ and brushes only while the agent works, with long rests. A request silences the organ and
 //         brushes until it is answered; compaction leaves one electric piano, then the others come back.
 // OPTION  sound.update({ band: true }): each working subagent adds an instrument (piano, guitar, bass, shaker), together one small fill in 5 to 12 seconds. Off at first.
+import { withHands } from "../../engine/touch.js";
 const hz = (n) => 440 * 2 ** ((n - 70) / 12); // half a tone lower than written: the recorded music stands there
 
 // Everything is around G, because the hum of the amplifier is a G (49 Hz and its overtones) and would be out of tune with another key. b: bass, v: organ.
@@ -108,4 +109,4 @@ export const createScore = ({ dice = Math.random, band = false } = {}) => {
     },
   };
 };
-export const score = createScore();
+export const score = withHands(createScore(), {}, { echo: { stop: ["interrupt"] } });

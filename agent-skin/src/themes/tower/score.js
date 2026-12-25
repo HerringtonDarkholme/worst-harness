@@ -1,6 +1,7 @@
 // The short sounds of the Tower, its wind and its fire. Everything here is synthesised; the music is recorded and lives in music.js.
 // The recordings are in E minor. The notes below are written in D minor, and tone() lifts them by two half tones.
 //   sound.update({ fire, wind, cold: snow against the window, chants, rate, focus: a decision waits, cat: it purrs })
+import { withHands } from "../../engine/touch.js";
 import { hz } from "../../engine/sound.js";
 export { story } from "../abyss/score.js";
 
@@ -39,4 +40,4 @@ function ambience(kit) {
     if (t > far) { far = t + 45 + rand() * 80 * (1.3 - uneasy); kit.osc({ freq: 52, to: 38, len: 3.4, attack: 1.2, gain: (0.05 + 0.09 * uneasy) * hush, send: 0.8, pan: 0.35 }); kit.noise({ len: 3, attack: 1.3, gain: 0.03 * hush, filter: { type: "lowpass", from: 180, to: 90 }, send: 0.6, pan: 0.35 }); }
   };
 }
-export const score = { bpm: 76, setup, tick() {}, sfx, ambience, gaps: { key: 0.03, tool: 0.15, diff: 0.15, page: 0.5, "tool.error": 0.3, click: 0.05, step: 0.05, "cast.done": 0.2, breach: 1, "goal.check": 1 } };
+export const score = withHands({ bpm: 76, setup, tick() {}, sfx, ambience, gaps: { key: 0.03, tool: 0.15, diff: 0.15, page: 0.5, "tool.error": 0.3, click: 0.05, step: 0.05, "cast.done": 0.2, breach: 1, "goal.check": 1 } });

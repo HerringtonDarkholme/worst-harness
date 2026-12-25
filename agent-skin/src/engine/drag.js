@@ -48,6 +48,7 @@ export function createDrag({ root, pick, act, tap, move = () => {}, notch = () =
   const on = [["pointerdown", down], ["pointermove", onMove], ["pointerup", up], ["pointercancel", cancel], ["lostpointercapture", cancel], ["click", click]];
   for (const [n, f] of on) root.addEventListener(n, f); globalThis.addEventListener?.("keydown", key, true); if (root.style) root.style.touchAction = "none";
   return {
+    /** What is under a pointer; test/controls.mjs asks every place of the page */ pick,
     get held() { return held?.moved && !held.words ? held.name : null; },
     settled(name) { if (kept?.name === name) { move({ name, over: kept.over, pos: null }); kept = null; } }, // the agent reported this control's value
     update(dt) { if (kept && (kept.left -= dt) < 0) { const k = kept; kept = null; move({ name: k.name, over: k.over, pos: null }); } },
