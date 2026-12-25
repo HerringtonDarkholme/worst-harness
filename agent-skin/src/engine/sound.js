@@ -147,8 +147,10 @@ export const loudness = {
 };
 
 // Behind a curtain: a theme that begins while something still stands before it is not heard yet. Its kit is made meanwhile, and with the first picture of it that is seen comes what it says at its beginning (the starter of Night Shift), and its music. const rise = curtain(); ... rise();
-const RISE = 1.2, STARTS = 0.12; /* seconds: a music grows out of silence, a world that begins with a sound of its own is there at once */ let behind = null;
-export const curtain = () => { const list = (behind = []); return () => { if (behind === list) behind = null; for (const f of list.splice(0)) f(); }; };
+// rise(meets): a moment (performance.now) with which the music may want to begin; a score finds it as k.meets, on the clock of the kit. curtain(leave): the music that is on goes within so many seconds when its world is disposed of
+const RISE = 1.2, STARTS = 0.12, LEAVE = 1.1; /* seconds: a music grows out of silence, a world that begins with a sound of its own is there at once, the old music goes */ let behind = null, meets = 0;
+/** For a score that wants to read something meanwhile */ export const covered = () => !!behind;
+export const curtain = (leave = LEAVE) => { const list = Object.assign((behind = []), { leave }); return (when = 0) => { if (behind === list) behind = null; meets = when; for (const f of list.splice(0)) f(); }; };
 
 // A world that is being prepared gets its kit then, and not in the moment when it appears: await soundAhead(). Only for the sound created last, and only when the page has been heard before; a browser gives no sound without a press.
 const LATER = Symbol("later"), SLICE = 4, REST = 30, SETTLED = 1200, LATE = 1200; // ms: of a rehearsal in one go, between two of them while nobody has pressed anything, before the first one, and how old a sound may be that waited for the kit
@@ -189,7 +191,7 @@ export function createSound(score) {
     clearTimeout(quietly); open(); if (held) { hold(); context.onstatechange = hold; } else { context.resume?.(); await letter(); }
     await rehearse(context.sampleRate, turn); if (!gone && !loud.on) { context.close?.(); context = making = null; return false; } /* switched off meanwhile */ for (const step of make([])) { if (gone) break; step(); await turn(); } if (gone) context.close?.(); return !gone;
   })());
-  const run = (clock) => { runs = true; next = kit.ctx.currentTime + 0.1; if (clock) { begun = true; timer = setInterval(() => advance(), 60); globalThis.document?.addEventListener("visibilitychange", wake); } };
+  const run = (clock) => { runs = true; if (meets) { kit.meets = kit.ctx.currentTime + Math.max(0, (meets - performance.now()) / 1000); meets = 0; } next = kit.ctx.currentTime + 0.1; if (clock) { begun = true; timer = setInterval(() => advance(), 60); globalThis.document?.addEventListener("visibilitychange", wake); } };
   /** The kit is there, and somebody wants to hear it */ const arrive = (ahead, soft) => { if (gone || !on || !kit) return; if (!runs) run(true); tune(ahead, soft); const list = missed; missed = []; for (const [t, e] of list) if (performance.now() - t < LATE) sound.event(e); };
   const quiet = () => { clearTimeout(quietly); quietly = setTimeout(() => { if (need() && !making) rehearse(context?.sampleRate ?? loud.rate ?? 48000, () => new Promise((r) => { quietly = setTimeout(r, REST); })); }, SETTLED); }; let resting = false;
   newest = async () => { if (!need() || making || on) return; if (!begun) { resting = true; if (output.ahead) try { open(); } catch { /* the press tries again */ } quiet(); return; } held = true; await build(); };
@@ -206,7 +208,7 @@ export function createSound(score) {
     start(getState, ctx = null, soft = 0) {
       if (!ctx && behind) {
         clearTimeout(quietly); if (pending) { pending.state = getState; return; } const mine = (pending = { state: getState, says: [], told: false }); queueMicrotask(() => { mine.told = true; }); if (need() && !making) { held = true; build(); }
-        behind.push(() => { if (pending !== mine) return; pending = null; if (gone) return; sound.start(mine.state, null, mine.says.length ? STARTS : RISE); for (const e of mine.says) sound.event(e); }); return;
+        behind.push(() => { if (pending !== mine) return; pending = null; if (gone) return; sound.start(mine.state, null, score.rise ?? (mine.says.length ? STARTS : RISE)); for (const e of mine.says) sound.event(e); }); return;
       }
       clearTimeout(sleep); clearTimeout(quietly); const ahead = held; state = getState; if (ctx) { context = ctx; memo = null; for (const step of make([])) step(); on = own = true; run(false); return tune(); }
       held = false; if (context) context.onstatechange = null; on = true; own = false; if (kit) return arrive(ahead, soft); if (!loud.on) return; if (making) context?.resume?.(); build().then(() => arrive(ahead, soft));
@@ -219,7 +221,11 @@ export function createSound(score) {
       heard[e.type] = t; sfx[e.type](kit, e, state());
     },
     update(now) { if (pending) pending.told = true; if (on) live?.(now); },
-    dispose() { on = false; gone = true; pending = null; held = false; ears.delete(tune); clearInterval(timer); clearTimeout(sleep); globalThis.document?.removeEventListener("visibilitychange", wake); clearTimeout(quietly); memo = null; (kit ? kit.ctx : making ? null : context)?.close?.(); },
+    dispose() {
+      // between two worlds the old music goes on for a moment while the next one is built: what it plays until then is planned in one go, because the page has no time for it soon
+      const len = behind?.leave, last = len && on && !own && loud.on && kit?.ctx.state === "running"; if (last) { try { advance(len + 0.1); } catch { /* the world behind it has gone already */ } kit.fade(0, len); const { ctx } = kit; setTimeout(() => ctx.close?.(), (len + 0.15) * 1000); }
+      on = false; gone = true; pending = null; held = false; ears.delete(tune); clearInterval(timer); clearTimeout(sleep); globalThis.document?.removeEventListener("visibilitychange", wake); clearTimeout(quietly); memo = null; if (!last) (kit ? kit.ctx : making ? null : context)?.close?.();
+    },
   };
   function wake() { advance(); }
   return sound;

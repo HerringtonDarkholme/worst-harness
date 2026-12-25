@@ -11,6 +11,7 @@
 import { createCrossing, prepareCrossing, warmCrossing } from "./engine/crossing/index.js";
 import { breath } from "./engine/breath.js";
 import { files } from "./engine/files.js";
+import { curtain } from "./engine/sound.js";
 import { setTitle } from "./engine/sign.js";
 import { loadFonts, useFonts } from "./engine/fonts.js";
 
@@ -26,6 +27,7 @@ const ALL = { // draft: not finished. It comes only when its name is asked for, 
   kitchen: { word: "kitchen", name: "The Kitchen", label: "The Kitchen", line: "A kitchen at work, with the words on baking paper", title: "The Kitchen: worst-harness", hash: "#kitchen" },
   town: { word: "town", name: "Tiny Town", label: "Tiny Town", line: "A model railway, with the words on the station board", title: "Tiny Town: worst-harness", hash: "#town" },
 };
+const LEAVES = { blocks: 1.7 }; // seconds in which the old music goes, where the way begins with a rest
 const REST = 250, SOON = 1500, SETTLE = 350, WARM = 1, LIMIT = 20000, STEADY = 5, TOLD = 34, PATIENCE = 1500; // ms that the mark has to rest on a theme in the list; ms after which the way into the next theme is made ready; ms before a key may answer a request; seconds the next theme has to light up, unseen; ms that it may take to get ready; so many pictures of it have to come one after another without a stop, none later than so many ms, before anything opens onto it; ms after which it opens anyway
 const paint = () => new Promise((r) => { const t = setTimeout(r, 120); requestAnimationFrame(() => setTimeout(() => { clearTimeout(t); r(); })); }); // a hidden tab paints nothing
 
@@ -91,13 +93,13 @@ export function createNext({ game, agent, root, page, scene }) {
   };
   const change = async (to) => {
     const from = now(), guard = shield(); page.changing = true; game.hold(); const cross = await createCrossing({ name: to, title: ALL[to].name, scene, picture }); show(to); // src/engine/crossing: something stands before the old theme now
-    const kept = game.harness.keep(), prompt = kept.keys.past.findLast((x) => !x.draft)?.text; let sorry = null; await paint(); await paint(); take();
+    const kept = game.harness.keep(), prompt = kept.keys.past.findLast((x) => !x.draft)?.text; let sorry = null; await paint(); await paint(); const rise = curtain(LEAVES[to]); take();
     try { await bring(to, kept, prompt); } catch (error) {
       console.error(error); clear(document.querySelector("#game canvas")?.getContext("webgl2")); show(from); sorry = `${ALL[to].name[0].toUpperCase()}${ALL[to].name.slice(1)} could not be loaded, so this is ${ALL[from].name} again.`;
       try { await bring(from, kept, prompt); } catch (worse) { console.error(worse); return location.reload(); } // a real agent then tells the page everything again
     }
     guard.hold(); await steady(cross.still); page.drew = () => cross.look?.(page.canvas);
-    await cross.arrive(picture); agent.shown?.(); game.flow(); if (sorry) game.harness.say("warn", sorry); page.changing = page.behind = false; await cross.over; page.drew = null;
+    await cross.arrive(picture); rise(cross.meets); agent.shown?.(); game.flow(); if (sorry) game.harness.say("warn", sorry); page.changing = page.behind = false; await cross.over; page.drew = null;
     agent.shown?.(); game.harness.shown?.(); if (game.harness.waiting) await new Promise((r) => setTimeout(r, SETTLE)); await guard.open(); busy = false; // a request can be answered once it has been seen
   };
 
