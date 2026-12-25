@@ -1,0 +1,16 @@
+// The page where the worlds cannot run: a wide film of them, and the terminal that says what this is. On a telephone the film fills the screen from edge to edge, always across. A page cannot turn an iPhone, so held upright the page itself lies on its side (outer.css), and one turns the telephone. Then the browser turns the page, the rule for upright ends, and all stays where it was.
+//   phonePage({ root, SITE, calm, small, touch })
+const $ = (q) => document.querySelector(q), UNFOLDED = 6500, HINT = 4200; // ms until the terminal folds up to its one line, and until the little telephone goes
+export function phonePage({ root, calm, small, touch }) {
+  const v = $("#phone video"), box = $(".voice"), upright = matchMedia("(orientation: portrait)"), phone = touch && Math.min(screen.width, screen.height) < 600; root.dataset.small = root.dataset.open = root.dataset.on = "yes"; if (phone) root.dataset.phone = "yes";
+  $("#why").textContent = !small ? "This browser needs graphics acceleration (WebGL 2) to run it. Here's a video instead." : touch ? "The real one runs on your computer." : "This window is too small to run it. Make it larger and reload the page.";
+  // The film is read whole: Safari asks for a film in parts, and the host sends none. If the telephone does not let it begin by itself (to save power), the first tap does
+  const play = () => { if (!calm) v.play().catch(() => { if (!phone) v.controls = true; }); }; v.poster = "loops/wide.jpg"; if (calm) { v.autoplay = false; v.controls = !phone; } const from = (src) => { v.src = src; play(); };
+  fetch("loops/wide.mp4").then((r) => { if (!r.ok) throw new Error(`${r.status}`); return r.blob(); }).then((b) => from(URL.createObjectURL(b))).catch(() => from("loops/wide.mp4")); if (!phone) return;
+  // ---- the terminal folds up to the one line that counts, and a tap on it brings the rest back
+  let folding = 0; const fold = (to) => { clearTimeout(folding); root.toggleAttribute("data-folded", to); $("#more").setAttribute("aria-expanded", String(!to)); for (const e of [$("#rest"), $("#after")]) e.inert = to; if (!to && !calm) folding = setTimeout(() => fold(true), UNFOLDED); }; $("#more").addEventListener("click", () => fold(!root.hasAttribute("data-folded"))); box.addEventListener("pointerdown", () => { if (!root.hasAttribute("data-folded")) clearTimeout(folding); }); fold(false); // whoever touches it wants to read it
+  // ---- a small telephone that turns, once
+  const hint = $("#turn"), gone = () => { hint.classList.add("gone"); setTimeout(() => hint.remove(), 500); }; if (upright.matches) { hint.hidden = false; const late = setTimeout(gone, HINT); upright.addEventListener("change", () => { clearTimeout(late); gone(); }, { once: true }); } else hint.remove();
+  // ---- a tap on the film: it begins if it stands, and on Android the page takes the whole screen and stays across there. Safari on an iPhone has neither for a page
+  v.addEventListener("click", async () => { if (v.paused) v.play().catch(() => {}); if (!screen.orientation?.lock || !root.requestFullscreen || document.fullscreenElement) return; try { await root.requestFullscreen({ navigationUI: "hide" }); await screen.orientation.lock("landscape"); } catch { /* then it stays as it is */ } });
+}

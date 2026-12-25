@@ -1,4 +1,4 @@
-import VOICE from "./voice.js"; import { createTerminal } from "./terminal.js"; import { createWindow } from "./window.js"; import { paintDesk } from "./desk.js";
+import { phonePage } from "./phone.js"; import VOICE from "./voice.js"; import { createTerminal } from "./terminal.js"; import { createWindow } from "./window.js"; import { paintDesk } from "./desk.js";
 // The page is one screen: first a terminal in its window on a desk, then the world in its place, from edge to edge. On Enter the window grows and the world comes nearer in it. Nothing of the page lies over a world, and nothing is above or below it.
 // The skin runs in a frame of its own and says through window.demo when it is ready (src/agent.js).
 const $ = (q) => document.querySelector(q), root = document.documentElement, frame = $("#skin"), asked = new URLSearchParams(location.search); // ?place=town&seed=7 for tests and films
@@ -6,8 +6,8 @@ const able = () => { try { const gl = document.createElement("canvas").getContex
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches, touch = matchMedia("(pointer: coarse) and (hover: none)").matches, small = innerWidth < 900 || innerHeight < 520 || touch, address = (word) => `skin${asked.has("seed") ? `?seed=${asked.get("seed")}` : ""}${word === "car" ? "" : `#${word}`}`;
 const film = small || !able(), WORDS = VOICE(SITE), lines = [...document.querySelectorAll("#choice button")], TAKEN = "worst-harness.start"; let met = null, demo = null, ready = false, wanted = false, going = false; frame.inert = true; // the skin asks for the keys when it starts; they stay in the terminal until the change
 
-// ---- telephones, small windows and browsers without WebGL 2: the three lines, and the film right below them
-if (film) { root.dataset.small = root.dataset.open = root.dataset.on = "yes"; const v = $("#phone video"), name = small ? "phone" : "car", play = (src) => { v.src = src; if (!calm) v.play().catch(() => { v.controls = true; }); }; v.poster = `loops/${name}.jpg`; if (calm) { v.autoplay = false; v.controls = true; } fetch(`loops/${name}.mp4`).then((r) => { if (!r.ok) throw new Error(`${r.status}`); return r.blob(); }).then((b) => play(URL.createObjectURL(b))).catch(() => play(`loops/${name}.mp4`)); /* read whole: Safari asks for a film in parts, and the host sends none */ if (!small) $("#why").textContent = "This browser needs graphics acceleration (WebGL 2) to run it. Here's a video instead."; else if (!touch) $("#why").textContent = "This window is too small to run it. Make it larger and reload the page."; }
+// ---- telephones, small windows and browsers without WebGL 2: a film of the worlds (phone.js)
+if (film) phonePage({ root, calm, small, touch });
 
 // ---- everywhere else: the terminal in its window. The choice can be taken from the first moment on, also while the lines above it are typed
 const terminal = createTerminal($("#screen")), win = createWindow({ box: $("#window"), inner: $("#inner"), bar: $("#bar"), world: [frame], calm }), title = () => { $("#title").textContent = `code — ${terminal.busy ? "-zsh" : SITE.install} — ${terminal.grid.join("×")}`; };

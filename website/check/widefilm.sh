@@ -1,0 +1,3 @@
+#!/bin/zsh
+# ./widefilm.sh wide [crf] [width]   the pictures of widefilm.mjs as loops/name.mp4 and its first picture
+cd ${0:h}/..; mkdir -p loops; n=$1; nice ffmpeg -y -v error -threads 4 -f concat -safe 0 -i tmp-wide/list.txt -an -vf fps=24,scale=${3:-1280}:-2:flags=lanczos,hqdn3d=1.5:1.5:4:4,format=yuv420p -c:v libx264 -preset veryslow -profile:v high -tune animation -crf ${2:-34} -g 96 -movflags +faststart loops/$n.mp4 && nice ffmpeg -y -v error -i loops/$n.mp4 -frames:v 1 -q:v 5 -update 1 loops/$n.jpg; ls -la loops/$n.*; ffprobe -v error -show_entries stream=width,height,duration -of csv=p=0 loops/$n.mp4
