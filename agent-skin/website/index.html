@@ -4,7 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>%name%</title>
-<meta name="description" content="%subtitle% Claude Code or Codex in a world instead of a terminal. Try it here: a script plays the agent.">
+<meta name="description" content="%subtitle% Zero ergonomics, zero readability, zero human code, but 100% fun.">
+<meta property="og:title" content="%name%">
+<meta property="og:description" content="%subtitle% Zero ergonomics, zero readability, zero human code, but 100% fun.">
+<meta property="og:type" content="website">%preview%
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="outer.css">
 </head>
@@ -17,13 +20,13 @@
     <div id="inner">
       <iframe id="skin" title="The demo. A script plays the agent" allow="clipboard-write; fullscreen" tabindex="-1"></iframe>
       <div id="phone">
-        <div class="voice"><p><b>#</b> everyone is building an AI agent.</p><p><b>#</b> everyone is building a 3D game.</p><p><b>#</b> i'm building both.</p><button class="install" type="button"><code>%install%</code><span></span></button></div>
+        <div class="voice"><p><b>#</b> everyone is building an AI agent.</p><p><b>#</b> everyone is building a 3D game.</p><p><b>#</b> i'm building both.</p><button class="install" type="button"><code>%install%</code><span></span></button><ul><li>zero ergonomics</li><li>zero readability</li><li>zero human code</li><li>but 100% fun!</li></ul></div>
         <video muted loop playsinline autoplay preload="auto" aria-label="An agent at work in three different worlds"></video>
         <p id="why">You can only watch on a phone. The real one runs on your computer.</p>
         <p class="take"><button id="send" type="button">Send it to yourself</button></p>
         <p id="thanks"><a href="credits.html">Credits</a></p>
       </div>
-      <canvas id="screen" aria-hidden="true"></canvas><div id="words" class="heard"><p>everyone is building an AI agent.</p><p>everyone is building a 3D game.</p><p>i'm building both.</p><p>%install%</p><p>%honest%</p></div><div id="choice" role="group" aria-label="Start the demo"><button type="button">Start with sound</button><button type="button">Start without sound</button></div><p id="state" class="heard" role="status"></p>
+      <canvas id="screen" aria-hidden="true"></canvas><div id="words" class="heard"><p>everyone is building an AI agent.</p><p>everyone is building a 3D game.</p><p>i'm building both.</p><p>%install%</p><p>zero ergonomics</p><p>zero readability</p><p>zero human code</p><p>but 100% fun!</p><p>%honest%</p></div><div id="choice" role="group" aria-label="Start the demo"><button type="button">Start with sound</button><button type="button">Start without sound</button></div><p id="state" class="heard" role="status"></p>
     </div>
   </div>
 </main>

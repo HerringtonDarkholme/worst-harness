@@ -33,7 +33,7 @@ export const seek = (kind) => { const page = sheet(), within = ([x, y]) => !!pag
 const sheet = () => { try { const T = window.skin?.theme, g = T?.parts?.glass; if (!g) return null; if (T.box?.x1) return [T.box.x0, T.box.y0, T.box.x1, T.box.y1]; if (Array.isArray(g.area)) return g.area; const m = g.mesh, [a, b] = [[-0.5, 0.5], [0.5, -0.5]].map(([u, v]) => new THREE.Vector3(u, v, 0).applyMatrix4(m.matrixWorld).project(T.camera)); return [(a.x + 1) / 2 * innerWidth, (1 - a.y) / 2 * innerHeight, (b.x + 1) / 2 * innerWidth, (1 - b.y) / 2 * innerHeight]; } catch { return null; } };
 
 export function createNotes() {
-  const box = el("div", "note"), calm = matchMedia("(prefers-reduced-motion: reduce)").matches; box.setAttribute("role", "status"); let now = null, rect = null, look = null, age = 0, stood = 0, again = 0, put = null, from = null, by = [0, 0];
+  const box = el("div", "note"), calm = matchMedia("(prefers-reduced-motion: reduce)").matches; box.setAttribute("role", "status"); let now = null, rect = null, look = null, age = 0, stood = 0, again = 0, put = null, from = null, by = [0, 0], crossed = 0;
   const pressed = (x, y) => { const c = at(x, y); return (c?.name && c.name !== "chat" && !OPEN[document.documentElement.dataset.theme]?.includes(c.name)) || !!document.elementFromPoint(x, y)?.closest("button:not(.door), input, textarea, a"); };
   const free = (x, y, w, h, page) => { if (x < 8 || y < 8 || x + w > innerWidth - 8 || y + h > innerHeight - 8 || (page && x < page[2] + 6 && x + w > page[0] - 6 && y < page[3] + 6 && y + h > page[1] - 6)) return false; for (let i = 0; i <= 6; i++) for (let j = 0; j <= 2; j++) if (pressed(x + w * i / 6, y + h * j / 2)) return false; return true; };
   /** Beside the thing: under it, over it, at its sides, then a little farther away. */
@@ -41,10 +41,12 @@ export function createNotes() {
   return {
     get now() { return now; }, get where() { return put && now ? [put.x + by[0], put.y + by[1], put.x + by[0] + box.offsetWidth, put.y + by[1] + box.offsetHeight] : null; }, show(kind, text) { now = kind; rect = put = null; age = stood = 0; look = seek(kind); box.textContent = text; box.dataset.kind = kind; if (!box.isConnected) document.body.append(box); box.dataset.on = "no"; }, hide(kind) { if (now === kind) this.clear(); }, /** Another world: what was said belongs to the last one. */ moved() { this.clear(); }, clear() { now = look = null; box.dataset.on = "no"; },
     update(dt) {
-      if (!now) return; age += dt; if (look) { const found = look(); if (found === undefined) return; look = null; if (!found) return void (now === "place" || age > 6 ? this.clear() : (look = seek(now))); rect = found; put = place(); from = now === "place" ? drift() : null; by = [0, 0]; again = 0.3; if (!put && now !== "place") return void this.clear(); }
+      if (!now) return; age += dt; if (look) { const found = look(); if (found === undefined) return; look = null; if (!found) return void (now === "place" || age > 6 ? this.clear() : (look = seek(now))); rect = found; put = place(); from = now === "place" ? drift() : null; by = [0, 0]; again = 0.3; crossed = 0; if (!put && now !== "place") return void this.clear(); }
       stood += dt; if (stood > STAY && now !== "place") { box.dataset.on = "no"; if (stood > STAY + 0.8) this.clear(); return; }
       if (from) { const to = drift(), fine = window.devicePixelRatio || 1; if (to) by = [0, 1].map((i) => Math.round((to[i] - from[i]) * fine) / fine); }
-      if ((again -= dt) < 0) { again = 0.3; if (now === "place") rect = doorway() ?? rect; if (put && !free(put.x + by[0], put.y + by[1], box.offsetWidth, box.offsetHeight, put.open ? null : sheet())) put = null; } // something has come to lie there
+      if ((again -= dt) < 0) { again = 0.3; if (now === "place") rect = doorway() ?? rect; const clear = put && free(put.x + by[0], put.y + by[1], box.offsetWidth, box.offsetHeight, put.open ? null : sheet());
+        // Something lies there now. A sentence goes away for good. The label at the switch lets it pass, an arm in the kitchen for example; what stays longer sends it away, and it looks for another place
+        if (clear) crossed = 0; else if (now !== "place") put = null; else if (put) { if ((crossed += 0.3) > 1.4) { put = null; crossed = 0; again = 0.9; } } else { put = place(); from = drift(); by = [0, 0]; } }
       if (put) box.style.transform = `translate(${Math.round(put.x) + by[0]}px, ${Math.round(put.y) + by[1]}px)`; box.dataset.on = put ? "yes" : "no";
     },
   };
