@@ -2,7 +2,7 @@
 # All layers:    render.sh shoot.py parts=/abs/folder w=4016 n=100       (all.sh puts them together: sheet.py)
 #   rest.png  everything cold, empty and off     full.png  everything on: the browser takes only the places in PARTS from it (places.py)
 #   board-0.png  the empty board     board-b.png  with the bunch of chives     board-1..6.png  with more and more of what is cut     carry-b.png, carry-p.png  bunch and pile alone, on nothing: an arm carries them
-#   card.png  the menu card alone, on nothing (card.py)
+#   card.png  the menu card alone, on nothing (card.py)        cover.png  the menu closed (cover.py)        what=card,boards: card.png lies open in its boards
 #   near-*.png  a thing as it is and with the lamp near to it (near.py)
 #   pot-00..20.png  the stock pot in steps of 5 percent        knob-00..24.png  the knob in steps of 10 degrees
 import sys,os; sys.dont_write_bytecode=True; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
@@ -62,12 +62,20 @@ if "parts" in A:
             for o in back: o.visible_camera=True
         show(1,999)
     if "card" in what:
-        import card; bpy.context.view_layer.update(); R.film_transparent=True; R.image_settings.color_mode="RGBA"; back=[o for o in col.objects if o.type=="MESH" and not o.name.startswith("menu")]
+        import card
+        if "boards" in what: import cover; cover.opened()
+        bpy.context.view_layer.update(); R.film_transparent=True; R.image_settings.color_mode="RGBA"; back=[o for o in col.objects if o.type=="MESH" and not o.name.startswith("menu")]
         for o in back: o.visible_camera=False
         shot(O+"/card",PL.NOW["CARDBOX"]); R.film_transparent=False; R.image_settings.color_mode="RGB"
         for o in col.objects:
             if o.name.startswith("menu"): o.hide_render=True
             o.visible_camera=True
+    if "small" in what: import cover; cover.small(*[float(q) for q in A["at"].split(",")]); state(False); shot(O+"/small",[float(q) for q in A["crop"].split(",")]); sys.exit()   # at=x,y,size,degrees: how the closed menu would look on the wood
+    if "cover" in what:
+        import cover; cover.closed(); bpy.context.view_layer.update(); R.film_transparent=True; R.image_settings.color_mode="RGBA"
+        for o in col.objects:
+            if o.type=="MESH" and not o.name.startswith("menu"): o.visible_camera=False
+        shot(O+"/cover",cover.BOX); sys.exit()   # alone: it hides things and leaves them so
     if "near" in what: import near; b=near.shoot(shot,O,[q for q in A.get("things","").split(",") if q],state); f=O+"/near.json"; old=json.load(open(f)) if os.path.exists(f) else {}; old.update(b); json.dump(old,open(f,"w")); sys.exit()   # alone: it hides things and leaves them so; near-sheet.py makes the sheet
     if "berry" in what: import berry; berry.shoot(shot,O,tuple(A.get("pieces","berry,note,way").split(",")),A.get("quick","")); sys.exit()   # alone: it hides things and leaves them so; berry-sheet.py makes the sheet
     if "knob" in what:

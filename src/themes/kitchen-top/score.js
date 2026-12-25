@@ -29,6 +29,7 @@ const sounds = {
     pat: (k) => { k.noise({ len: 0.05, gain: 0.05, filter: { type: "bandpass", from: 1100, to: 700, q: 0.8 } }); k.osc({ freq: 210, to: 140, len: 0.05, gain: 0.05, bus: k.mem.dry }); }, // two wet arms
     spoon: (k) => { k.osc({ freq: 520, to: 400, len: 0.05, gain: 0.05, bus: k.mem.dry }); k.fm({ freq: 940, ratio: 1.5, index: 0.6, len: 0.18, gain: 0.02 }); }, reveal: (k) => { k.noise({ len: 1.8, gain: 0.030, filter: { type: "bandpass", from: 1400, to: 4200, q: 0.5 } }); k.fm({ freq: hz(79), ratio: 2.76, index: 0.5, len: 2.2, gain: 0.03 }); k.fm({ freq: hz(74), ratio: 2, index: 0.4, len: 2.4, gain: 0.03, at: k.now() + 0.12 }); },
     swipe: (k) => k.noise({ len: 0.16, gain: 0.045, filter: { type: "bandpass", from: 1800, to: 700, q: 0.9 } }), set: (k) => tap(k, 1500, 0.08, 0.04),
+    "menu.land": (k) => hit(k, CARD, 0.38), "menu.turn": (k) => { slide(k, 700, 2100, 0.17, 0.17); hit(k, CARD, 0.2, { f: 1.5, at: 0.27 }); }, // the closed menu comes down on the paper; its cover is turned and lies down
   },
 };
 const OLD = sounds.sfx;
@@ -36,6 +37,7 @@ const OLD = sounds.sfx;
 /** How loud all controls are together: 1.4 is 3 dB louder, 0.7 is 3 dB softer */ const CONTROLS = 0.27;
 const { hit, slide } = matter(CONTROLS), DULL = [["n", 620, 0.07, 0.75, 0, 0.8], ["s", 146, 0.08, 0.16]], SOFT = [["n", 1900, 0.022, 1]];
 const BOARD = [["n", 1250, 0.028, 0.85], ["s", 246, 0.05, 0.15], ["s", 118, 0.06, 0.13, 0.006]], CHINA = [["n", 2700, 0.014, 0.6], ["t", 1180, 0.024, 0.06], ["n", 1100, 0.035, 0.6, 0.006], ["s", 415, 0.035, 0.08]];
+const CARD = [["n", 430, 0.05, 0.8], ["s", 104, 0.075, 0.22], ["n", 1500, 0.012, 0.18]]; // boards in cloth, on paper
 const hands = {
   press: OLD.click, choose(k) { hit(k, CHINA, 0.66); }, step: OLD.notch, switch: OLD.set,
   open(k) { hit(k, BOARD, 0.4, { f: 1.2 }); OLD.swipe(k); }, close(k) { OLD.swipe(k); hit(k, BOARD, 0.5, { f: 0.88, at: 0.03 }); }, back(k) { slide(k, 2000, 1200, 0.06, 0.12); hit(k, CHINA, 0.5, { f: 0.78, at: 0.014 }); },
