@@ -33,3 +33,6 @@ agent-skin/concepts/**/*.jsonl
 agent-skin/concepts/**/*.m4a
 
 agent-skin/concepts/falling-blocks/source-ui/index.html
+
+# packages ready for npm
+/release-*/
