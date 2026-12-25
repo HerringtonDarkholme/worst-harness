@@ -17,10 +17,12 @@ One job runs through all worlds: the agent repairs a payment test that fails onc
 | 1:01.7 | One more line | | # ps: some AI labs are hiding in these worlds. / # can you find them? | typed as in the terminal of the opening |
 | 1:08.6 | End | | | |
 
-## Exact times (seconds of film-2.mp4, 60 pictures a second, 4114 pictures)
+## Exact times (seconds of film-3.mp4, 60 pictures a second, 4114 pictures)
 
 | What | Time |
 |---|---|
+| The second folder, `mkdir my-own-game`: o, w, n | 4.267, 4.317, 4.383 |
+| The held key takes this line away; its last sign is gone | 5.433, 6.150 |
 | Enter | 8.533 |
 | The four answers | 8.817 / 9.233 / 9.650 / 10.200 |
 | Night Shift begins to open | 10.900 |
@@ -63,4 +65,4 @@ Seconds from the start of her world: menu 0.45, click on Sonnet 1.43, coat stand
 
 ## Made
 
-film-1.mp4 (66.2 s) is the first whole film and stays as it is. film-2.mp4 is the film described here; film-2.jpg shows it in 24 pictures. film-2-x.mp4 (60 pictures a second) and film-2-x-30.mp4 (30) are for posting. Nothing is published. The first Night Shift scene, The Tree and The Tower are the recordings of film-1; the other scenes are new. The recordings use a copy of the app's current build with small helps for the camera: in Season One she looks at the viewer (at the kimono her eyes close only for a blink), her lips follow the recorded line and the note under the pointer is off; the woodpecker keeps the rhythm of the music; the name on the truck is larger and lit.
+film-1.mp4 (66.2 s) is the first whole film and stays as it is. film-2.mp4 is approved, except for one mistake: it says "a 3D game" and `mkdir my-3d-game`, but not all worlds are 3D. film-3.mp4 is the film described here: the same film with "their own game" and `mkdir my-own-game`. Only the pictures from 3.95 to 6.15 s and the sounds of the changed keys are new. film-2.jpg shows the film in 24 pictures (the changed words are in none of them), film-3-opening.jpg shows the changed place. film-3-x.mp4 (60 pictures a second) and film-3-x-30.mp4 (30) are for posting. Nothing is published. The first Night Shift scene, The Tree and The Tower are the recordings of film-1; the other scenes are new. The recordings use a copy of the app's current build with small helps for the camera: in Season One she looks at the viewer (at the kimono her eyes close only for a blink), her lips follow the recorded line and the note under the pointer is off; the woodpecker keeps the rhythm of the music; the name on the truck is larger and lit.
