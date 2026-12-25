@@ -40,7 +40,7 @@ You need [Node.js](https://nodejs.org) 22 or newer, and Claude Code or Codex ins
 
 | | |
 |---|---|
-| `--theme name` | the place to start in |
+| `--theme name` | the place to start in. Without it: a random one |
 | `--agent claude` or `codex` | without it: Claude Code when it is installed, otherwise Codex |
 | `--continue` | goes on with the last session of the folder |
 | `--resume session` | goes on with an earlier one: its id, the beginning of it, or its title; alone it lets you choose |

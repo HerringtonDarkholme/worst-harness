@@ -21,7 +21,7 @@ let options, named, open = null;
 let words = process.argv.slice(2); const cutAt = words.indexOf("--"); let given = cutAt < 0 ? [] : words.splice(cutAt).slice(1); // after -- everything belongs to the agent, but which session is opened is for this program to do
 try {
   { const mine = takeOpen(words), theirs = takeOpen(given); if (mine.open && theirs.open) throw new Error("--resume and --continue: one of them, once."); words = mine.rest; given = theirs.rest; open = mine.open ?? theirs.open; }
-  ({ values: options, positionals: named } = parseArgs({ args: words, allowPositionals: true, options: { theme: { type: "string", default: Object.keys(THEMES)[0] }, agent: { type: "string" }, model: { type: "string" }, language: { type: "string" }, "append-system-prompt": { type: "string" }, "plain-voice": { type: "boolean" }, env: { type: "string", multiple: true }, "env-file": { type: "string", multiple: true }, port: { type: "string", default: "0" }, demo: { type: "boolean" }, film: { type: "boolean" }, "film-words": { type: "boolean" }, "no-build": { type: "boolean" }, "no-open": { type: "boolean" }, credits: { type: "boolean" }, version: { type: "boolean", short: "v" }, help: { type: "boolean", short: "h" } } }));
+  ({ values: options, positionals: named } = parseArgs({ args: words, allowPositionals: true, options: { theme: { type: "string" }, agent: { type: "string" }, model: { type: "string" }, language: { type: "string" }, "append-system-prompt": { type: "string" }, "plain-voice": { type: "boolean" }, env: { type: "string", multiple: true }, "env-file": { type: "string", multiple: true }, port: { type: "string", default: "0" }, demo: { type: "boolean" }, film: { type: "boolean" }, "film-words": { type: "boolean" }, "no-build": { type: "boolean" }, "no-open": { type: "boolean" }, credits: { type: "boolean" }, version: { type: "boolean", short: "v" }, help: { type: "boolean", short: "h" } } }));
   if (options["film-words"]) options.film = true; if (named.length > (options.film ? 1 : 0)) throw new Error(`"${named.at(-1)}" is not understood here. --help lists the options.`);
   takeEnv(options.env, options["env-file"]);
 } catch (error) { fail(error.message); }
@@ -33,7 +33,7 @@ if (options.help) {
 Usage: ${again} [options] [-- arguments for claude or codex]
 Shows Claude Code or Codex at work in the current folder as a place in your browser. It uses the agent that is on this computer, with your own sign-in and settings.
 
-  --theme name                   ${Object.keys(THEMES).join(", ")}. In the page, /theme or Option+N goes to another one and keeps everything
+  --theme name                   ${Object.keys(THEMES).join(", ")}. Without it: a random one. In the page, /theme or Option+N goes to another one and keeps everything
   --agent claude|codex           without it: Claude Code when it is here, otherwise Codex
   --continue, -c                 goes on with the last session of this folder
   --resume, -r [session]         goes on with an earlier one: its id, the beginning of it, or its title. Alone it lets you choose
@@ -57,6 +57,7 @@ ${FILMS ? `  --film [session]               plays a finished Claude Code session
   --credits                      whose work is in here
   --version, --help`); process.exit(0);
 }
+options.theme ??= Object.keys(THEMES)[Math.floor(Math.random() * Object.keys(THEMES).length)]; // nobody named one: a surprise
 if (!Object.hasOwn(THEMES, options.theme)) fail(`--theme must be one of ${Object.keys(THEMES).join(", ")}.`);
 if (options.agent !== undefined && !["claude", "codex"].includes(options.agent)) fail("--agent must be claude or codex.");
 if (!/^\d{1,5}$/.test(options.port) || Number(options.port) > 65535) fail("--port must be a number from 0 to 65535.");
