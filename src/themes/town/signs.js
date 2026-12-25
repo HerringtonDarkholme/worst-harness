@@ -9,6 +9,8 @@ import { short, titled } from "../../engine/names.js";
 import { airy, LAMP, letter, plate, setting, watch } from "./plates.js";
 import { C, clamp, damp, EDGE, enamel, FACE, inside, rowsOf } from "./sheets.js";
 import { yesNo } from "../../engine/front.js";
+import { spotFor } from "../../engine/spot.js";
+import { eye, label } from "./label.js";
 
 const DEFAULTS = { modes: ["Manual", "Plan", "Accept edits", "Auto"], efforts: ["low", "medium", "high", "xhigh", "max"] }, SPAN = 2.2; // the knob turns so far to each side, in radians
 const NAMES = { xhigh: "Extra high" }, cap = (t = "") => NAMES[t] ?? (t ? t[0].toUpperCase() + t.slice(1) : ""), pct = (v) => `${Math.round(v * 100)}%`, same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
@@ -81,8 +83,8 @@ export function createSigns({ paper, props = {}, roof = () => null, say, still }
       const spot = L.spots[over?.over], at = over?.hint && (over.at ? { x: (over.at[0] + over.at[2]) / 2, y: over.below ? -1 : over.at[1], foot: over.at[3] } : spot && { x: spot.x, y: Math.min(spot.y - (spot.each ? spot.r * 0.6 : spot.r), spot.label[1]), foot: Math.max(spot.y + (spot.each ? spot.r * 0.6 : spot.r), spot.label[3]) });
       if (at && now - (over.since ?? 0) > 0.25) {
         const px = Math.max(12.5, 17 * L.unit), g = hint.g, W = L.W, most = Math.min(W - 16, 620 * L.unit + 60) - px * 1.8, set = (heavy) => (g.font = `${heavy} ${px}px ${FACE}`), [who, ...others] = over.about ?? [], rows = []; set(800); if (who) rows.push([800, C.dark, fitted(g, who, most)]); set(600); for (const t of others) for (const r of rowsOf(g, String(t).replace(/\s+/g, " "), most, 5)) rows.push([600, C.dark, r]); for (const r of rowsOf(g, over.hint, most, 4)) rows.push([600, who ? C.quiet : C.dark, r]);
-        const w = Math.min(W - 16, Math.max(...rows.map(([heavy, , t]) => (set(heavy), g.measureText(t).width))) + px * 1.8), h = px * (0.8 + 1.4 * rows.length), x = clamp(at.x - w / 2, 8, W - w - 8), y = at.y - h - 6 > 4 ? at.y - h - 6 : (at.foot ?? 0) + 6;
-        hint.edge = EDGE; hint.at([x - EDGE, y - EDGE, x + w + EDGE, y + h + EDGE]).draw(rows.map((r) => r[2]).join("|"), (g, a, b) => { enamel(g, EDGE, EDGE, a - 2 * EDGE, b - 2 * EDGE, { fill: "#fff3cf", round: 4 }); g.textAlign = who ? "left" : "center"; rows.forEach(([heavy, ink, t], i) => { g.font = `${heavy} ${px}px ${FACE}`; g.fillStyle = ink; g.fillText(t, who ? EDGE + px * 0.9 : a / 2, EDGE + px * (1.4 + 1.4 * i)); }); });
+        const w = Math.min(W - 16, Math.max(...rows.map(([heavy, , t]) => (set(heavy), g.measureText(t).width))) + eye(px) + px * 0.9), h = px * (0.8 + 1.4 * rows.length), half = over.at ? (over.at[2] - over.at[0]) / 2 : 0, box = [at.x - half, over.below ? -1 : at.y, at.x + half, at.foot ?? at.y], [x, y] = spotFor({ thing: box, own: box, plates: [L.tasks, ...Object.values(L.spots).map((q) => q.label)].filter((q) => q && q !== spot?.label), paper: L.board, window: [W, L.H], size: [w, h] });
+        hint.edge = EDGE; hint.at([x - EDGE, y - EDGE, x + w + EDGE, y + h + EDGE]).draw(rows.map((r) => r[2]).join("|"), (g, a, b) => { label(g, EDGE, EDGE, a - 2 * EDGE, b - 2 * EDGE, px); g.textAlign = "left"; rows.forEach(([heavy, ink, t], i) => { g.font = `${heavy} ${px}px ${FACE}`; g.fillStyle = ink; g.fillText(t, EDGE + eye(px), EDGE + px * (1.4 + 1.4 * i)); }); });
         hint.alpha = shown; } else hint.show(false);
     },
   };

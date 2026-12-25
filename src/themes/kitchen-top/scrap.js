@@ -1,20 +1,12 @@
 // What a thing says of itself: a scrap torn from the baking paper, written by hand and laid beside it. Light comes from the lamp at the upper left, so it is brighter there and its shadow falls to the lower right.
-//   spotFor   where it lies: never over the words of its own thing, over other plates only when there is no other place, always whole in the window
-//   scrap     the paper; the same thing always has the same tear     fold   it comes and goes as softly as the light
+//   spotFor   where it lies (src/engine/spot.js)      scrap     the paper; the same thing always has the same tear     fold   it comes and goes as softly as the light
 import { INKED, clamp } from "./words.js";
 import { FACES } from "./letters.js";
 import { COMES, GOES } from "./near.js";
+export { spotFor } from "../../engine/spot.js";
 
-export const HAND = FACES.tag[1], SOFT = "#493225", ROUND = 10, GAP = 6; // SOFT: the last line, what a click does; ROUND: room for the shadow on every side
-const common = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+export const HAND = FACES.tag[1], SOFT = "#493225", ROUND = 10; // SOFT: the last line, what a click does; ROUND: room for the shadow on every side
 export const seedOf = (name) => { let h = 7; for (const c of String(name)) h = (h * 31 + c.codePointAt(0)) >>> 0; return h; };
-
-/** thing: its box; own: the box of its words; plates: those of all others; paper: where the conversation stands; [W, H] the window, [w, h] the scrap. All in window pixels. */
-export const spotFor = ({ thing: t, own, plates = [], paper, window: [W, H], size: [w, h] }) => {
-  const mid = (t[0] + t[2]) / 2 - w / 2, high = (t[1] + t[3]) / 2 - h / 2, up = t[1] - h - GAP, low = t[3] + GAP, tries = [[mid, up], [mid, low], [t[0], up], [t[2] - w, up], [t[0], low], [t[2] - w, low], [t[2] + GAP, high], [t[0] - w - GAP, high]]; let best = null, least = Infinity;
-  for (const [i, [a, b]] of tries.entries()) { const x = clamp(a, GAP, Math.max(GAP, W - w - GAP)), y = clamp(b, GAP, Math.max(GAP, H - h - GAP)), box = [x, y, x + w, y + h], cost = (own ? common(box, own) * 1000 : 0) + common(box, t) * 100 + plates.reduce((n, p) => n + common(box, p), 0) * 10 + (paper ? common(box, paper) * 0.5 : 0) + i * w * h * 0.12; if (cost < least) { least = cost; best = [x, y]; } }
-  return best;
-};
 
 /** The paper of the scrap, w by h, from x, y. The upper edge and the left one were cut, the other two are torn. */
 export const scrap = (g, x, y, w, h, seed = 1) => {

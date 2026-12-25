@@ -15,7 +15,7 @@
 //     shown  0..1          the letters fade in by themselves          waiting  0..1: something is asked      rest  null, or 0..1 while the context is compacted      working  true | false
 //     board                { rect, count, map, old, turns, since, whole, slide, wiped, bands }     the conversation, chalk on the slate. Its lines are even parts of rect, but no joint shows between them
 //     row                  { rect, count, fit, map, old, turns, flips, cells, was, lit }     the tool call: one letter is one card
-//     tasks                { rect, count, map, bands }                             the small slate: goal, tasks, skills, commands, queue, in the same chalk as the board and with its rules. bands: what is under the pointer; from and to are parts of a line here, because the rows of one task stand closer
+//     tasks                { rect, count, map }                                    the small slate: goal, tasks, skills, commands, queue, in the same chalk as the board and with its rules. What is under the pointer has a stroke of chalk below it, in the map
 //     door                 { rect, heat }     the opening of the left tunnel, which leads to another theme. heat 0..1: the pointer or the focus is on it, so warm light comes up inside the tunnel, on the stones of
 //                          the arch and on the rails before it. 0: the dark tunnel as always. No words there, the harness has a plate for them. rect is `door` of places.js as soon as that has one
 //     frame, drawn         render() ends with view.drawn = the view.frame of its latest update(). When it does not, the harness draws the words by itself, on plain cards

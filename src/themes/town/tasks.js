@@ -1,7 +1,7 @@
 // The small slate: goal, tasks, skills, background commands and the queue, in the same chalk as the board. Letters and marks go out as a texture (view.tasks.map); slate, grain and dust are the stage's.
 //   slateOf(s, lines, wrap)      what stands on so many lines. wrap(kind, text, most) -> rows. Nothing is cut while there is an empty line
 //   wholeOf(s)                   everything on it as Markdown, for the board
-//   createTasks({ ink, say })    lay(places), update(state, { over, shown }), pick(x, y), bands: which lines are under the pointer
+//   createTasks({ ink, say })    lay(places), update(state, { over, shown }), pick(x, y). The line under the pointer gets a stroke of yellow chalk below its words
 import { fitted } from "../../engine/fit.js";
 import { fontVersion } from "../../engine/fonts.js";
 import { BLUE, frame, GREEN, HAND, QUIET, stroke, tick, WHITE, YELLOW } from "./chalk.js";
@@ -37,7 +37,7 @@ export function createTasks({ ink, say = () => {} }) {
     let x = pad + inset, name = ""; if (KEY[kind]) { name = t.n > 1 ? `${KEY[kind][0]} ${t.n}` : KEY[kind][0]; set(true); x = pad + g.measureText(name).width + px * 0.4; } set(false); const one = w - x - pad, all = w - pad * 2 - inset; if (most === 1) return [{ x, name, text: fitted(g, t.text, one) }];
     const begin = rowsOf(g, t.text, one, 40)[0] ?? "", more = t.text.slice(begin.length).trim(); return [{ x, name, text: begin }, ...(more ? rowsOf(g, more, all, most - 1).map((text) => ({ x: pad + inset, text })) : [])]; }; };
   const api = {
-    get list() { return list; }, lay(layout) { L = layout; }, sheet: s, forget() { last = -1; }, get bands() { return lit ? [{ from: lit.from, to: lit.to, kind: "line", lit: true, chosen: false }] : []; },
+    get list() { return list; }, lay(layout) { L = layout; }, sheet: s, forget() { last = -1; },
     pick(x, y) { if (!L || !inside(L.tasks, x, y)) return null; const n = L.taskLines.length, line = (L.tasks[3] - L.tasks[1]) / n, v = (y - L.tasks[1]) / line, far = (e) => Math.max(0, e.from - v, v - e.to), i = list.reduce((a, e, k) => (a < 0 || far(e) < far(list[a]) ? k : a), -1), t = far(list[i] ?? { from: 0, to: 99 }) < 0.5 ? list[i] : null, top = L.tasks[1] + (t?.from ?? v) * line, low = L.tasks[1] + (t?.to ?? v) * line, about = t && { task: [t.done ? "Done" : t.active ? "At work" : "To do", t.text], many: ["Done", ...(t.all ?? []).slice(-6)], more: ["Still to do", ...(t.all ?? []).slice(0, 6)], goal: ["Goal", ...(t.all ?? [])], skill: ["Skills in use", ...(t.all ?? []).slice(-6)], shell: ["Background commands", ...(t.all ?? []).slice(-6)], queue: ["Queued: read at the next step", ...(t.all ?? []).slice(0, 6)] }[t.kind]; const does = t?.kind === "shell" ? { name: "shells", hint: "Click: background commands" } : t?.kind === "queue" && t.n === 1 ? { name: "unqueue", payload: { text: t.all[0] }, hint: "Click: take it back" } : { name: "todo", hint: "Click: the whole list" }; return { ...does, over: t ? `task ${i}` : "tasks", at: [L.tasks[0], top, L.tasks[2], low], about }; },
     update(state, { over, shown }) {
       const n = L.taskLines.length, done = state.tasks.filter((t) => t.done).length; if (last >= 0 && done > last) say("tick"); last = done; s.at(L.tasks); const g = s.g, [w, h] = [s.box[2] - s.box[0], s.box[3] - s.box[1]], line = h / n, px = clamp(line * 0.52, 11.5, 30);
@@ -48,7 +48,7 @@ export function createTasks({ ink, say = () => {} }) {
           if (!k && t.kind === "title") { g.font = `800 ${px}px ${HAND}`; g.fillStyle = YELLOW; g.fillText(r.text, r.x, base); stroke(g, r.x, base + px * 0.3, r.x + g.measureText(r.text).width + px * 0.4, base + px * 0.25, Math.max(1.6, px * 0.1), YELLOW, "tasks"); return; }
           if (!k && (t.kind === "task" || t.kind === "many")) { if (t.done) tick(g, m + px * 0.34, mid, px * 0.62, Math.max(1.6, px * 0.12), GREEN); else if (t.active) { const e = m + px * 0.78, o = Math.max(1.7, px * 0.12); stroke(g, m, mid, e, mid, o, YELLOW, "arrow"); stroke(g, e - px * 0.3, mid - px * 0.26, e, mid, o, YELLOW, "arrow a"); stroke(g, e - px * 0.3, mid + px * 0.26, e, mid, o, YELLOW, "arrow b"); } else frame(g, m + px * 0.06, mid - px * 0.26, px * 0.52, px * 0.52, thin, QUIET, "open"); }
           if (r.name) { g.font = `800 ${px}px ${HAND}`; g.fillStyle = KEY[t.kind][1]; g.fillText(r.name, m, base); }
-          g.font = `600 ${px}px ${HAND}`; g.fillStyle = t.active || up ? YELLOW : t.done ? DONE : t.kind === "more" || t.kind === "none" ? QUIET : WHITE; g.fillText(r.text, r.x, base);
+          g.font = `600 ${px}px ${HAND}`; g.fillStyle = t.active ? YELLOW : t.done ? DONE : t.kind === "more" || t.kind === "none" ? QUIET : WHITE; g.fillText(r.text, r.x, base); if (up) stroke(g, r.x, base + px * 0.2, r.x + g.measureText(r.text).width, base + px * 0.17, Math.max(1.5, px * 0.085), YELLOW, `under ${k}`);
         });
       }).alpha = shown; ink.aim(L.tasks);
     },

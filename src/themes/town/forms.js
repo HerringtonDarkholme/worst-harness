@@ -3,6 +3,7 @@
 import { fold, rowOf } from "../../engine/edit.js";
 import { fitted, quietRows } from "../../engine/fit.js";
 import { BLUE, frame, HAND, QUIET, tick, WHITE, YELLOW } from "./chalk.js";
+import { eye, label } from "./label.js";
 import { C, clamp, ease, enamel, FACE, inside, rowsOf } from "./sheets.js";
 
 // ---------------------------------------------------------------- the train order form: your prompt, three lines. A longer one goes to the board
@@ -28,7 +29,7 @@ export function createForm({ paper }) {
       });
       s.alpha = shown * (0.2 + 0.8 * ease(tear)); const row = rows[here] ?? rows[0]; pen(g, size); spot = { x: rect[0] + left + g.measureText(text.slice(row.from, b)).width, top: rect[1] + top + Math.min(ROWS - 1, here) * lh - px, high: px * 1.2 };
       // A hint that comes while something stands on the form has a slip of its own above it.
-      if (text && note) { const e = Math.max(13, px * 0.84); pen(g, e); const wide = Math.min(w, g.measureText(note).width + e * 2 + 8); slip.at([rect[0], rect[1] - e * 2.3, rect[0] + wide, rect[1] - 1]).draw(note, (g, sw, sh) => { enamel(g, 4, 3, sw - 8, sh - 8, { fill: "#fff3cf", rim: "#00000040" }); pen(g, e); g.fillStyle = C.dark; type(g, fitted(g, note, sw - e * 1.6), e, sh / 2 + e * 0.27, e); }); slip.alpha = shown; } else slip.show(false);
+      if (text && note) { const e = Math.max(13, px * 0.84); pen(g, e); const wide = Math.min(w, g.measureText(note).width + eye(e) + e + 12); slip.at([rect[0], rect[1] - e * 2.3, rect[0] + wide, rect[1] - 1]).draw(note, (g, sw, sh) => { label(g, 6, 4, sw - 10, sh - 9, e); pen(g, e); g.fillStyle = C.dark; type(g, fitted(g, note, sw - 14 - eye(e) - e * 0.6), 6 + eye(e), sh / 2 + e * 0.27, e); }); slip.alpha = shown; } else slip.show(false);
     },
   };
 }

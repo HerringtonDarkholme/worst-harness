@@ -13,10 +13,10 @@ import { createText, trim } from "../../engine/text.js";
 import { CUTS, HAND, LOUD, POSTER, print, SAID, SHEET, typed, TYPED } from "./faces.js";
 import { MARGIN, strip } from "./strip.js";
 import { swap } from "./swap.js";
-import { answer } from "./mark.js";
+import { answer, string } from "./mark.js";
 
 export * from "./faces.js";
-export const LIGHT = "#ffe3ac", DIM = "#b8a47c", ASK = "#ffbd5c", GOOD = "#b4dc8c", BAD = "#ff9478", WASH = "rgba(255,200,110,.20)"; // on the glass: warm phosphor
+export const LIGHT = "#ffe3ac", DIM = "#b8a47c", ASK = "#ffbd5c", GOOD = "#b4dc8c", BAD = "#ff9478"; // on the glass: warm phosphor
 export const PENCIL = "#2a211b", FAINT = "#5d5043", MARKER = "#120d09", RED = "#8d1c12"; // on paper and tape
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), ease = (t) => { const k = clamp(t); return k * k * (3 - 2 * k); };
 export const inside = (r, x, y, by = 0) => !!r && x >= r[0] - by && x <= r[2] + by && y >= r[1] - by && y <= r[3] + by;
@@ -182,9 +182,9 @@ export function createOptions({ paper }) {
       list.forEach((o, i) => {
         const s = (sheets[i] ??= paper.sheet(9)), lit = hot === i, marked = chosen.has(i), v = y + (1 - up) * 12 * (i + 1); s.at([rect[0], v, rect[2], v + o.h]); y += o.h;
         s.draw(`${a.options[i]}|${a.details?.[i]}|${lit}|${marked}|${a.multi}`, (g, w, h) => {
-          if (lit || marked) { g.fillStyle = lit ? WASH : "rgba(255,200,110,.11)"; g.beginPath(); g.roundRect(2, 1, w - 4, h - 3, 5); g.fill(); }
+          if (marked) { g.fillStyle = "rgba(255,200,110,.11)"; g.beginPath(); g.roundRect(2, 1, w - 4, h - 3, 5); g.fill(); }
           const cx = px * 1.5, cy = px * 1.12, r = px * 0.62; g.strokeStyle = g.fillStyle = ASK; g.lineWidth = Math.max(1.4, px * 0.09); const send = a.send === i; if (!send) { g.beginPath(); if (a.multi) g.roundRect(cx - r, cy - r, r * 2, r * 2, px * 0.2); else g.arc(cx, cy, r, 0, 7); if (marked) g.fill(); else g.stroke(); g.fillStyle = marked ? "#0a0d0c" : ASK; g.font = typed(px * 0.8, 700); g.textAlign = "center"; g.fillText(`${i + 1}`, cx, cy + px * 0.28); g.textAlign = "left"; }
-          g.fillStyle = send ? ASK : LIGHT; g.font = typed(px, 700); o.name.forEach((t, k) => g.fillText(t, px * 2.7, px * (1.45 + k * 1.24))); g.fillStyle = DIM; g.font = typed(px * 0.9); o.detail.forEach((t, k) => g.fillText(t, px * 2.7, px * (1.45 + o.name.length * 1.24 - 0.1 + k * 1.08)));
+          g.fillStyle = send ? ASK : LIGHT; g.font = typed(px, 700); o.name.forEach((t, k) => g.fillText(t, px * 2.7, px * (1.45 + k * 1.24))); if (lit) { const k = o.name.length - 1; string(g, px * 2.7, px * 2.7 + g.measureText(o.name[k]).width, px * (1.45 + k * 1.24), px); } g.fillStyle = DIM; g.font = typed(px * 0.9); o.detail.forEach((t, k) => g.fillText(t, px * 2.7, px * (1.45 + o.name.length * 1.24 - 0.1 + k * 1.08)));
         }); s.alpha = up * shown;
       });
       for (let i = list.length; i < sheets.length; i++) sheets[i].show(false);

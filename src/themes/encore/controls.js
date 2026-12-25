@@ -5,7 +5,9 @@
 import { agentName } from "../../engine/agent.js";
 import { yesNo } from "../../engine/front.js";
 import { short, titled } from "../../engine/names.js";
-import { inside, part } from "./places.js";
+import { inside, part, seats } from "./places.js";
+import { spotFor } from "../../engine/spot.js";
+import { stub, ticket } from "./ticket.js";
 import { clamp, damp, DIM, FAINT, fit, GOOD, HAND, LIGHT, MARKER, print, RED, rowsOf, scrawl, seedOf, tape, typed, windowOf } from "./words.js";
 import { MARGIN } from "./strip.js";
 
@@ -86,8 +88,8 @@ export function createControls({ paper, ink, still }) {
       // ---- the name of an older box, larger, beside it; and what the pointer is on, on a card
       if (over?.hint && over.at && now - (over.since ?? 0) > 0.25) {
         const px = clamp(17 * k, 12.5, 19), W = L.W, H = L.H, g = card.g, most = Math.min(W - 24, 430 * k + 110) - px * 1.8, set = (hand) => (g.font = hand ? `400 ${px * 1.12}px ${HAND}` : typed(px)), [who, ...rest_] = over.about ?? [], rows = []; set(1); if (who) rows.push([1, MARKER, fit(g, who, most)]); set(0); for (const t of rest_) for (const r of rowsOf(g, one(t), most, over.list ? 1 : 5)) rows.push([0, "#2f261f", r]); rows.push([0, who ? FAINT : "#2f261f", fit(g, over.hint, W - 24 - px)]);
-        const w = Math.min(W - 16, Math.max(...rows.map(([hand, , t]) => (set(hand), g.measureText(t).width))) + px * 2), h = px * (0.8 + 1.42 * rows.length), x = clamp((over.at[0] + over.at[2]) / 2 - w / 2, 8, W - w - 8), top = over.at[1] >= L.deck[1] && over.at[2] <= L.deck[2] ? L.deck[1] - 6 * k : over.at[1], /* over the tape machine, not on it: its reels and its number are what one wants to see */ above = top - h - 8 > 4, y = above ? top - h - 8 : Math.min(H - h - 4, over.at[3] + 8);
-        card.at([x, y, x + w, y + h]).draw(rows.map((r) => r[2]).join("|"), (g, a, b) => { g.save(); g.shadowColor = "rgba(0,0,0,.6)"; g.shadowBlur = 8; g.shadowOffsetY = 3; g.fillStyle = "#d9c9a3"; g.fillRect(4, 3, a - 8, b - 10); g.restore(); const v = g.createLinearGradient(0, 0, a, b); v.addColorStop(0, "rgba(255,250,230,.22)"); v.addColorStop(1, "rgba(90,60,30,.16)"); g.fillStyle = v; g.fillRect(4, 3, a - 8, b - 10); rows.forEach(([hand, color, t], i) => { g.fillStyle = color; if (hand) return scrawl(g, t, px, px * (1.28 + 1.42 * i), px * 1.12, color); g.font = typed(px); g.fillText(t, px, px * (1.28 + 1.42 * i)); }); }); card.alpha = shown;
+        const w = Math.min(W - 16, Math.max(...rows.map(([hand, , t]) => (set(hand), g.measureText(t).width))) + stub(px) + px * 1.6 + 8), h = px * (0.8 + 1.42 * rows.length) + 6, deck = over.at[1] >= L.deck[1] && over.at[2] <= L.deck[2], thing = deck ? [over.at[0], L.deck[1] + 2, over.at[2], over.at[3]] : over.over === "knob" && sheets.scale?.box ? sheets.scale.box /* with the numbers round it */ : over.at, /* over the tape machine, not on it: its reels and its number are what one wants to see */ mid = [(thing[0] + thing[2]) / 2, (thing[1] + thing[3]) / 2], sets = seats(L, crew?.length ?? 0).map((q) => q.box), [x, y] = spotFor({ thing, own: thing, never: [...sets, L.singer, L.tasks, /* the red digits */ [L.panel[0], L.amp[1] + (L.amp[3] - L.amp[1]) * 0.79, L.W, L.amp[1] + (L.amp[3] - L.amp[1]) * 0.97]].filter((q) => !inside(q, ...mid)), plates: Object.values(sheets).filter((q) => q.mesh.visible && q.box).map((q) => q.box), paper: L.glass, window: [W, H], size: [w, h] });
+        card.at([x, y, x + w, y + h]).draw(rows.map((r) => r[2]).join("|"), (g, a, b) => { ticket(g, 4, 3, a - 8, b - 10, px); const from = 4 + stub(px) + px * 0.6; rows.forEach(([hand, color, t], i) => { g.fillStyle = color; if (hand) return scrawl(g, t, from, 3 + px * (1.28 + 1.42 * i), px * 1.12, color); g.font = typed(px); g.fillText(t, from, 3 + px * (1.28 + 1.42 * i)); }); }); card.alpha = shown;
       } else card.show(false);
     },
   };
