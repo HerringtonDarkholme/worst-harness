@@ -1,60 +1,35 @@
-# worst-harness
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="agent-skin/art/logo/logo-1-on-black.svg">
+    <img src="agent-skin/art/logo/logo-1-on-white.svg" alt="worst-harness" width="720">
+  </picture>
+</p>
 
-**The world's worst AI agent harness.**
+<p align="center"><b>The world's worst AI agent harness.</b></p>
 
-- zero ergonomics
-- zero readability
-- zero human code
+<p align="center">zero ergonomics<br>zero readability<br>zero human code</p>
 
-**But 100% fun!**
+<p align="center"><b>but 100% fun!</b></p>
 
-Your coding agent works inside a place instead of a terminal. **Claude Code** or **Codex** runs as always, and your browser shows it as a night drive, a dive, a wizard's study, a rock club, and six more.
+Why does a coding agent have to live in a terminal? Why can't it live in a game?
 
-![Nine places of worst-harness](agent-skin/art/npm/picture.jpg)
+Here **Claude Code** or **Codex** does its real work inside one of ten worlds, in your browser. Every subagent is a car. Every tool call is a falling block. The rest you find out by playing.
 
-It is a real tool. You type, read, allow or deny, look at changes and stop the agent there. Slash commands and the shortcuts you know keep working. Everything on the screen belongs to your session: every subagent is a car, every tool call is a falling block, every model is an outfit.
+## Play
 
-## Try it
-
-The npm package (`npx worst-harness`) is about to come. Until then, from here:
+The npm package (`npx worst-harness`) is about to come. Until then:
 
 ```
 git clone --depth 1 https://github.com/HerringtonDarkholme/worst-harness
 cd worst-harness/agent-skin
 npm install
-node bin/worst-harness.mjs --demo
+node bin/worst-harness.mjs
 ```
 
-`--demo` is a pretend session, without an agent. Leave it out to work with your own Claude Code or Codex. You need [Node.js](https://nodejs.org) 22 or newer. Tested on macOS with Chrome.
-
-## Places
-
-| `--theme` | |
-|---|---|
-| `car` | **Night Shift**: a drive at night, with the words on the windscreen |
-| `abyss` | **Abyss**: a submarine that goes deeper as the context fills |
-| `season` | **Season One**: a visual novel, in a workshop by the sea |
-| `tower` | **The Tower**: a wizard's desk, where the prompt goes into a book |
-| `tree` | **The Tree**: high up in an old oak, with the words cut into the wood |
-| `kitchen` | **The Kitchen**: a kitchen at work, with the words on baking paper |
-| `town` | **Tiny Town**: a model railway, with the words on the station board |
-| `pixel` | **Pixel Quest**: a coast of blocks, with the words cut into the rock |
-| `encore` | **Encore**: a rock club after midnight, and your words on an old television set |
-| `blocks` | **Falling Blocks**: a cabinet of glass, where each tool call is a falling piece |
-
-`/theme` or Option+N (Alt+N) in the page goes to another one. Your session stays.
+Add `--demo` to look around without an agent. You need Node.js 22 or newer. Sound on 🔊
 
 ps: some AI labs are hiding in these worlds. Can you find them?
 
-## Where things are
+## Credits
 
-- `agent-skin/src`: the page. `engine` is shared by all places, `themes` has one folder for each.
-- `agent-skin/server`: the small server on your own computer that talks to the agent.
-- `agent-skin/THEMES.md`: how a place is designed, with checklists.
-- `agent-skin/concepts`: the design notes, as they were written on the way.
-
-## Credits and licence
-
-Code, models and most of the music are by Claude Opus, many pictures by ChatGPT, the music of The Tower and Encore by Gemini Lyria, the Japanese voice by Gemini TTS. The characters, inspirations, fonts and libraries, and the people behind them, are named in [CREDITS.md](agent-skin/CREDITS.md). The code is under the MIT License, the rest is described in [LICENSE](agent-skin/LICENSE).
-
-This is an unofficial project. It is not made, checked or supported by Anthropic or OpenAI.
+Made with Claude Opus, ChatGPT and Gemini. Everybody whose work is in here is named in [CREDITS.md](agent-skin/CREDITS.md). Code: MIT, everything else: [LICENSE](agent-skin/LICENSE). Unofficial, not made or supported by Anthropic or OpenAI.
