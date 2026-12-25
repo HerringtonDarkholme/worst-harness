@@ -1,6 +1,6 @@
 // The first screen of a telephone: the terminal alone, from edge to edge, as on a computer. Nothing of a world is seen yet. It types by itself, half a second after its first picture. A browser gives sound and vibration only after a touch (MDN, User activation), so it types silently until then, and a small row says so; the first touch brings both from that letter on. A touch after that shows all of it at once. Where sound is allowed without a touch it is there from the first letter, and nothing is said.
 // Then Enter, what the command prints, and the way into the film, whose first world is Night Shift: everything rushes towards the eye, the letters are drawn out into lines of light, and the road stands there.
-//   firstScreen({ root, calm, touched, loaded, film, done })   touched(): in every touch   loaded(): how much of the film is there, 1: it can play on without a stop   film(): it shall play now, gives its element   done(): the first screen is gone
+//   firstScreen({ root, calm, opened, touched, loaded, film, done })   opened(output): the output for the keys, which also plays what comes after them   touched(): in every touch   loaded(): how much of the film is there, 1: it can play on without a stop   film(): it shall play now, gives its element   done(): the first screen is gone
 // An iPhone has no vibration for pages, and it is silent when the switch at its side is: that is what its owner wants, so it stays so.
 import VOICE from "./voice.js"; import { RATE, enter, stroke } from "./strokes.js"; import { createTerminal } from "./terminal.js"; import { LOOK } from "./look.js";
 const ASK = 300 /* ms: by then the browser has said whether it lets sound be */, READ = 1500, SOON = 350 /* ms after Enter: the way is made ready while the terminal stands still */, STILL = 9000, LONG = 30000 /* ms that a film is waited for, and no more: the command to copy lies behind it */, ENTER = 300 /* after the last letter */, WAY = 1.35, GAP = 0.045 /* s: faster strokes run together into a buzz */, PULSE = 9, HEAVY = 24, LEVEL = 0.42, LETTERS = "npxworsthaeig ", N = 22, SPARKS = 150, ON = "The real one runs on your computer.", SOUND = "tap for sound", LONGEST = 0.1 /* s: more than this no picture of the way counts */;
@@ -13,11 +13,11 @@ function createKeys(heard) {
   return {
     wake() { const A = window.AudioContext ?? window.webkitAudioContext; if (!A) return false; x = new A(); x.onstatechange = () => { if (x?.state === "running") heard(); }; out = x.createBiquadFilter(); out.type = "highshelf"; out.frequency.value = 700; out.gain.value = 5; const c = x.createDynamicsCompressor(); c.threshold.value = -9; c.ratio.value = 8; c.attack.value = 0.002; c.release.value = 0.08; const end = x.createGain(); end.gain.value = 0.6; /* a compressor makes everything louder by itself */ out.connect(c).connect(end).connect(x.destination); /* the small speaker gives nothing of the low notes, so the higher ones are lifted */ return true; },
     touch() { x?.resume().catch(() => {}); },
-    get on() { return x?.state === "running"; },
+    get on() { return x?.state === "running"; }, get output() { return x; },
     key(c, soft) { if (!x || x.currentTime - last < GAP) return; const k = LETTERS.includes(c) ? c : LETTERS[++n % (LETTERS.length - 1)]; if (play(k, soft ? 0.5 : 1, 1 + ((n = (n * 7 + 3) % 11) - 5) * 0.008)) last = x.currentTime; }, enter() { play("\n", 0.7, 1); },
     /** The air of what rushes past */
     way(seconds) { if (x?.state !== "running") return; const b = x.createBuffer(1, Math.ceil((seconds + 0.6) * RATE), RATE), d = b.getChannelData(0), t = x.currentTime, s = x.createBufferSource(), f = x.createBiquadFilter(), g = x.createGain(); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; f.type = "bandpass"; f.Q.value = 0.7; f.frequency.setValueAtTime(260, t); f.frequency.exponentialRampToValueAtTime(2300, t + seconds * 0.62); f.frequency.exponentialRampToValueAtTime(320, t + seconds + 0.5); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.19 * LEVEL, t + seconds * 0.6); g.gain.setTargetAtTime(0, t + seconds * 0.62, 0.22); s.buffer = b; s.connect(f).connect(g).connect(out); s.start(); },
-    stop() { const c = x; x = null; c?.close().catch(() => {}); },
+    stop() { if (x) x.onstatechange = null; const o = out; x = null; o?.disconnect(); }, // the output itself stays open for the film
   };
 }
 
@@ -52,7 +52,7 @@ function lines(box, screen, room, k, most) {
   draw(0, 0); return draw;
 }
 
-export async function firstScreen({ root, calm, touched, loaded, film, done }) {
+export async function firstScreen({ root, calm, opened, touched, loaded, film, done }) {
   const box = document.querySelector("#first"), room = document.querySelector("#way"), voice = document.querySelector(".voice"), canvas = box.querySelector("canvas"), site = VOICE(SITE).rows, rows = site.slice(0, site.findIndex((l) => l[0] === ">") - 1), title = (t) => { box.querySelector("span").textContent = t; };
   let phase = "types", on = null, before = " ", entered = false, asked = false; root.dataset.first = "types"; box.hidden = room.hidden = false; voice.inert = true; title("code — -zsh");
   const keys = createKeys(() => { if (phase === "types") terminal.say(""); }), buzz = (ms) => { if (asked && keys.on) navigator.vibrate?.(ms); }; // a pulse needs a touch, always
@@ -62,7 +62,7 @@ export async function firstScreen({ root, calm, touched, loaded, film, done }) {
   box.addEventListener("click", () => { touched(); const had = asked || keys.on; asked = true; if (!calm) keys.touch(); if (phase === "reads") on?.(); else if (phase === "types" && had) terminal.skip(); else if (phase === "types") terminal.say(""); });
   if (calm) { phase = "reads"; terminal.show([...rows, `-${ON} Tap to go on.`], false); await until(STILL); }
   else {
-    const heard = keys.wake(); if (heard) setTimeout(() => { if (!keys.on && !asked && phase === "types") terminal.say(SOUND); }, ASK); await new Promise((r) => terminal.show([...rows, "-"], true, r)); pressed(); phase = "reads"; terminal.say(ON);
+    const heard = keys.wake(); opened(keys.output); if (heard) setTimeout(() => { if (!keys.on && !asked && phase === "types") terminal.say(SOUND); }, ASK); await new Promise((r) => terminal.show([...rows, "-"], true, r)); pressed(); phase = "reads"; terminal.say(ON);
     let way = null; const late = setTimeout(() => { way = rush(root, box, terminal, room); }, SOON); await until(READ); clearTimeout(late); if (loaded() < 1) { way = null; for (const t = performance.now(); loaded() < 1 && performance.now() - t < LONG; await wait(150)) terminal.say(`Loading the film: ${Math.floor(loaded() * 100)}%`); terminal.say(ON); await wait(250); } /* a slow line: the terminal is the better place to wait, not a film that stands */ await seen(); if (!way?.fits()) way = rush(root, box, terminal, room); // the telephone was turned meanwhile, or somebody was quick
     phase = root.dataset.first = "goes"; const v = film(); keys.way(WAY); await way(v); /* seen first, played then: Safari only lets a film begin by itself that can be seen */
   }
