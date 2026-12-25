@@ -1,0 +1,6 @@
+// TOOLS=... TO=folder node leave.mjs [worlds]   who goes on at once: every world is left after half a second, and again after 2.6 s while its part is open. Nothing may fail on the way, and the part of the next world still comes
+import { ask, enter, errors, go, p, quit, until, wait } from "./head.mjs"; const list = (process.argv[2] ?? "season,blocks,kitchen,town,tree,tower,encore,abyss,pixel").split(","); let bad = 0;
+await enter(1280, 800, "?seed=6"); for (const [i, w] of list.entries()) for (const when of [0.5, 2.6]) { try {
+  if (await ask("!!(skin.game.state.gate || skin.game.state.plan)")) { await p.keyboard.press("y"); await wait(0.5); } const n = errors.length, to = list[(i + 1) % list.length]; await go(w); await until(`demo.clock.time - demo.prompt.since > ${when}`); await go(to); await until("demo.clock.time - demo.prompt.since > 3.2"); const seen = await ask("demo.showing.seen"), ok = errors.length === n && seen !== null; if (!ok) bad++; console.log(ok ? "ok  " : "BAD ", w, `left after ${when} s, then ${to}:`, seen === null ? "its part did not come" : `part at ${seen.toFixed(2)} s`, errors.slice(n).join(" | ").slice(0, 160)); await go("cockpit");
+} catch (error) { bad++; console.log("BAD ", w, error.message.slice(0, 200)); } }
+console.log(errors.length, "errors"); await quit(bad ? 1 : 0);

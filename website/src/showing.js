@@ -29,15 +29,16 @@ export function createShowing({ game, script, still = false, busy = () => false 
     // the menu opens, the slider goes to another model, and she puts on its clothes
     season: { at: 1.9, over: true, menu: true, go() { this.dressed = false; hear("paper"); theme().hud.toggle(true); }, seen: () => theme().hud.open, update(at) { if (at > 0.7 && !this.dressed && free) { this.dressed = true; game.send({ type: "loadout", model: s().loadout.model === "Opus" ? "Sonnet" : "Opus" }); } }, done: () => { if (theme().hud.open) { hear("paper"); theme().hud.toggle(false); } } },
   };
-  let world = null, next = null, part = null, t = 0, state = "", free = true, since = 0, seen = null;
-  const close = () => { if (state === "open" && (free || part.always)) part.done?.(); state = "over"; };
+  let world = null, mine = null, next = null, part = null, t = 0, state = "", free = true, since = 0, seen = null;
+  const close = () => { if (state === "open" && mine === theme() && (free || part.always)) part.done?.(); state = "over"; };
   return {
     get on() { return !!world && t < QUIET; }, get seen() { return seen; }, get state() { return state; }, get world() { return world; }, parts: PARTS,
     /** The way into it has begun: what comes from far sets off already */ coming(name) { next = { name, t: 0, gone: false }; },
-    begin(name) { const gone = next?.name === name && next.gone; next = null; if (PARTS[name]?.early && !gone) PARTS[name].early(); /* it is here at once: a first world, or no movement */ world = name; part = PARTS[name] ?? null; t = since = 0; free = true; seen = null; state = part ? "waits" : "over"; }, /** It is left. */ end() { if (world) close(); world = null; },
+    begin(name) { const gone = next?.name === name && next.gone; next = null; if (PARTS[name]?.early && !gone) PARTS[name].early(); /* it is here at once: a first world, or no movement */ world = name; mine = theme(); part = PARTS[name] ?? null; t = since = 0; free = true; seen = null; state = part ? "waits" : "over"; }, /** It is left. */ end() { if (world) close(); world = null; },
     touch() { free = false; if (state === "waits") state = "over"; },
     update(dt) {
       if (next && !next.gone && PARTS[next.name]?.lead <= (next.t += dt) && !busy()) { next.gone = true; PARTS[next.name].early(); }
+      if (world && mine !== theme()) { state = "over"; world = null; } /* it is left already: its things are gone, and those of the next world are others */
       if (!world) return; t += dt; if (state === "waits" && t >= part.at) { if (busy() || (part.over && (s().gate || s().plan || s().ask))) state = "over"; else { state = "open"; since = t; part.go(); } }
       if (state === "open") { if (seen === null && part.seen()) { seen = t; since = t; } part.update?.(t - since, dt); if (seen !== null && part.past?.()) close(); else if (part.menu ? t > SHUT : t - since > STAY) close(); }
     },
