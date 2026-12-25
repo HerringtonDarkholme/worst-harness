@@ -36,3 +36,8 @@ agent-skin/concepts/falling-blocks/source-ui/index.html
 
 # packages ready for npm
 /release-*/
+
+# working papers, only on this computer
+agent-skin/concepts/resume.md
+agent-skin/concepts/questions.md
+agent-skin/concepts/release/
