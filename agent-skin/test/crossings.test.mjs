@@ -1,5 +1,6 @@
 // The ways into the worlds: each theme has one of its own, and those of the blocks and of the coast keep to the rules of their games.   node --test test/crossings.test.mjs
 import assert from "node:assert/strict"; import test from "node:test"; import { readFile } from "node:fs/promises";
+import { aimed, aims, ENTERS, IN, LANDS, STRAIGHT, TAKES } from "../src/engine/crossing/aim.js";
 import { tiling } from "../src/engine/crossing/blocks.js";
 import { AT, compose, EYE, FOV, LEFT, SHIFT } from "../src/themes/pixel/coast.js";
 import { due } from "../src/engine/crossing/turn.js";
@@ -36,3 +37,11 @@ test("the first picture of the new world waits until the old one is covered, and
   const [next, index, worker] = await Promise.all([read("next.js"), read("engine/crossing/index.js"), read("engine/crossing/worker.js")]); assert.match(next, /await covered; page\.behind = true/); assert.match(index, /covered: within\(covered, HOLD\)/); assert.match(index, /for \(const r of heard\.values\(\)\) r\(null\)/); assert.match(worker, /state\.a >= 1\) \{ full = true; postMessage\(\{ type: "covered" \}\)/);
 });
 test("the television of the club has its glass where the words lie", () => { for (const w of [1000, 1728, 2600]) { const { glass: [a, b, c, d], W, H } = layout(w, 1117); assert.ok(a >= 0 && b >= 0 && c > a + W * 0.3 && d > b + H * 0.3 && c <= W && d <= H); } });
+test("the long piece is moved over the open column until the cabinet is ready: small quick moves with short rests, always near the gap, never the same twice", () => {
+  const seen = new Set(); for (let seed = 1; seed <= 60; seed++) for (let turn = 0; turn < 6; turn++) {
+    const list = aims(seed, turn, 15); seen.add(JSON.stringify(list.slice(0, 8))); assert.ok(list[0].at >= IN + ENTERS && list[0].at < IN + ENTERS + 0.15, "it does not stand still when it is in"); assert.deepEqual(aims(seed, turn, 15), list, "picture and sound get the same list"); assert.deepEqual(aims(seed, turn, 5), list.filter((m) => m.at < 5));
+    let x = 0, home = IN + ENTERS; list.forEach((m, i) => { const next = list[i + 1]; if (next) assert.ok(next.at - m.at >= TAKES[m.kind] && next.at - m.at < 0.7, `${next.at - m.at}: one move at a time, no long rest`); if (m.kind === "step") x += m.by; assert.ok(Math.abs(x) <= 2); if (!x) home = m.at; assert.ok(m.at - home < 2, "it keeps coming back over the gap"); });
+    for (const kind of ["step", "turn"]) assert.ok(list.some((m) => m.kind === kind)); const end = aimed(list, 99); assert.ok(Number.isInteger(+end.x.toFixed(6)) && Number.isInteger(+end.angle.toFixed(6)));
+  }
+  assert.equal(seen.size, 360); assert.ok(STRAIGHT < LANDS && LANDS <= 0.3, "it lies within a beat, however long the wait was"); assert.deepEqual(aimed(aims(3, 1), 0), { x: 0, angle: 0 });
+});

@@ -1,11 +1,12 @@
 // The way into Falling Blocks. The old picture is cast into thick glass, in the shapes and the colours of the game's own pieces (themes/blocks/glass.js), packed without a gap but for one open
-// column. So it stands for as long as it must, and now and then a piece comes forward and goes back. When the cabinet is ready one long piece falls into the column: the four lowest rows are
+// column. So it stands for as long as it must, now and then a piece comes forward and goes back, and over the column a long piece is moved to and fro by an unseen hand (aim.js). When the cabinet is ready it falls into the column: the four lowest rows are
 // full, a light runs along them and they are gone. Nothing carries what stood above them now, so it falls too. Behind it the cabinet is there already, and plays: this picture is clear
 // wherever there is no glass, only the shadows of the pieces lie on the cabinet.
 import { COMMON, FULL, OVER } from "./gpu.js";
+import { aimed, aims, ENTERS, IN, LANDS, QUICK, STRAIGHT } from "./aim.js";
 import { bag, shades, SHAPES, sizeOf, turn as turned } from "../../themes/blocks/shapes.js";
 
-const ROWS = 9, FAR = 24, G = 0.022, R = 0.085, GRAIN = 20, WIDE = Math.round(4.5 * GRAIN), FLOATS = 28, LOOKS = ["read", "search", "edit", "bash", "web", "agent", "skill"], PULL = 84, ENTER = 7.5, PACE = 34, WAIT = 0.10, EVERY = 0.42; // rows of the well | the eye, in squares before it | gap and roundness of a piece | points of a square in the table of outlines | gravity, in squares; how fast the long piece comes into sight; how fast the light runs; how long the full rows are seen; a piece stirs so often
+const ROWS = 9, FAR = 24, G = 0.022, R = 0.085, GRAIN = 20, WIDE = Math.round(4.5 * GRAIN), FLOATS = 28, LOOKS = ["read", "search", "edit", "bash", "web", "agent", "skill"], PULL = 84, HANGS = ROWS - 4.25, BEFORE = 1.6, PACE = 34, WAIT = 0.10, EVERY = 0.42; // rows of the well | the eye, in squares before it | gap and roundness of a piece | points of a square in the table of outlines | gravity, in squares; how high the long piece hangs while it is aimed, and how far before the others; how fast the light runs; how long the full rows are seen; a piece stirs so often
 const WORLD = `${COMMON}
 // k0: a square as a share of the height, columns, middle of the well x, y | k1: how far the wall behind the pieces is gone, the same for the open column above a height, light in the rows, where the open column is | k2: how far the rows are gone, that height, how many pieces, the glass comes
 struct Piece { at: vec3f, layer: f32, turn: vec4f, size: vec2f, home: vec2f, color: vec3f, dims: f32, picture: f32, tint: f32, heart: f32, fresh: f32, core: vec2f, seed: f32, gap: f32, came: f32, clear: f32, solid: f32, none: f32 }
@@ -82,7 +83,7 @@ const outline = (cells) => { // the distance to the rounded edge of a piece, ove
 const heart = (c) => { const mx = c.reduce((a, b) => a + b[0] + 0.5, 0) / c.length, my = c.reduce((a, b) => a + b[1] + 0.5, 0) / c.length, n = c.map(([x, y]) => [x + 0.5, y + 0.5]).sort((a, b) => Math.hypot(a[0] - mx, a[1] - my) - Math.hypot(b[0] - mx, b[1] - my))[0]; return [(n[0] + mx) / 2, (n[1] + my) / 2]; };
 const linear = (hex) => [1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
 
-export async function blocks({ hand, device, format, aspect, uniform, rand, size, fine = false, turn = 0 }) {
+export async function blocks({ hand, device, format, aspect, uniform, rand, size, seed = 1, fine = false, turn = 0 }) {
   const COLS = Math.max(6, Math.ceil(aspect * ROWS - 0.15)), square = Math.max(1 / ROWS, aspect / COLS), layers = new Map(), pick = (l) => l[Math.floor(rand() * l.length)], make = (p, more) => { const key = p.cells.join(";"); if (!layers.has(key)) layers.set(key, { cells: p.cells, at: layers.size }); const [w, h] = sizeOf(p.cells); return { ...p, w, h, layer: layers.get(key).at, core: heart(p.cells), seed: rand() * 20, color: linear(pick(shades(p.look))), ...more }; };
   const open = turn % 2 ? 2 + Math.floor(rand() * (COLS / 2 - 3)) : COLS - 3 - Math.floor(rand() * (COLS / 2 - 3)), from = turn % 4 < 2 ? 1 : -1;
   const own = () => ({ side: (rand() - 0.5) * 0.9, tip: 0.5 + rand() * 0.9, drift: (rand() - 0.5) * 1.2, over: 1.2 + rand() * 2.2 }), field = tiling(COLS, ROWS, rand, open).map((p) => make(p, own())); for (const p of field) p.wake = 0.02 + 0.40 * at((from > 0 ? p.x : COLS - p.x) / COLS * 0.7 + (1 - p.y / ROWS) * 0.3) + rand() * 0.06;
@@ -93,16 +94,18 @@ export async function blocks({ hand, device, format, aspect, uniform, rand, size
   const MOST = Math.max(field.length, low.length + high.length) + 1, store = hand.buffer(MOST * FLOATS * 4), data = new Float32Array(MOST * FLOATS), table = hand.keep(device.createTexture({ size: [WIDE, WIDE, layers.size], format: "r16float", usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST })); for (const { cells, at: z } of layers.values()) device.queue.writeTexture({ texture: table, origin: [0, 0, z] }, outline(cells), { bytesPerRow: WIDE * 2 }, [WIDE, WIDE, 1]);
   const samples = fine ? 4 : 1, wide = fine && hand.texture(size[0], size[1], format, 0, { sampleCount: 4 }); // fine: four looks into the glass for every point
   const [well, glass] = await Promise.all([hand.draw(WELL, { fragment: "well", format, samples }), hand.draw(fine ? GLASS.replace("@location(0) p:", "@location(0) @interpolate(perspective, sample) p:") : GLASS, { vertex: "box", fragment: "glass", targets: [{ format, blend: OVER }], cull: "back", samples })]);
-  let ground = null, pieces = null, count = 0; const COVER = 0.72, REVEAL = 1.52, way = ROWS + 1.2, lands = (Math.sqrt(ENTER * ENTER + 2 * PULL * way) - ENTER) / PULL;
+  let ground = null, pieces = null, count = 0; const COVER = 0.72, REVEAL = 1.15, way = ROWS + 1.2, moves = aims(seed, turn); let begun = null;
   const put = (p, x, y, z, q, w) => { const o = count++ * FLOATS; data.set([x, y, z, p.layer, ...q, p.w, p.h, p.x, p.y, ...p.color, w.cast ?? 1, w.picture, w.tint, w.heart, w.fresh ?? 0, ...p.core, p.seed, w.gap ?? 0, w.came ?? 1, w.clear ?? 0, w.solid ?? 1, 0], o); };
   const quat = (x, y, z) => { const c = [Math.sin(x / 2), Math.sin(y / 2), Math.sin(z / 2)], l = Math.hypot(...c); return l > 0.95 ? [c[0] / l, c[1] / l, c[2] / l, 0] : [...c, Math.sqrt(1 - l * l)]; };
   // while it waits: every now and then one piece comes forward a little, and goes back
   const stir = new Map(), hover = (t, i) => { let z = 0; for (let n = Math.floor((t - 0.5) / EVERY) - 6; n <= (t - 0.5) / EVERY; n++) { if (n < 0) continue; if (!stir.has(n)) stir.set(n, Math.floor(rand() * field.length)); if (stir.get(n) !== i) continue; const x = (t - 0.5 - n * EVERY) / 1.9; if (x > 0 && x < 1) z = Math.max(z, Math.sin(Math.PI * x) ** 2); } return z; }; let left = 1;
+  // where the long piece is before it falls: it comes in from above, then it is aimed
+  const hangs = (t) => { const k = at((t - IN) / ENTERS), { x, angle } = aimed(moves, t); return { x, angle, y: way + (HANGS - way) * (1 - (1 - k) ** 3), z: BEFORE * k, on: t > IN }; };
   return {
     cover: COVER, reveal: REVEAL, early: 0.95, wants: "nothing",
     pictures(a) { const view = table.createView({ dimension: "2d-array" }); ground = hand.bind(well, { 0: uniform, 1: hand.clamp, 2: a, 4: store, 5: view }); pieces = hand.bind(glass, { 0: uniform, 1: hand.clamp, 2: a, 4: store, 5: view }); },
     clock(s, k) {
-      count = 0; const { t, a, r, since } = s, down = since < 0 ? way : Math.max(0, way - ENTER * since - (PULL / 2) * since * since), full = since - lands, list = [], hit = full > 0 ? -0.05 * Math.exp(-full * 16) * Math.sin(full * 40) : 0;
+      count = 0; const { t, a, r, since } = s, held = since < 0 ? hangs(t) : (begun ??= hangs(t)), straight = held.x || held.angle % 2 ? STRAIGHT : 0, falls = at((since - straight) / (LANDS - straight)), down = since < 0 ? held.y : held.y * (1 - 0.4 * falls - 0.6 * falls * falls), full = since < 0 ? -1 : (since - LANDS) * QUICK, list = [], hit = full > 0 ? -0.05 * Math.exp(-full * 16) * Math.sin(full * 40) : 0;
       if (since >= 0) left = Math.max(0, 1 - since / 0.25); // what is still in the air goes back before the long piece is down
       const look = (p, i) => { const w = smooth(p.wake, p.wake + 0.30, a), h = full < 0 ? hover(t, i) * left : 0, up = Math.sin(Math.PI * smooth(p.wake, p.wake + 0.62, a)) * 0.35 + h * 1.15; return { z: up, q: quat(h * p.tip * 0.20, h * p.drift * 0.30, h * p.side * 0.08), w: { came: w, cast: w, picture: 0.94 - 0.10 * w, tint: 0.46 * w, heart: (0.17 + 0.22 * h) * w, gap: 0.5 * w } }; };
       if (full < 0) field.forEach((p, i) => { const { z, q, w } = look(p, i); list.push([p, p.x + p.w / 2, p.y + p.h / 2, -0.5 + z, q, w]); });
@@ -110,7 +113,8 @@ export async function blocks({ hand, device, format, aspect, uniform, rand, size
         const glass = { picture: 0.84, tint: 0.46, heart: 0.17, gap: 0.5 }; if (full < 0.75) for (const p of low) list.push([p, p.x + p.w / 2, p.y + p.h / 2 + hit, -0.5, [0, 0, 0, 1], { ...glass, clear: 1, cast: 1 - smooth(0.1, 1.5, (full - WAIT) * PACE - Math.abs(p.x + p.w / 2 - open - 0.5)) }]);
         for (const p of high) { const e = Math.max(0, full - WAIT - p.free), y = p.y + p.h / 2 - (PULL * 0.92 / 2) * e * e; if (y < -p.h - 3) continue; const went = smooth(0, 0.18, e); list.push([p, p.x + p.w / 2 + p.drift * e * 0.6, y + (e ? 0 : hit), -0.5 + p.over * e * 2.2, quat(p.tip * e + p.tip * 1.5 * e * e, p.drift * e, p.side * e + p.side * 2 * e * e), { picture: 0.84 - 0.34 * went, tint: 0.46, heart: 0.17 + 0.12 * went, gap: 0.5, solid: 1 - 0.28 * went }]); }
       }
-      if (since >= 0 && full < 0.75) list.push([pole, pole.x + 0.5, pole.h / 2 + down + hit, -0.5, [0, 0, 0, 1], { picture: 0, tint: 1, heart: 1, clear: 1, fresh: full > 0 ? Math.exp(-full * 9) : 0, cast: 1 - smooth(0.05, 0.2, full) }]);
+      const aim = 1 - smooth(0, STRAIGHT, since), even = Math.round(held.angle / 2) * 2, tilt = (even + (held.angle - even) * aim) * Math.PI / 4; // it stands straight over the column again before it falls
+      if ((held.on || since >= 0) && full < 0.75) list.push([pole, pole.x + 0.5 + held.x * aim, pole.h / 2 + down + hit, -0.5 + held.z * aim, [0, 0, Math.sin(tilt), Math.cos(tilt)], { picture: 0, tint: 1, heart: 1 + 0.35 * (full < 0 ? 1 : Math.exp(-full * 9)), clear: 1, fresh: full > 0 ? Math.exp(-full * 9) : 0, cast: 1 - smooth(0.05, 0.2, full) }]);
       list.sort((x, y) => x[3] - y[3]); for (const l of list) put(...l); device.queue.writeBuffer(store, 0, data, 0, Math.max(4, count * FLOATS));
       k.set([square, COLS, COLS / 2, ROWS / 2, /* k1 */ smooth(0.04, 0.26, since), since > 0 ? 1 : 0, full < 0 ? 0 : smooth(0, 0.07, full), open, /* k2 */ Math.max(0, full - WAIT) * PACE / (COLS + 3), full > 0 ? -1 : down + FULLROWS - 0.3, count, smooth(0, 0.5, a)]);
     },
