@@ -6,14 +6,14 @@ const packed = (worlds, does) => {
   const dir = mkdtempSync(join(tmpdir(), "worst-harness-test-")), env = alone(dir), run = (file, ...args) => spawnSync(process.execPath, [join(dir, file), ...args], { cwd: dir, env, encoding: "utf8", timeout: 20_000 });
   try { for (const f of ["bin", "server", "art/npm", "CREDITS.md"]) cpSync(at(f), join(dir, f), { recursive: true }); mkdirSync(join(dir, "page")); writeFileSync(join(dir, "page/index.html"), "page"); writeFileSync(join(dir, "package.json"), JSON.stringify({ ...about, worlds })); does({ dir, run, launch: (...args) => run("bin/worst-harness.mjs", ...args) }); } finally { rmSync(dir, { recursive: true, force: true }); }
 };
-test("the README and --help name the same options, and the README has no old words", () => packed(about.worlds, ({ dir, run, launch }) => {
+test("the README is short, names only options that exist, and has no old words", () => packed(about.worlds, ({ dir, run, launch }) => {
   assert.equal(run("art/npm/readme.mjs").status, 0); const readme = readFileSync(join(dir, "README.md"), "utf8"), help = launch("--help").stdout;
-  assert.deepEqual(words(readme), words(help).filter((w) => !["--add-dir", "--mcp-config"].includes(w) || readme.includes(w)));
-  for (const w of about.worlds) assert.ok(readme.includes(`| \`${w}\` |`), w); assert.doesNotMatch(readme, /coming soon|agent-worlds|agent-skin(?!\/art\/npm\/picture)|night-shift|%\w+%/i); assert.match(readme, /Windows and Linux/);
+  assert.deepEqual(words(readme).filter((w) => !words(help).includes(w)), []); assert.ok(readme.length < 3500, "nobody reads a long one"); assert.match(readme, /one of ten worlds/);
+  assert.doesNotMatch(readme, /coming soon|agent-worlds|agent-skin(?!\/art\/(npm\/stripes|logo))|night-shift|%\w+%/i); assert.match(readme, /Windows and Linux/);
 }));
 test("a world that is left out is nowhere, and the film goes with Falling Blocks", () => packed(about.worlds.filter((w) => w !== "blocks"), ({ dir, run, launch }) => {
-  assert.equal(run("art/npm/readme.mjs").status, 0); const list = readFileSync(join(dir, "README.md"), "utf8").split("## Credits")[0], help = launch("--help").stdout;
-  for (const text of [list, help]) { assert.doesNotMatch(text, /`blocks`|falling|film/i); assert.match(text, /encore/); }
+  assert.equal(run("art/npm/readme.mjs").status, 0); const list = readFileSync(join(dir, "README.md"), "utf8"), help = launch("--help").stdout;
+  for (const text of [list, help]) assert.doesNotMatch(text, /`blocks`|falling|film/i); assert.match(help, /encore/); assert.match(list, /one of nine worlds/);
   assert.match(help, /pixel, encore\./); let r = launch("--theme", "blocks", "--demo", "--no-open"); assert.equal(r.status, 1); assert.equal(r.stderr.trim(), `--theme must be one of ${about.worlds.filter((w) => w !== "blocks").join(", ")}.`); r = launch("--film"); assert.equal(r.status, 1); assert.match(r.stderr, /shows no films/);
 }));
 test("nobody names a world: the help says that it is a random one, and no world is written down as the first", () => packed(about.worlds, ({ launch }) => { assert.match(launch("--help").stdout, /--theme name .*Without it: a random one/); assert.doesNotMatch(readFileSync(at("bin/worst-harness.mjs"), "utf8"), /default: Object\.keys\(THEMES\)/); }));

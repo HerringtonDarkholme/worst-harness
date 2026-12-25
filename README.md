@@ -11,6 +11,8 @@
 
 <p align="center"><b>but 100% fun!</b></p>
 
+<p align="center"><img src="agent-skin/art/npm/stripes.webp" alt="Ten worlds, a peek of each" width="100%"></p>
+
 Why does a coding agent have to live in a terminal? Why can't it live in a game?
 
 Here **Claude Code** or **Codex** does its real work inside one of ten worlds, in your browser. Every subagent is a car. Every tool call is a falling block. The rest you find out by playing.
@@ -26,7 +28,7 @@ npm install
 node bin/worst-harness.mjs
 ```
 
-Add `--demo` to look around without an agent. You need Node.js 22 or newer. Sound on 🔊
+Add `--demo` to look around without an agent. You need Node.js 22 or newer. Tested on macOS with Chrome, not yet on Windows and Linux. Sound on 🔊
 
 ps: some AI labs are hiding in these worlds. Can you find them?
 
