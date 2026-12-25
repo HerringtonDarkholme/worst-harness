@@ -4,7 +4,7 @@ One job runs through all worlds: the agent repairs a payment test that fails onc
 
 | Time | World | Feature | Sentence | What carries the sentence |
 |---|---|---|---|---|
-| 0:00.0 | Terminal | one command starts it | # everyone is building an AI agent. / # everyone is building a 3D game. / # i'm building both. | comment lines in a Mac terminal, then `npx worst-harness` |
+| 0:00.0 | Terminal | one command starts it | # everyone is building an AI agent. / # everyone is building their own game. / # i'm building both. | comment lines in a Mac terminal, then `npx worst-harness` |
 | 0:08.5 | Terminal | why it is the worst | zero ergonomics / zero readability / zero human code / but 100% fun! | the answers of the command |
 | 0:10.9 | Night Shift | subagents | every subagent is a car. | a sign over the road, it passes overhead |
 | 0:17.6 | Falling Blocks | tool calls | every tool call is a block. | five large glass words that fall and lie on the input glass |
