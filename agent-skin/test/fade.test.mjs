@@ -42,3 +42,11 @@ test("behind a curtain the world is made ready and not heard; then what it says 
   rise = curtain(); const three = make(); three.start(state); await there(three); rise(); const c = all[2].ctx; c.currentTime += 0.6; const v = all[2].out.at(c.currentTime); assert.ok(v > 0.1 && v < 0.4, `a music alone grows: ${v}`);
   loudness.set({ on: false }); rise = curtain(); const four = make(); four.start(state); four.event({ type: "ignite" }); await wait(5); rise(); await wait(5); assert.equal(all.length, 3, "without sound nothing is made"); assert.equal(hit.length, 2); const five = make(); rise = curtain(); five.start(state); assert.equal(five.toggle(state), false); rise(); assert.equal(five.on, false);
 });
+test("the output is opened ahead and stands still, the press only lets it run; with the sound off none is opened", async (t) => {
+  const { createSound: create, soundAhead: ahead, loudness: loud, output } = await import("../src/engine/sound.js?fresh"), all = []; globalThis.AudioContext = class { constructor() { const c = fakeContext(); c.state = "suspended"; all.push(c); return c; } }; const list = []; t.after(() => { for (const s of list) s.dispose(); }); const score = { bpm: 120, tick() {} };
+  loud.set({ on: false }); list.push(create(score)); await ahead(); assert.equal(all.length, 0); list[0].dispose(); loud.set({ on: true });
+  const one = create(score); list.push(one); await ahead(); assert.equal(all.length, 1); assert.equal(all[0].state, "suspended", "nobody has pressed anything"); loud.set({ on: false }); assert.equal(all[0].state, "closed", "switched off before the first press: nothing stays open"); loud.set({ on: true }); await ahead(); assert.equal(all.length, 2); one.dispose(); assert.equal(all[1].state, "closed", "not used: closed");
+  output.ahead = false; const web = create(score); list.push(web); await ahead(); assert.equal(all.length, 2, "the website: not before the press"); web.dispose(); output.ahead = true;
+  const two = create(score); list.push(two); await ahead(); two.start(() => ({ act: "calm" })); assert.equal(all.length, 3, "the same one"); assert.equal(all[2].state, "running", "in the press itself"); await there(two); assert.equal(two.kit.ctx, all[2]);
+  loud.set({ on: false }); assert.notEqual(all[2].state, "closed", "one that is heard fades and stays"); loud.set({ on: true });
+});
