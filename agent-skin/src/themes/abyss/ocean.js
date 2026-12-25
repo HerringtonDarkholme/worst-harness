@@ -55,10 +55,9 @@ export function createOcean({ renderer, lift = 4.2, back = 3 }) {
     },
   };
   place(); storeys.settle(world.position.y); halos.flush();
-  // Compile and upload everything, hidden visitors too, for the kind of target the sea is drawn into; otherwise the first of each would
-  // stutter. The shaders now, the pictures in the first update after they are decoded.
+  // Upload everything, hidden visitors too; otherwise the first of each would stutter. In the first update after the pictures are decoded. The shaders are
+  // begun by the first render() (index.js): that one is a rehearsal, and engine/ready.js has them translated a few at a time. Here it was all of them in one go.
   const probe = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }), eye = new THREE.PerspectiveCamera(), into = (f) => { const was = renderer.getRenderTarget(); renderer.setRenderTarget(probe); f(); renderer.setRenderTarget(was); };
-  into(() => renderer.compile(scene, eye));
   const pictures = new Set(); scene.traverse((o) => { for (const u of Object.values(o.material?.uniforms ?? {})) if (u.value?.isTexture && !u.value.isRenderTargetTexture) pictures.add(u.value); });
   const warm = () => { if (![...pictures].every((t) => t.image && t.image.complete !== false)) return; const was = []; scene.traverse((o) => { was.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; }); into(() => renderer.render(scene, eye)); for (const [o, v, f] of was) { o.visible = v; o.frustumCulled = f; } probe.dispose(); api.ready = true; };
   return api;

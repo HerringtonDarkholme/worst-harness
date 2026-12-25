@@ -26,7 +26,7 @@ void main(){ vec2 d=v-.5,u=v; float e=dot(d,d),shine=0.; if(uWet>.004){ vec2 p=v
 
 export function buildPane(scene, sea) {
   const u = { ...box, t: { value: sea }, tNoise: W.tNoise, uTime: W.uTime, uWide: { value: 1 }, uWet: { value: 0 } }, corner = new THREE.Vector3(), seen = { right: 0, top: 0 }, damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: u, vertexShader: "varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,1.,1.); }", fragmentShader: FRAG })); mesh.renderOrder = -100; mesh.frustumCulled = false; scene.add(mesh);
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthWrite: false, uniforms: u, vertexShader: "varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,1.,1.); }", fragmentShader: FRAG })); mesh.renderOrder = 100; /* behind all that is solid, and drawn after it: its shader only runs where one looks out */ mesh.frustumCulled = false; scene.add(mesh);
   return {
     wet: u.uWet,
     words(dt, glass, camera, calm) {
