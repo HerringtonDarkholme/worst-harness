@@ -142,6 +142,7 @@ const LOUD = "night-shift.sound", loud = { on: true, level: 1 }, ears = new Set(
 try { const k = JSON.parse(globalThis.localStorage?.getItem(LOUD) ?? "{}"); if (k.on === false) loud.on = false; if (k.level > 0 && k.level <= 1) loud.level = k.level; if (k.rate > 0) loud.rate = k.rate; /* of the loudspeaker, the last time */ } catch { /* no memory in this browser */ }
 export const loudness = {
   get on() { return loud.on; }, get level() { return loud.level; },
+  /** f is called after every change. Gives a function that ends it */ listen(f) { ears.add(f); return () => ears.delete(f); },
   set({ on = loud.on, level = loud.level }) { loud.on = !!on; if (Number.isFinite(level)) loud.level = Math.min(1, Math.max(0.05, level)); try { localStorage.setItem(LOUD, JSON.stringify(loud)); } catch { /* only for this visit */ } for (const f of ears) f(); },
 };
 

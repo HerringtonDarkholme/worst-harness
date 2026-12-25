@@ -8,6 +8,7 @@
 // The effect is a WebGPU one and runs in a worker, because building a theme keeps the page busy. It is an ornament: whatever goes wrong with it, the loading scene takes
 // its place, and no step waits longer than its time. With less motion asked for, the old picture simply fades.
 // It is large (a renderer of its own), so a page in several files reads it by itself, after the first theme is there, and only the one that is needed.
+import { SILENT, wayAhead, waySound } from "./sound.js"; // sounds: true for a way that has its sound already
 import script from "ways:./variants.js"; // script(name): the code of the worker as text. In a page of several files each way has a file of its own (build.mjs)
 const START = 1200, HOLD = 2500, LAST = 2600, LEAST = 900, FADE = 500, MOST = 8.6e6; // ms: until the first picture, until the new one begins to come, until it is all there | for the loading scene | the most points of a picture
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), within = (promise, ms) => Promise.race([promise, wait(ms).then(() => null)]), FULL = "position:fixed;inset:0;width:100%;height:100%;z-index:10;pointer-events:none;display:block";
@@ -41,23 +42,23 @@ const calm = (picture) => {
 const sizeOf = () => { const own = Math.min(devicePixelRatio, Math.sqrt(MOST / (innerWidth * innerHeight))); return [innerWidth, innerHeight].map((x) => Math.max(2, Math.round(x * own))); };
 let ahead = null; const drop = () => { const a = ahead; ahead = null; if (!a) return; removeEventListener("resize", drop); a.worker?.terminate(); if (a.url) URL.revokeObjectURL(a.url); };
 /** Everything of the effect for `name` that can be made before the press. It waits in its worker and costs no time there; the next press on the way to `name` takes it. */
-export async function prepareCrossing({ name, title, colors }) {
+export async function prepareCrossing({ name, title, colors, sounds = false }) {
   if (!able() || broken > 1 || document.hidden || (ahead?.name === name && ahead.title === title)) return; drop(); const mine = (ahead = { name, title, size: sizeOf(), seed: seedOf(name), turn: turn++, worker: null, url: "" }); addEventListener("resize", drop, { once: true });
   const code = await script(name).catch(() => null), off = () => { if (ahead === mine) drop(); }; if (ahead !== mine) return; if (!code) return off();
-  try { mine.url = URL.createObjectURL(new Blob([code], { type: "text/javascript" })); const w = (mine.worker = new Worker(mine.url)); await new Promise((done) => { w.onmessage = ({ data }) => { if (data.type !== "prepared") off(); done(); }; w.onerror = (e) => { e.preventDefault(); off(); done(); }; const { size, seed, turn } = mine; w.postMessage({ type: "prepare", name, title, colors, size, seed, turn }); }); } catch { off(); }
+  try { mine.url = URL.createObjectURL(new Blob([code], { type: "text/javascript" })); const w = (mine.worker = new Worker(mine.url)); await new Promise((done) => { w.onmessage = ({ data }) => { if (data.type !== "prepared") off(); done(); }; w.onerror = (e) => { e.preventDefault(); off(); done(); }; const { size, seed, turn } = mine; w.postMessage({ type: "prepare", name, title, colors, size, seed, turn }); }); if (ahead === mine && sounds) wayAhead(name, mine.seed, mine.turn); } catch { off(); }
 }
 
-export async function createCrossing({ name, title, colors, scene, picture }) {
+export async function createCrossing({ name, title, colors, scene, picture, sounds = false }) {
   const since = performance.now(); if (less()) return calm(picture); if (broken > 1 || document.hidden || !able()) return plain(scene);
   const size = sizeOf(), given = ahead?.worker && ahead.name === name && ahead.title === title && `${ahead.size}` === `${size}` ? ahead : null; if (given) { ahead = null; removeEventListener("resize", drop); } else drop(); const code = given ? "" : await within(script(name).catch(() => null), START); if (!given && !code) return plain(scene, since);
-  let wants = "live", looking = false, canvas = null, worker = null, url = "", spare = null, lost = null; const heard = new Map(), hear = (type) => new Promise((r) => heard.set(type, r));
-  const close = () => { document.removeEventListener("visibilitychange", hidden); canvas?.remove(); canvas = null; if (worker) { const w = worker; worker = null; w.onmessage = ({ data }) => data.type === "closed" && w.terminate(); w.postMessage({ type: "close" }); setTimeout(() => w.terminate(), 400); } URL.revokeObjectURL(url); for (const r of heard.values()) r(null); lost?.(); lost = null; };
+  const seed = given?.seed ?? seedOf(name), nth = given?.turn ?? turn++, sound = sounds ? waySound(name, seed, nth) : SILENT; let wants = "live", looking = false, canvas = null, worker = null, url = "", spare = null, lost = null; const heard = new Map(), hear = (type) => new Promise((r) => heard.set(type, r));
+  const close = () => { sound.stop(); document.removeEventListener("visibilitychange", hidden); canvas?.remove(); canvas = null; if (worker) { const w = worker; worker = null; w.onmessage = ({ data }) => data.type === "closed" && w.terminate(); w.postMessage({ type: "close" }); setTimeout(() => w.terminate(), 400); } URL.revokeObjectURL(url); for (const r of heard.values()) r(null); lost?.(); lost = null; };
   const fail = (why) => { if (!worker) return; broken++; console.warn(`The change of themes goes on without its effect: ${why}.`); close(); }, hidden = () => { if (document.hidden) close(); }; // a hidden page draws nothing, and nobody looks
   try {
     const from = picture(), still = await createImageBitmap(from);
     canvas = document.createElement("canvas"); canvas.setAttribute("aria-hidden", "true"); canvas.style.cssText = FULL; const off = canvas.transferControlToOffscreen(); url = given?.url ?? URL.createObjectURL(new Blob([code], { type: "text/javascript" })); worker = given?.worker ?? new Worker(url); const shown = hear("shown"), coming = hear("coming"), over = hear("done"), covered = hear("covered");
-    worker.onmessage = ({ data }) => { if (data.type === "failed") return fail(data.message); if (data.type === "done") { globalThis.skinCrossing = { name, frames: data.frames, begun: data.begun }; } if (data.type === "shown") wants = data.wants; if (data.type === "looked") looking = false; heard.get(data.type)?.(true); if (data.type === "done") close(); }; worker.onerror = (e) => { e.preventDefault(); fail(e.message); };
-    document.body.append(canvas); document.addEventListener("visibilitychange", hidden); worker.postMessage({ type: "open", canvas: off, name, title, colors, picture: still, size, seed: given?.seed ?? seedOf(name), turn: given?.turn ?? turn++ }, [off, still]);
+    worker.onmessage = ({ data }) => { if (data.type === "failed") return fail(data.message); if (data.type === "shown" || data.type === "coming" || data.type === "done") sound[data.type](); if (data.type === "done") { globalThis.skinCrossing = { name, frames: data.frames, begun: data.begun }; } if (data.type === "shown") wants = data.wants; if (data.type === "looked") looking = false; heard.get(data.type)?.(true); if (data.type === "done") close(); }; worker.onerror = (e) => { e.preventDefault(); fail(e.message); };
+    document.body.append(canvas); document.addEventListener("visibilitychange", hidden); worker.postMessage({ type: "open", canvas: off, name, title, colors, picture: still, size, seed, turn: nth }, [off, still]);
     if (!(await within(shown, START))) { fail("it did not begin in time"); return plain(scene, since); } document.getElementById("loading")?.remove();
     // when it breaks off halfway the loading scene comes instead, for the rest of the time
     lost = () => { spare = plain(scene, since); };
