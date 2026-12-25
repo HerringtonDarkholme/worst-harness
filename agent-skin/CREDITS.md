@@ -68,7 +68,7 @@ Under the SIL Open Font License 1.1, unless noted otherwise:
 - **three.js** and its contributors (MIT)
 - **meshoptimizer** by Arseny Kapoulkine (MIT)
 - **ws** (MIT)
-- **Claude Agent SDK** by Anthropic, installed by npm under Anthropic's own terms
+- **Claude Agent SDK** by Anthropic, not in this package: npm fetches it from Anthropic's own at the first start with Claude Code, under Anthropic's terms
 - **esbuild** by Evan Wallace (MIT), which builds the page
 - **T3 Code** by the Ping.gg team, whose source we read to learn how such an app can talk to agents
 

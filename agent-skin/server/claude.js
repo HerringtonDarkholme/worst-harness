@@ -6,7 +6,6 @@ import { realpathSync } from "node:fs";
 import { execFile, spawn } from "node:child_process";
 import { open } from "node:fs/promises";
 import { promisify } from "node:util";
-import { getSessionMessages, listSessions, query } from "@anthropic-ai/claude-agent-sdk";
 import { MODES, alwaysText, family, lastLine, lasting, oneLine, planSteps, resultDiff, resultNote, resultText, shipped, shortPath, toolDetail } from "./describe.js";
 import { claudeOf } from "./find.js";
 import { formFields, safeLink } from "./forms.js";
@@ -14,10 +13,14 @@ import { followGoal } from "./goal.js";
 import { retell } from "./history.js";
 import { theirs } from "./path.js";
 import { askOf, isTool } from "./request.js";
+import { load as loadSdk } from "./sdk.js";
 import { createStage, within } from "./stage.js";
 import { exact, inOneLine } from "./visible.js";
 
 const execute = promisify(execFile);
+let getSessionMessages, listSessions, query;
+/** Before connect(): the SDK may have to come from npm first. */
+export const load = async () => { ({ getSessionMessages, listSessions, query } = await loadSdk()); };
 const QUIET = new Set(["AskUserQuestion", "ExitPlanMode", "EnterPlanMode", "TodoWrite", "TaskCreate", "TaskUpdate", "TaskList", "TaskGet"]);
 const EDITS = new Set(["Edit", "Write"]);
 // Set by a Claude Code session that starts this server from its own shell. They describe that session, not ours.

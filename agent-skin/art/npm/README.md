@@ -26,7 +26,9 @@ With your own agent, in the folder of your project:
 npx %package%
 ```
 
-You need [Node.js](https://nodejs.org) 22 or newer, and Claude Code or Codex installed and signed in. The first start downloads about %download% MB. A big part of that is Anthropic's own Claude Code program. If Claude Code is installed already, `npx --omit=optional %package%` leaves it out, and yours is used.
+You need [Node.js](https://nodejs.org) 22 or newer, and Claude Code or Codex installed and signed in. The first start downloads about %download% MB: all places with their pictures and music. Later starts have them. The browser only loads the place you are in, and the next one when you go there.
+
+Your own `claude` is used, version 2.1.327 or newer (`claude update`). Between it and this program stands Anthropic's Claude Agent SDK. It is not part of this package: the first start with Claude Code fetches it from npm (3 MB), in exactly the version that was tested, and checks it. The demo and Codex do not need it.
 
 ## Places
 
@@ -60,7 +62,7 @@ You need [Node.js](https://nodejs.org) 22 or newer, and Claude Code or Codex ins
 | `--credits` | whose work is in here |
 | `--version`, `--help` | |
 
-Ctrl+C in the terminal stops it. Nothing is installed besides npm's own cache.
+Ctrl+C in the terminal stops it. Nothing is installed besides npm's own cache and Anthropic's SDK, which lies in `~/Library/Caches/%package%` on a Mac, `~/.cache/%package%` on Linux and `AppData\Local\%package%` on Windows. Both can be deleted at any time.
 
 ## Your last session as a film
 
@@ -75,7 +77,7 @@ On the last picture, "Save as video" plays the film once more and gives you a fi
 ## Privacy
 
 - Everything runs on your computer. The page comes from a small server on `127.0.0.1` that nobody else on your network can reach.
-- Nothing is measured, and nothing is sent to us. There is no account.
+- Nothing is measured, and nothing is sent to us. There is no account. The only thing it fetches by itself is Anthropic's SDK, through your npm.
 - Your agent talks to Anthropic or OpenAI just as it does in the terminal, with your own sign-in. We only ask it whether you are signed in, yes or no, and never open its credentials.
 - The address that is printed belongs to you. Whoever opens it on your computer can drive the agent.
 
@@ -84,8 +86,6 @@ On the last picture, "Save as video" plays the film once more and gives you a fi
 This is an unofficial project. It is not made, checked or supported by Anthropic or OpenAI. Claude and Claude Code are trademarks of Anthropic, Codex is a product of OpenAI.
 
 Tested on macOS with Chrome. **Not tried yet: Windows and Linux on a real computer.** The code for them is there and should work. Safari and Firefox are not tested either. A browser with WebGL 2 is needed.
-
-On Windows, a Claude Code that was installed through npm (`claude.cmd`) cannot be used directly. Then the program that comes along is needed, so leave `--omit=optional` out.
 
 ## Credits
 

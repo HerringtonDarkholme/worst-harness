@@ -68,13 +68,16 @@ const installed = join(root, "server", "index.js"), beside = options["no-build"]
 // Which agent? Said here, before anything opens. An older server beside the page does not know how to look.
 let agent = options.agent ?? "claude", signed = null;
 if (!options.demo && !options.film && existsSync(join(beside, "find.js"))) {
-  const { AGENTS, claudeOf, find, signedIn } = await import(pathToFileURL(join(beside, "find.js"))), here = { claude: claudeOf(), codex: find("codex") }, other = { claude: "codex", codex: "claude" };
-  if (!options.agent && here.codex && !find("claude")) agent = "codex"; // the Claude Code that came with this package is no sign that the person uses it
-  const neither = `Neither Claude Code nor Codex was found on this computer. ${NAME} is only the place around them, so one of the two has to be there and signed in:\n  Claude Code  ${AGENTS.claude.install}\n  Codex        ${AGENTS.codex.install}\nTo look around without an agent: ${again} --demo`;
-  const missing = () => fail(!here[other[agent]] || (agent === "codex" && !find("claude")) ? neither : `${AGENTS[agent].label} was not found on this computer (${AGENTS[agent].install}). ${AGENTS[other[agent]].label} is here: ${again} --agent ${other[agent]}`);
-  if (!here[agent]) missing();
+  const { AGENTS, claudeOf, find, fits, LEAST, signedIn, versionOf } = await import(pathToFileURL(join(beside, "find.js"))), here = { claude: claudeOf(), codex: find("codex") }, other = { claude: "codex", codex: "claude" };
+  if (!options.agent && here.codex && !here.claude) agent = "codex";
+  const how = (a) => `  ${AGENTS[a].label.padEnd(12)} ${AGENTS[a].command ?? AGENTS[a].install}${AGENTS[a].command ? `\n               ${AGENTS[a].install}` : ""}`, around = `To look around without an agent: ${again} --demo`, instead = here[other[agent]] ? `${AGENTS[other[agent]].label} is here: ${again} --agent ${other[agent]}\n` : "";
+  if (!here[agent]) fail(instead ? `${AGENTS[agent].label} was not found on this computer. This is how it gets here:\n${how(agent)}\n${instead}${around}` : `Neither Claude Code nor Codex was found on this computer. ${NAME} is only the place around them, so one of the two has to be there and signed in:\n${how("claude")}\n${how("codex")}\n${around}`);
+  if (agent === "claude" && versionOf) {
+    const version = await versionOf(here.claude), fit = fits(version); if (fit === "old") fail(`Claude Code ${version} is here, but this needs ${LEAST} or newer. Run \`claude update\`, then start this again.\n${instead}${around}`);
+    console.log(`${version ? `Claude Code ${version}` : "Claude Code, which did not say its version"}: ${here.claude}`); if (fit === "new") console.log(`It is newer than what this was made for, and is used anyway. If something goes wrong: npx ${about.name}@latest`);
+    try { await (await import(pathToFileURL(join(beside, "sdk.js")))).load({ say: console.log }); } catch (error) { fail(error.plain ? `${error.message}\n${instead}${around}` : `Anthropic's Claude Agent SDK could not be started: ${error.message}`); }
+  }
   const says = signedIn(agent, here[agent]);
-  if (agent === "claude" && !find("claude") && (await says) === false) missing(); // only the one that npm fetched is here, and the person has no command to sign in with
   signed = says.then((yes) => (yes === false ? `${AGENTS[agent].label} says that nobody is signed in. ${AGENTS[agent].signin}, then start this again.${here[other[agent]] ? ` ${AGENTS[other[agent]].label} is here too: ${again} --agent ${other[agent]}` : ""}` : null));
 }
 

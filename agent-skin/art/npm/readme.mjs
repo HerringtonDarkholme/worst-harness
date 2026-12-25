@@ -2,7 +2,7 @@
 // A world that "worlds" in package.json does not name is not in it, and without Falling Blocks nothing about films is.
 // package.json is the only place for the name and the line under it ("name", "subtitle"). The list of places comes from the launcher.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-const at = (f) => new URL(`../../${f}`, import.meta.url), about = JSON.parse(readFileSync(at("package.json"), "utf8")), DOWNLOAD = 310;
+const at = (f) => new URL(`../../${f}`, import.meta.url), about = JSON.parse(readFileSync(at("package.json"), "utf8")), DOWNLOAD = 95;
 const LINES = { car: "a drive at night, with the words on the windscreen", abyss: "a submarine that goes deeper as the context fills", season: "a visual novel, in a workshop by the sea", tower: "a wizard's desk, where the prompt goes into a book", tree: "high up in an old oak, with the words cut into the wood", kitchen: "a kitchen at work, with the words on baking paper", town: "a model railway, with the words on the station board", pixel: "a coast of blocks, with the words cut into the rock", encore: "a rock club after midnight, and your words on an old television set", blocks: "a cabinet of glass, where each tool call is a falling piece" };
 const every = [.../const THEMES = \{(.*)\};/.exec(readFileSync(at("bin/worst-harness.mjs"), "utf8"))[1].matchAll(/(\w+): \["([^"]+)"/g)].map(([, word, name]) => [word, name]), names = every.filter(([word]) => about.worlds?.includes(word) ?? true);
 for (const [word] of names) if (!LINES[word]) throw new Error(`art/npm/readme.mjs has no line for ${word}.`);

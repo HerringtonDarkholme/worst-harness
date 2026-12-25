@@ -7,7 +7,7 @@ import { earlierPrompts, followKeys } from "./keys.js";
 import { asTyped, readOrder } from "./orders.js";
 import { pickSession } from "./pass.js";
 
-const MOST = 12, AGENTS = { claude: () => import("./claude.js"), codex: () => import("./codex.js") };
+const MOST = 12, AGENTS = { claude: async () => { const claude = await import("./claude.js"); await claude.load(); return claude; }, codex: () => import("./codex.js") };
 
 export async function createDesk({ cwd, agent = "claude", model, language, addition, args = [], open, theme, broadcast, onExit = () => {} }) {
   // The voice belongs to the theme that is on. A session is told at its start, and once more after the theme has changed. One that is reopened keeps its old system prompt, so it is told with the next message.

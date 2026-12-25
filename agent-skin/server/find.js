@@ -2,7 +2,6 @@
 // No file of theirs is opened here, and nothing that they answer beyond yes or no goes any further.
 import { execFile, spawn } from "node:child_process";
 import { accessSync, constants, statSync } from "node:fs";
-import { createRequire } from "node:module";
 import { homedir } from "node:os";
 import { posix, win32 } from "node:path";
 import { promisify } from "node:util";
@@ -11,8 +10,8 @@ import { folders, system32, theirs } from "./path.js";
 const execute = promisify(execFile);
 
 export const AGENTS = {
-  claude: { label: "Claude Code", status: ["auth", "status", "--json"], signin: "Run `claude` once and sign in there", install: "https://claude.com/claude-code" },
-  codex: { label: "Codex", status: ["login", "status"], signin: "Run `codex login`", install: "https://developers.openai.com/codex" },
+  claude: { label: "Claude Code", status: ["auth", "status", "--json"], signin: "Run `claude` once and sign in there", install: "https://claude.com/claude-code", command: process.platform === "win32" ? "irm https://claude.ai/install.ps1 | iex   (in PowerShell)" : "curl -fsSL https://claude.ai/install.sh | bash" },
+  codex: { label: "Codex", status: ["login", "status"], signin: "Run `codex login`", install: "https://developers.openai.com/codex", command: "npm install -g @openai/codex" },
 };
 // Where their installers put them. A program that was started from a menu, or in a new terminal, does not always have these in its PATH.
 const PLACES = { win32: (home) => [win32.join(home, ".local", "bin"), win32.join(home, "AppData", "Roaming", "npm")], other: (home) => [posix.join(home, ".local/bin"), "/opt/homebrew/bin", "/usr/local/bin", posix.join(home, ".npm-global/bin")] };
@@ -30,17 +29,13 @@ export const run = async (name, args, options) => { const file = find(name); if 
 /** What spawn needs for a program. Windows starts a .cmd only through its shell. The arguments of the callers are fixed words, never something that was typed. */
 export const started = (file, platform = process.platform, env = process.env) => (platform === "win32" && /\.(cmd|bat)$/i.test(file) ? { file: `"${file}"`, shell: system32("cmd.exe", env) } : { file, shell: false });
 
-/** The Claude Code that comes with the SDK, when npm fetched it for this computer. */
-export const bundled = () => {
-  try {
-    const { resolve } = createRequire(createRequire(import.meta.url).resolve("@anthropic-ai/claude-agent-sdk"));
-    const end = process.platform === "win32" ? "claude.exe" : "claude", name = `@anthropic-ai/claude-agent-sdk-${process.platform}-${process.arch}`;
-    for (const path of [`${name}/${end}`, `${name}-musl/${end}`]) try { return resolve(path); } catch { /* try the next */ }
-  } catch { /* no SDK here */ }
-  return null;
-};
-/** The Claude Code that is used: the one that was made for this SDK, otherwise the person's own. The SDK cannot start a .cmd. */
-export const claudeOf = (own = find("claude")) => bundled() ?? (own && !/\.(cmd|bat)$/i.test(own) ? own : null);
+/** The Claude Code of the person. The SDK cannot start the .cmd that npm writes on Windows, so then it is the program behind it. */
+export const claudeOf = (own = find("claude"), is = runs) => { if (!own || !/\.(cmd|bat)$/i.test(own)) return own; const exe = win32.join(win32.dirname(own), "node_modules/@anthropic-ai/claude-code/bin/claude.exe"); return is(exe, true) ? exe : null; };
+/** What `claude --version` says, as "2.1.358", or null. */
+export const versionOf = async (path) => { try { const { file, shell } = started(path); return /^(\d+\.\d+\.\d+)\b/m.exec((await execute(file, ["--version"], { cwd: homedir(), env: theirs(), shell, timeout: 10_000, windowsHide: true })).stdout)?.[1] ?? null; } catch { return null; } };
+export const LEAST = "2.1.327"; // the SDK (server/sdk.js) hands Claude Code its settings and tool servers in a way that older ones do not understand
+/** "old": the SDK cannot work with it. "new": of a later line than the SDK was made for; it is tried. "fits", also when it did not say its version. */
+export const fits = (version) => { if (!version) return "fits"; const [a, b, c] = version.split(".").map(Number), [x, y, z] = LEAST.split(".").map(Number); return a !== x ? (a < x ? "old" : "new") : b !== y ? (b < y ? "old" : "new") : c < z ? "old" : "fits"; };
 
 /** true or false as the program says, null when it does not say. It is asked in the home folder, where no project has a say in it. */
 export const signedIn = (agent, path, ms = 6000) => new Promise((done) => {

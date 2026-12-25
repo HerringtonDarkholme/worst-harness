@@ -5,7 +5,7 @@
 //     --browser "command"         also opens every world of the installed package in Chrome (test/release-worlds.mjs). The command, when there is one, is put in front of it: a queue, for example
 //     --no-try                    only makes the file
 // It copies the project, builds the page there, packs, and installs the file with an empty home and an empty cache. npm fetches what package.json names, nothing else goes out.
-import { spawnSync } from "node:child_process"; import { constants, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"; import { join, relative, resolve } from "node:path"; import { fileURLToPath } from "node:url"; import { parseArgs } from "node:util";
+import { spawn, spawnSync } from "node:child_process"; import { constants, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"; import { join, relative, resolve } from "node:path"; import { fileURLToPath } from "node:url"; import { parseArgs } from "node:util";
 const { values: o } = parseArgs({ options: { to: { type: "string" }, without: { type: "string" }, public: { type: "boolean" }, browser: { type: "string" }, "no-try": { type: "boolean" } } }), project = fileURLToPath(new URL("../../", import.meta.url));
 let made = ""; const stop = (text) => { if (made) rmSync(made, { recursive: true, force: true }); console.error(text); process.exit(1); }; if (!o.to) stop("--to: a new folder for the package.");
 const to = resolve(o.to), source = join(to, "source"), lines = [], say = (text) => { console.log(text); lines.push(text); }; if (existsSync(to) && readdirSync(to).length) stop(`${to} is not empty.`); if (!relative(project, to).startsWith("..")) stop("--to must lie outside the project.");
@@ -28,4 +28,6 @@ const count = new Map(); for (const all of Object.values(list.themes)) for (cons
 for (const [name, all] of Object.entries(list.themes).sort(([a], [b]) => about.worlds.indexOf(WORDS[a] ?? a) - about.worlds.indexOf(WORDS[b] ?? b))) say(`| ${WORDS[name] ?? name} | ${sum(all.filter(([, , when]) => !when || (when !== "later" && when.startsWith("(max"))))} | ${sum(all.filter(([, , when]) => when === "later"))} | ${sum(all.filter(([url]) => count.get(url) === 1))} |`);
 say(""); writeFileSync(join(to, "report.txt"), lines.join("\n")); rmSync(source, { recursive: true, force: true });
 // ---- as a stranger has it
-if (!o["no-try"]) { const r = spawnSync(process.execPath, [fileURLToPath(new URL("../../test/release-package.mjs", import.meta.url)), file, ...(o.browser === undefined ? [] : ["--browser", o.browser])], { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"], maxBuffer: 1e8 }); say(r.stdout); writeFileSync(join(to, "report.txt"), lines.join("\n")); process.exit(r.status ?? 1); }
+if (!o["no-try"]) { // what it says is shown while it runs, and stands in the report afterwards
+  const c = spawn(process.execPath, [fileURLToPath(new URL("../../test/release-package.mjs", import.meta.url)), file, ...(o.browser === undefined ? [] : ["--browser", o.browser])], { stdio: ["ignore", "pipe", "inherit"] }); let out = ""; c.stdout.setEncoding("utf8").on("data", (d) => { out += d; process.stdout.write(d); }); const code = await new Promise((r) => c.on("close", r)); writeFileSync(join(to, "report.txt"), [...lines, out].join("\n")); process.exit(code ?? 1);
+}

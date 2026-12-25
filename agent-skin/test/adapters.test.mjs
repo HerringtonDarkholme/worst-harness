@@ -14,7 +14,7 @@ require("readline").createInterface({ input: process.stdin }).on("line", (line) 
   else require("fs").writeFileSync(${JSON.stringify(join(dir, "answer"))}, JSON.stringify(m.result)); }).on("close", () => process.exit(0));
 `); chmodSync(join(dir, "codex"), 0o755); process.env.PATH = dir + delimiter + process.env.PATH; process.env.CLAUDE_CONFIG_DIR = dir;
 const until = async (what, look) => { for (let i = 0; i < 3000; i++) { const x = await look(); if (x) return x; await new Promise((r) => setTimeout(r, 10)); } assert.fail(`waited for: ${what}`); };
-const begin = async (agent) => { const events = [], { connect } = await import(`../server/${agent}.js`), session = connect({ cwd: dir }).start({ broadcast: (list) => events.push(...list) }); await until("the session", () => events.some((e) => e.type === "connection" && e.state === "live")); const seen = (type) => until(type, () => { const at = events.findIndex((e) => e.type === type); return at >= 0 && events.splice(0, at + 1).at(-1); }); return { session, events, seen }; };
+const begin = async (agent) => { const events = [], { connect, load } = await import(`../server/${agent}.js`); await load?.(); const session = connect({ cwd: dir }).start({ broadcast: (list) => events.push(...list) }); await until("the session", () => events.some((e) => e.type === "connection" && e.state === "live")); const seen = (type) => until(type, () => { const at = events.findIndex((e) => e.type === type); return at >= 0 && events.splice(0, at + 1).at(-1); }); return { session, events, seen }; };
 
 test("Claude Code", async (t) => {
   const { session, events, seen } = await begin("claude"), { pretend } = globalThis; t.after(() => session.close()); let n = 0;
@@ -82,7 +82,7 @@ test("the desk opens an earlier session at the start", async (t) => {
 });
 
 test("Claude Code gets the person's arguments last and as they are, and is started by the SDK itself without them", async (t) => {
-  const { connect } = await import("../server/claude.js"), open = (args) => { const session = connect({ cwd: dir, args }).start({ broadcast() {} }); t.after(() => session.close()); return globalThis.pretend.options; }; assert.equal(open(undefined).spawnClaudeCodeProcess, undefined); assert.equal(open([]).spawnClaudeCodeProcess, undefined);
+  const { connect, load } = await import("../server/claude.js"); await load(); const open = (args) => { const session = connect({ cwd: dir, args }).start({ broadcast() {} }); t.after(() => session.close()); return globalThis.pretend.options; }; assert.equal(open(undefined).spawnClaudeCodeProcess, undefined); assert.equal(open([]).spawnClaudeCodeProcess, undefined);
   const child = open(["--add-dir", "a b", "--add-dir", "c"]).spawnClaudeCodeProcess({ command: process.execPath, args: ["-e", "console.log(JSON.stringify([process.argv.slice(1), process.env.X, process.cwd()]))", "--", "--own"], cwd: dir, env: { X: "y" }, signal: new AbortController().signal }); let out = ""; for await (const d of child.stdout) out += d;
   const [args, x, at] = JSON.parse(out); assert.deepEqual(args, ["--own", "--add-dir", "a b", "--add-dir", "c"]); assert.equal(x, "y"); assert.ok(at.endsWith(dir.split("/").at(-1)));
 });

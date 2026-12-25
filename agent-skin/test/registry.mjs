@@ -1,0 +1,31 @@
+// A small npm registry on 127.0.0.1, for tests only: it has the given package files and gets everything else from npm once and keeps it.
+//   const reg = await registry({ files: ["x-1.0.0.tgz"], keep: "folder", rate: 2.5e6 })     rate: bytes a second for everything together, as on a slow line
+//   reg.url   reg.asked   reg.fault = (path, body) => body | { status } | { cut: bytes }     reg.have(name, version)
+import { createHash } from "node:crypto"; import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"; import { createServer } from "node:http"; import { join } from "node:path"; import { gunzipSync } from "node:zlib";
+
+const wait = (ms) => new Promise((r) => setTimeout(r, ms)), UP = "https://registry.npmjs.org";
+const aboutOf = (tgz) => { const d = gunzipSync(tgz); for (let at = 0; d[at]; ) { const name = d.toString("utf8", at, at + 100).replace(/\0.*$/s, ""), size = parseInt(d.toString("utf8", at + 124, at + 136), 8); if (name === "package/package.json") return JSON.parse(d.toString("utf8", at + 512, at + 512 + size)); at += 512 + Math.ceil(size / 512) * 512; } throw new Error("no package.json"); };
+export async function registry({ files = [], keep, rate = 0, upstream = true, port = 0 } = {}) {
+  const own = new Map(), asked = []; let free = 0; const reg = { asked, fault: null, rate, bytes: 0, add(data) { const about = aboutOf(data), all = own.get(about.name) ?? new Map(); all.set(about.version, { about, data }); own.set(about.name, all); return about; }, have: (n, v) => own.get(n)?.get(v)?.data };
+  for (const f of files) reg.add(readFileSync(f)); if (keep) mkdirSync(keep, { recursive: true });
+  const slow = async (res, data) => { res.setMaxListeners(0); for (let i = 0; i < data.length && !res.destroyed; i += 16384) { const d = data.subarray(i, i + 16384); reg.bytes += d.length; if (reg.rate) { const now = performance.now(); free = Math.max(free, now) + (d.length / reg.rate) * 1000; if (free - now > 4) await wait(free - now); } if (!res.write(d)) await Promise.race([new Promise((r) => res.once("drain", r)), new Promise((r) => res.once("close", r))]); } res.end(); };
+  const doc = (name) => { const all = [...own.get(name)]; return { name, "dist-tags": { latest: all.at(-1)[0] }, versions: Object.fromEntries(all.map(([v, { about, data }]) => [v, { ...about, dist: { tarball: `${reg.url}/${name}/-/${name.split("/").at(-1)}-${v}.tgz`, integrity: `sha512-${createHash("sha512").update(data).digest("base64")}`, shasum: createHash("sha1").update(data).digest("hex") } }])) }; };
+  const from = async (path, type) => { const f = keep && join(keep, createHash("sha256").update(path + type).digest("hex")); if (f && existsSync(f)) return readFileSync(f); const res = await fetch(UP + path, { headers: { accept: type } }); if (!res.ok) throw Object.assign(new Error("not there"), { status: res.status }); const d = Buffer.from(await res.arrayBuffer()); if (f) writeFileSync(f, d); return d; };
+  const server = createServer(async (req, res) => {
+    const path = decodeURIComponent(new URL(req.url, "http://x").pathname); const no = (code, text = "{}") => res.writeHead(code, { "content-type": "application/json" }).end(text); if (path === "/-/test" && reg.told) { let t = ""; for await (const d of req) t += d; return res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(reg.told(JSON.parse(t || "{}")))); } asked.push({ method: req.method, path, headers: req.headers });
+    try {
+      if (req.method !== "GET") return no(404);
+      const tar = /^\/((?:@[^/]+\/)?[^/]+)\/-\/([^/]+)\.tgz$/.exec(path), name = tar?.[1] ?? /^\/((?:@[^/]+\/)?[^/]+)/.exec(path)?.[1], version = tar ? tar[2].slice(name.split("/").at(-1).length + 1) : null; let body, type = "application/json";
+      if (own.has(name) || /^worst-harness/.test(name)) { if (tar) { body = own.get(name)?.get(version)?.data; type = "application/octet-stream"; } else if (own.has(name)) { const v = path.slice(name.length + 2), d = doc(name); body = v ? d.versions[v] && Buffer.from(JSON.stringify(d.versions[v])) : Buffer.from(JSON.stringify(d)); } if (!body) return no(404, '{"error":"not found"}'); }
+      else { if (!upstream) return no(404); if (tar) { body = await from(path, "*/*"); type = "application/octet-stream"; } else body = Buffer.from((await from(path, "application/vnd.npm.install-v1+json")).toString("utf8").replaceAll(`${UP}/`, `${reg.url}/`)); }
+      const f = reg.fault?.(path, body, "GET"); if (f?.status) return no(f.status); if (f?.cut) { res.writeHead(200, { "content-length": body.length }); res.write(body.subarray(0, f.cut)); await wait(30); return res.destroy(); } if (Buffer.isBuffer(f)) body = f; if (f?.after) await f.after;
+      res.writeHead(200, { "content-type": type, "content-length": body.length }); await slow(res, body);
+    } catch (error) { if (!res.headersSent) no(error.status ?? 502, JSON.stringify({ error: error.message })); else res.destroy(); }
+  });
+  await new Promise((r) => server.listen(port, "127.0.0.1", r)); reg.url = `http://127.0.0.1:${server.address().port}`; reg.close = () => { server.closeAllConnections(); return new Promise((r) => server.close(r)); }; return reg;
+}
+// On its own: node test/registry.mjs [--keep folder] [--rate bytes] files...     prints its address. POST /-/test { rate, fault: { path, status | cut | damage } | null } changes it, and answers with what was asked for since the last time
+if (process.argv[1] === import.meta.filename) {
+  const { parseArgs } = await import("node:util"), { values: o, positionals: files } = parseArgs({ allowPositionals: true, options: { keep: { type: "string" }, rate: { type: "string" } } }), reg = await registry({ files, keep: o.keep, rate: Number(o.rate ?? 0) }); console.log(reg.url);
+  reg.told = ({ rate, fault }) => { if (rate !== undefined) reg.rate = rate; if (fault !== undefined) reg.fault = fault && ((path, body) => { if (!new RegExp(fault.path).test(path)) return undefined; if (fault.damage) { const d = Buffer.from(body); d[d.length >> 1] ^= 1; return d; } return fault; }); const r = { bytes: reg.bytes, asked: reg.asked.map((a) => a.path), headers: reg.asked.map((a) => a.headers) }; reg.asked.length = reg.bytes = 0; return r; };
+}

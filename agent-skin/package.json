@@ -5,6 +5,12 @@
   "private": true,
   "type": "module",
   "license": "SEE LICENSE IN LICENSE",
+  "homepage": "https://github.com/HerringtonDarkholme/worst-harness#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/HerringtonDarkholme/worst-harness.git",
+    "directory": "agent-skin"
+  },
   "description": "The world's worst AI agent harness. Claude Code or Codex works inside a place in your browser, instead of a terminal.",
   "worlds": ["car", "abyss", "season", "tower", "tree", "kitchen", "town", "pixel", "encore", "blocks"],
   "scripts": {
@@ -19,6 +25,7 @@
     "release": "node art/npm/release.mjs"
   },
   "devDependencies": {
+    "@anthropic-ai/claude-agent-sdk": "0.3.356",
     "@fontsource/alegreya": "^5.3.1",
     "@fontsource/b612-mono": "^5.3.1",
     "@fontsource/barlow-condensed": "^5.3.1",
@@ -37,7 +44,6 @@
     "three": "^0.188.0"
   },
   "dependencies": {
-    "@anthropic-ai/claude-agent-sdk": "0.3.356",
     "ws": "^8.23.4"
   },
   "bin": "bin/worst-harness.mjs",
@@ -59,7 +65,6 @@
     "ai-agent",
     "gui",
     "theme",
-    "3d",
     "three.js",
     "webgl"
   ]
