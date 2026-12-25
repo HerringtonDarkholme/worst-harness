@@ -1,11 +1,11 @@
 // What stands in the window of the terminal (window.js). Sharp letters on almost black, as in the opening of the film: comments white and strong, the command green.
 //   const t = createTerminal(canvas, { small, high, struck })   small: the letters of the small row   high: a row, both in heights of a letter   struck(kind, letter, last): a letter has just been typed
-//   t.stand(rows, words)  only the cursor, blinking, and under it these words   t.show(rows, play, done)  every row has its place from the first picture on. play: all of them up to the choice are typed at the pace of a quick hand, about six seconds, and what the command prints comes line by line. done: all of it stands
+//   t.stand(rows, words)  only the cursor, blinking, and under it these words   t.show(rows, play, done)  every row has its place from the first picture on. play: all of them up to the choice are typed at the pace of a quick hand, about six seconds, and what the command prints comes line by line. done: all of it stands. Its clock begins with the first picture and stands still while no picture is drawn, as in a hidden tab, so no letter is lost there and none comes in a heap
 //   t.busy   t.skip()   t.marked   t.mark(i)  the mark before a line of the choice   t.places()  where these lines are   t.take()  the marked one is chosen
-//   t.say(words)  other words in the small row   t.type(key)  what the person types   t.fit()  the window has another size   t.picture()  the screen as a canvas, for the change   t.stop()
+//   t.say(words)  other words in the small row, at once   t.type(key)  what the person types   t.fit()  the window has another size   t.picture()  the screen as a canvas, for the change   t.stop()
 // It paints when something changes on it: a letter, a row, the cursor.
 import { LOOK } from "./look.js";
-const COLS = 40, SMALL = 0.62, BLINK = 0.53, FIRST = 0.4, PAUSE = 0.26, LETTER = { "#": 0.027, $: 0.058 }, PRINT = { "=": 0.33, "!": 0.75 }; /* seconds before such a line is printed, whole */
+const COLS = 40, SMALL = 0.62, BLINK = 0.53, FIRST = 0.4, PAUSE = 0.26, LONGEST = 0.12 /* s: more than this no picture counts */, LETTER = { "#": 0.027, $: 0.058 }, PRINT = { "=": 0.33, "!": 0.75 }; /* seconds before such a line is printed, whole */
 
 export function createTerminal(canvas, { small = SMALL, high: tall = LOOK.high, struck = () => {} } = {}) {
   const g = canvas.getContext("2d", { alpha: false }); let rows = [], keys = [], count = Infinity, over = null, run = 0, clock = 0, lit = true, px = 24, wide = 14, high = 36, left = 40, top = 60, k = 1, here = [0, 0, 0, 0], own = "", marked = 0, taken = false, stands = "", lines = [];
@@ -28,11 +28,11 @@ export function createTerminal(canvas, { small = SMALL, high: tall = LOOK.high, 
   return {
     stand(list, words) { run++; rows = list; over = null; stands = words; keys = list.flatMap((l, i) => (LETTER[kind(l)] || PRINT[kind(l)] ? [[0, i]] : [])); count = 0; size(); tick(); },
     show(list, play, done) { stands = ""; rows = list; over = done; size(); keys = []; if (!play) return all(); let s = 11, t = FIRST; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; list.forEach((l, i) => { const step = LETTER[kind(l)]; if (PRINT[kind(l)]) return void keys.push([t += PRINT[kind(l)], i]); if (!step) return; for (const c of l.slice(2)) { keys.push([t, i, c]); t += step * (0.7 + 0.6 * r()) * (c === " " ? 1.3 : 1); } t += PAUSE; });
-      count = 0; tick(); const mine = ++run, t0 = performance.now(), step = () => { if (mine !== run) return; const now = (performance.now() - t0) / 1000; let n = count; while (n < keys.length && keys[n][0] <= now) n++; if (n !== count) { count = n; const [, i, c] = keys[n - 1]; if (c) struck(kind(rows[i]), c, keys[n]?.[1] !== i); if (n === keys.length) return all(); paint(); } requestAnimationFrame(step); }; requestAnimationFrame(step); },
+      count = 0; tick(); const mine = ++run; let now = 0, was = 0; const step = (t) => { if (mine !== run) return; if (was) now += Math.min(LONGEST, (t - was) / 1000); was = t; let n = count; while (n < keys.length && keys[n][0] <= now) n++; if (n !== count) { count = n; const [, i, c] = keys[n - 1]; if (c) struck(kind(rows[i]), c, keys[n]?.[1] !== i); if (n === keys.length) return all(); paint(); } requestAnimationFrame(step); }; requestAnimationFrame(step); },
     fit() { size(); paint(); }, get grid() { return [Math.max(1, Math.floor((canvas.width - left * 2) / wide)), Math.max(1, Math.floor(canvas.height / high))]; }, get busy() { return !!over; }, skip: () => over && all(),
     get marked() { return marked; }, mark(i) { if (i === marked || taken) return; marked = i; own = ""; over ? paint() : tick(); }, take() { taken = true; own = ""; over ? all() : tick(); }, /** In points of the window: [left, top, width, height] */ places: () => lines.map((i) => [left / k, (top + i * high - px * 1.04) / k, (canvas.width - left * 2) / k, high / k]),
     /** It goes nowhere, as the row says */ type(key) { if (over || taken) return; own = key === "Backspace" ? own.slice(0, -1) : (own + key).slice(0, Math.max(0, this.grid[0] - (rows[lines[marked]]?.length ?? 0) - 3)); tick(); },
-    say(words) { const l = `-${words}`; if (rows.at(-1) === l) return; rows = [...rows.slice(0, -1), l]; if (!over) tick(); },
+    say(words) { const l = `-${words}`; if (rows.at(-1) === l) return; rows = [...rows.slice(0, -1), l]; paint(); },
     picture() { all(); lit = true; paint(); const c = document.createElement("canvas"); c.width = canvas.width; c.height = canvas.height; c.getContext("2d").drawImage(canvas, 0, 0); return c; }, stop() { clearInterval(clock); run++; },
   };
 }
