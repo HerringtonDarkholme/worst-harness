@@ -1,4 +1,4 @@
-# "Return": song for the ending
+# "The Last One Home": song for the ending
 
 The title means two things: coming home, and the other name of the Enter key. No line says so.
 Own melody, own words. No song, singer or series is named in the texts for Lyria.
@@ -181,4 +181,4 @@ Lyria will not hit the times exactly, and every try is a different song. That is
 
 ## Credits, if a song by Lyria is used
 
-The board says "Music: Claude Opus" on the oak. That stays true for the project's own music, but the ending song then needs its own line, for example: "Ending song 'Return': music and voice Gemini Lyria, words Claude Opus". Lyria does not read notes: it will invent its own melody to these words, not sing the one of the sketch.
+The board says "Music: Claude Opus" on the oak. That stays true for the project's own music, but the ending song then needs its own line, now decided: "Ending song: 'The Last One Home' / music and voice: Gemini Lyria / words: Claude Opus". Lyria does not read notes: it will invent its own melody to these words, not sing the one of the sketch.
