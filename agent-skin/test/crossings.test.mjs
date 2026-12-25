@@ -1,7 +1,7 @@
 // The ways into the worlds: each theme has one of its own, and those of the blocks and of the coast keep to the rules of their games.   node --test test/crossings.test.mjs
 import assert from "node:assert/strict"; import test from "node:test"; import { readFile } from "node:fs/promises";
-import { aimed, aims, ENTERS, IN, LANDS, STRAIGHT, TAKES } from "../src/engine/crossing/aim.js";
 import { tiling } from "../src/engine/crossing/blocks.js";
+import { BAR, END, fallen, HIGH, lands, rush } from "../src/engine/crossing/fall.js";
 import { AT, compose, EYE, FOV, LEFT, SHIFT } from "../src/themes/pixel/coast.js";
 import { due } from "../src/engine/crossing/turn.js";
 import { layout } from "../src/themes/encore/places.js";
@@ -15,7 +15,7 @@ test("no way in shows a photograph of the new world as if it were the world", as
   const [main, next, stage] = await Promise.all([read("main.js"), read("next.js"), read("engine/crossing/stage.js")]);
   for (const n of ["abyss", "blocks", "car", "encore", "kitchen", "pixel", "season", "tower", "town", "tree"]) { // what takes no pictures of it all the time may only take its light, and has to leave the world behind it to be seen
     const code = await read(`engine/crossing/${n}.js`), wants = /wants: "(\w+)"/.exec(code)?.[1] ?? "live"; assert.ok(["live", "light", "nothing"].includes(wants), n); if (wants !== "live") assert.ok(!/(blurred|Level)\(next\b/.test(code), `${n} draws the new world itself`); }
-  assert.match(stage, /act\.wants \?\? "live"/); assert.match(next, /await steady\(cross\.covered\); page\.drew = \(\) => cross\.look/, "it plays before anything opens, and is seen as it is at every moment"); assert.match(main, /page\.drew\?\.\(\)/);
+  assert.match(stage, /act\.wants \?\? "live"/); assert.match(next, /await steady\(cross\.still\); page\.drew = \(\) => cross\.look/, "it plays before anything opens, and is seen as it is at every moment"); assert.match(main, /page\.drew\?\.\(\)/);
 });
 test("the pieces of glass fill the well without a gap, each falls straight to its place, and no row is full before the open column is", () => {
   const rnd = dice(7); for (let i = 0; i < 400; i++) {
@@ -33,15 +33,23 @@ test("on a fast screen the way draws an even 60 or so, and no picture is left ou
   const rate = (hz, shake = 0) => { const rnd = dice(5); let last = 0, n = 0; for (let i = 1; i <= hz; i++) { const now = (i * 1000) / hz + (rnd() - 0.5) * shake; if (due(now - last)) { n++; last = now; } } return n; };
   assert.deepEqual([60, 75, 90, 120, 144].map((hz) => rate(hz)), [60, 75, 90, 60, 72]); assert.equal(rate(60, 5), 60, "also when the turns do not come quite evenly");
 });
-test("the first picture of the new world waits until the old one is covered, and a way that breaks off holds nobody up", async () => {
-  const [next, index, worker] = await Promise.all([read("next.js"), read("engine/crossing/index.js"), read("engine/crossing/worker.js")]); assert.match(next, /await covered; page\.behind = true/); assert.match(index, /covered: within\(covered, HOLD\)/); assert.match(index, /for \(const r of heard\.values\(\)\) r\(null\)/); assert.match(worker, /state\.a >= 1\) \{ full = true; postMessage\(\{ type: "covered" \}\)/);
+test("the first picture of the new world waits until nothing moves on the way, and a way that breaks off holds nobody up", async () => {
+  const [next, index, worker] = await Promise.all([read("next.js"), read("engine/crossing/index.js"), read("engine/crossing/worker.js")]); assert.match(next, /await still\?\.\(\); page\.behind = true/); assert.match(index, /return within\(now, HOLD\)/); assert.match(index, /for \(const r of heard\.values\(\)\) r\(null\)/); assert.match(worker, /asked && stage\.state\.still/);
 });
 test("the television of the club has its glass where the words lie", () => { for (const w of [1000, 1728, 2600]) { const { glass: [a, b, c, d], W, H } = layout(w, 1117); assert.ok(a >= 0 && b >= 0 && c > a + W * 0.3 && d > b + H * 0.3 && c <= W && d <= H); } });
-test("the long piece is moved over the open column until the cabinet is ready: small quick moves with short rests, always near the gap, never the same twice", () => {
-  const seen = new Set(); for (let seed = 1; seed <= 60; seed++) for (let turn = 0; turn < 6; turn++) {
-    const list = aims(seed, turn, 15); seen.add(JSON.stringify(list.slice(0, 8))); assert.ok(list[0].at >= IN + ENTERS && list[0].at < IN + ENTERS + 0.15, "it does not stand still when it is in"); assert.deepEqual(aims(seed, turn, 15), list, "picture and sound get the same list"); assert.deepEqual(aims(seed, turn, 5), list.filter((m) => m.at < 5));
-    let x = 0, home = IN + ENTERS; list.forEach((m, i) => { const next = list[i + 1]; if (next) assert.ok(next.at - m.at >= TAKES[m.kind] && next.at - m.at < 0.7, `${next.at - m.at}: one move at a time, no long rest`); if (m.kind === "step") x += m.by; assert.ok(Math.abs(x) <= 2); if (!x) home = m.at; assert.ok(m.at - home < 2, "it keeps coming back over the gap"); });
-    for (const kind of ["step", "turn"]) assert.ok(list.some((m) => m.kind === kind)); const end = aimed(list, 99); assert.ok(Number.isInteger(+end.x.toFixed(6)) && Number.isInteger(+end.angle.toFixed(6)));
+test("the way into Falling Blocks: all falls by one clock, which keeps pace with the usual wait, never goes back, never stops and never ends before the cabinet is ready", () => {
+  for (const usual of [undefined, 0.3, 1.2, 2, 2.8, 5, 12]) {
+    let last = 0; for (let i = 0; i <= 24 * 120; i++) { const t = i / 120, { n } = fallen(t, usual); assert.ok(n >= last - 1e-9, `${usual}: back at ${t}`); assert.ok(n < END - 1, `${usual}: down at ${t}`); last = n; }
+    for (const wait of [1, 3, 6, 12]) for (let t = Math.max(0.1, wait - 1); t < wait; t += 0.1) assert.ok(fallen(t + 1, usual).n - fallen(t, usual).n > 0.05, `${usual}: it seems to stop at ${t}`);
+    for (let t = 0; t < 12; t += 1) assert.ok(Array.from({ length: 120 }, (_, i) => fallen(t + i / 100, usual)).some((x) => x.still), "there is always a moment soon in which nothing steps");
   }
-  assert.equal(seen.size, 360); assert.ok(STRAIGHT < LANDS && LANDS <= 0.3, "it lies within a beat, however long the wait was"); assert.deepEqual(aimed(aims(3, 1), 0), { x: 0, angle: 0 });
+  assert.ok(Math.abs(fallen(3, 3.02).n - 18) < 1.1, "at the usual moment most of it is done"); const a = fallen(1, 2.8); assert.ok(a.still || a.n % 1 > 0); assert.equal(fallen(1.24, 2.8).n % 1, 0, "between two steps all stands still, as in the game");
+});
+test("the wall grows from the ground up, no piece runs into another, all of it lies before the long piece does, and what is ready early is quick", () => {
+  const rnd = dice(3); for (let i = 0; i < 60; i++) {
+    const W = 8 + (i % 14), list = tiling(W, HIGH, rnd, 2 + (i % (W - 4))), lie = lands(list); assert.ok(lie.every((n, k) => n >= HIGH - list[k].y && n < END), "each comes in from above");
+    for (let n = 0; n <= END; n += 0.5) { const at = new Map(); list.forEach((p, k) => { for (const [a, b] of p.cells) { const y = p.y + b + Math.max(0, lie[k] - n), key = `${p.x + a} ${y}`; assert.ok(!at.has(key), "two pieces in one place"); at.set(key, k); } }); }
+    const early = lie.filter((n) => n <= 13), late = lie.filter((n) => n > 13); assert.ok(early.length && late.length); const low = (k) => list[k].y, mean = (l) => l.reduce((x, y) => x + y, 0) / l.length; assert.ok(mean(lie.map((n, k) => [n, k]).filter(([n]) => n <= 13).map(([, k]) => low(k))) < mean(lie.map((n, k) => [n, k]).filter(([n]) => n > 13).map(([, k]) => low(k))));
+  }
+  for (let n = 0; n < END; n += 0.7) { const r = rush(n); assert.equal(r.at(0), n); assert.equal(r.at(r.lasts), END); assert.ok(r.lasts <= 0.42 && r.lasts > 0.1); } assert.ok(BAR < END);
 });

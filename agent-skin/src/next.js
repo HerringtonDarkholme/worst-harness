@@ -84,10 +84,10 @@ export function createNext({ game, agent, root, page, scene }) {
   };
 
   const picture = () => { page.render(); return page.canvas; };
-  // It plays behind what covers it, as it will play afterwards, until its light is on (`lit`, if the theme has one) and its pictures come evenly: the first ones of a theme never do. It lights up unseen while the old theme is still being covered, and its first picture, which takes the chip longest, waits until nothing moves before it any more.
-  const steady = async (covered) => {
+  // It plays behind what covers it, as it will play afterwards, until its light is on (`lit`, if the theme has one) and its pictures come evenly: the first ones of a theme never do. It lights up unseen while the old theme is still being covered, and its first picture, which takes the chip longest, waits until nothing moves before it.
+  const steady = async (still) => {
     await Promise.race([page.theme.ready?.call?.(page.theme), new Promise((r) => setTimeout(r, LIMIT))]); if (window.skin.paused || document.hidden) { for (let t = 0; t < WARM; t += 0.05) page.update(0.05); page.render(); await paint(); return; }
-    for (let t = 0; t < WARM; t += 0.05) { page.update(0.05); await breath(); } await covered; page.behind = true; await new Promise((done) => { let good = 0, last = performance.now(); const begun = last, open = () => { clearInterval(late); done(); }, late = setInterval(() => { if (performance.now() - begun > (page.theme.lit === false ? 3 : 1) * PATIENCE) open(); }, 50); page.drew = () => { const t = performance.now(); good = page.warm <= 0 && page.theme.lit !== false && t - last < TOLD ? good + 1 : 0; last = t; if (good >= STEADY) open(); }; });
+    for (let t = 0; t < WARM; t += 0.05) { page.update(0.05); await breath(); } await still?.(); page.behind = true; await new Promise((done) => { let good = 0, last = performance.now(); const begun = last, open = () => { clearInterval(late); done(); }, late = setInterval(() => { if (performance.now() - begun > (page.theme.lit === false ? 3 : 1) * PATIENCE) open(); }, 50); page.drew = () => { const t = performance.now(); good = page.warm <= 0 && page.theme.lit !== false && t - last < TOLD ? good + 1 : 0; last = t; if (good >= STEADY) open(); }; });
   };
   const change = async (to) => {
     const from = now(), guard = shield(); page.changing = true; game.hold(); const cross = await createCrossing({ name: to, title: ALL[to].name, scene, picture }); show(to); // src/engine/crossing: something stands before the old theme now
@@ -96,7 +96,7 @@ export function createNext({ game, agent, root, page, scene }) {
       console.error(error); clear(document.querySelector("#game canvas")?.getContext("webgl2")); show(from); sorry = `${ALL[to].name[0].toUpperCase()}${ALL[to].name.slice(1)} could not be loaded, so this is ${ALL[from].name} again.`;
       try { await bring(from, kept, prompt); } catch (worse) { console.error(worse); return location.reload(); } // a real agent then tells the page everything again
     }
-    guard.hold(); await steady(cross.covered); page.drew = () => cross.look?.(page.canvas);
+    guard.hold(); await steady(cross.still); page.drew = () => cross.look?.(page.canvas);
     await cross.arrive(picture); agent.shown?.(); game.flow(); if (sorry) game.harness.say("warn", sorry); page.changing = page.behind = false; await cross.over; page.drew = null;
     agent.shown?.(); game.harness.shown?.(); if (game.harness.waiting) await new Promise((r) => setTimeout(r, SETTLE)); await guard.open(); busy = false; // a request can be answered once it has been seen
   };
