@@ -2,6 +2,7 @@
 // plays what), program.js (what is played when), instruments.js (the players, computed), desk.js (the mixing desk). This file says which mood it is, and
 // holds the sound effects and the sounds of the place.
 //   sound.update({ hour: 0 morning .. 4 night, rate, talk: words are coming, focus: a decision waits, quiet })
+import { matter } from "../../engine/matter.js";
 import { withHands } from "../../engine/touch.js";
 import { hz } from "../../engine/sound.js";
 import { createDesk } from "./music/desk.js";
@@ -61,4 +62,14 @@ function ambience(kit) {
     if (talk && t > next) { next = t + Math.max(0.075, 0.13 - rate * 0.0003); const f = 392 * (1 + (rand() - 0.5) * 0.16); kit.osc({ type: "triangle", freq: f, to: f * (0.96 + rand() * 0.1), len: 0.045, gain: 0.026, attack: 0.008, filter: { type: "bandpass", from: 1100, q: 0.8 } }); }
   };
 }
-export const score = withHands({ bpm: 84, setup, tick, sfx: lifted, ambience, levels: LEVELS, enter: Object.fromEntries(Object.keys(LEVELS).map((act) => [act, { grid: 16, lead: 1 }])), gaps: { key: 0.03, tool: 0.12, diff: 0.12, "tool.error": 0.3, click: 0.05, cg: 1, tap: 0.08, ornament: 0.5 } });
+// ---- controls: cards and paper on a wooden school desk, and a pencil. Short and dry, each a little different, clearly below the music; test/hands.test.mjs
+/** How loud all controls are together: 1.4 is 3 dB louder, 0.7 is 3 dB softer */ const CONTROLS = 0.55;
+const { hit, slide } = matter(CONTROLS), DULL = [["n", 620, 0.07, 0.75, 0, 0.8], ["s", 146, 0.08, 0.16]], SOFT = [["n", 1900, 0.022, 1]];
+const CARD = [["n", 2100, 0.028, 0.6, 0, 0.8], ["n", 760, 0.045, 0.65, 0.008], ["s", 215, 0.05, 0.1, 0.008]], PENCIL = [["n", 3100, 0.012, 0.5], ["t", 1430, 0.022, 0.07], ["s", 470, 0.03, 0.07]], DESK = [["n", 1150, 0.03, 0.8], ["t", 510, 0.035, 0.07], ["s", 182, 0.06, 0.15]];
+const hands = {
+  press: lifted.click, choose(k) { hit(k, PENCIL, 0.4); hit(k, DESK, 0.55, { at: 0.012 }); }, step: lifted.notch, switch: lifted.set,
+  open(k) { slide(k, 1500, 3000, 0.12, 0.2); hit(k, CARD, 0.45); }, close(k) { slide(k, 2700, 1300, 0.08, 0.17); hit(k, DESK, 0.5, { f: 0.9, at: 0.035 }); }, back(k) { slide(k, 2400, 1500, 0.06, 0.13); hit(k, CARD, 0.5, { f: 0.84, at: 0.015 }); },
+  refuse(k) { hit(k, DULL, 0.6); }, roll(k) { hit(k, SOFT, 0.16, { f: 1.2 }); }, send: null /* its own prompt */,
+  answer(k, e, s) { hit(k, DESK, 0.85, { f: e.choice === "deny" ? 0.78 : 0.95 }); lifted["gate.answer"](k, e, s); }, stop(k, e, s) { hit(k, DESK, 0.88, { f: 0.72 }); lifted.interrupt(k, e, s); }, // the key and the voice that was there before start together and are heard as one
+};
+export const score = withHands({ bpm: 84, setup, tick, sfx: lifted, ambience, levels: LEVELS, enter: Object.fromEntries(Object.keys(LEVELS).map((act) => [act, { grid: 16, lead: 1 }])), gaps: { key: 0.03, tool: 0.12, diff: 0.12, "tool.error": 0.3, click: 0.05, cg: 1, tap: 0.08, ornament: 0.5 } }, hands, {});

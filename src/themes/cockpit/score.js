@@ -1,6 +1,7 @@
 // "Night Shift": synthwave in D minor at 108 bpm that resolves to D major when the job is done.
 // One idea holds it together: a leap up through the third and fifth of a chord to its ninth, in a 3 + 3 + 10 rhythm.
 // It hides in calm and council, answers the bass in battle, turns sour in peril, and becomes the full theme in the finale.
+import { matter } from "../../engine/matter.js";
 import { withHands } from "../../engine/touch.js";
 import { hz } from "../../engine/sound.js";
 
@@ -340,6 +341,16 @@ function ambience(kit) {
   };
 }
 
+// ---- controls: the soft switches of a car, a knob with a metal detent, and the glass of the display. Short and dry, each a little different, clearly below the music; test/hands.test.mjs
+/** How loud all controls are together: 1.4 is 3 dB louder, 0.7 is 3 dB softer */ const CONTROLS = 1.5;
+const { hit, slide } = matter(CONTROLS), DULL = [["n", 620, 0.07, 0.75, 0, 0.8], ["s", 146, 0.08, 0.16]], SOFT = [["n", 1900, 0.022, 1]];
+const ROCKER = [["n", 2700, 0.014, 0.42], ["t", 1240, 0.02, 0.05], ["n", 980, 0.045, 0.95, 0.014, 1.2], ["s", 172, 0.06, 0.15, 0.014]], KNOB = [["n", 2900, 0.013, 0.8, 0, 1.6], ["t", 1520, 0.022, 0.07], ["s", 340, 0.03, 0.08]], GLASS = [["n", 1700, 0.03, 0.7, 0, 0.9], ["s", 320, 0.055, 0.1], ["s", 118, 0.06, 0.16, 0.006]];
+const hands = {
+  press: sfx.click, choose(k) { hit(k, ROCKER, 0.72, { f: 0.86 }); }, step: sfx.detent, switch: sfx.loadout,
+  open(k) { hit(k, GLASS, 0.62); slide(k, 700, 1700, 0.12, 0.13, 0.01); }, close(k) { slide(k, 1600, 700, 0.08, 0.12); hit(k, GLASS, 0.55, { f: 0.84, at: 0.03 }); }, back(k) { hit(k, KNOB, 0.3); hit(k, ROCKER, 0.55, { f: 0.82, at: 0.01 }); },
+  refuse(k) { hit(k, DULL, 0.6); }, roll(k) { hit(k, SOFT, 0.16, { f: 1.1 }); }, send: null /* its own prompt */,
+  answer(k, e, s) { hit(k, ROCKER, 0.85, { f: e.choice === "deny" ? 0.78 : 0.95 }); sfx["gate.answer"](k, e, s); }, stop(k, e, s) { hit(k, ROCKER, 0.88, { f: 0.72 }); sfx.interrupt(k, e, s); }, // the key and the voice that was there before start together and are heard as one
+};
 export const score = withHands({
   bpm: 108, level: -5.5, setup, levels: LEVELS,
   // Big moments may break in half way through a bar; the finale waits for a whole bar of build-up.
@@ -351,4 +362,4 @@ export const score = withHands({
     band.since = (band.since ?? -1) + 1; ACTS[t.act](kit, p, t, band);
   },
   sfx, ambience,
-});
+}, hands, {});

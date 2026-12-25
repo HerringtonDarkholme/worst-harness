@@ -33,7 +33,7 @@ export function createHands({ root, find, act, hold, detent, swipe, words, note,
   const events = [["pointermove", onMove], ["pointerup", onUp], ["pointercancel", onUp], ["pointerleave", onLeave]]; for (const [n, f] of events) root.addEventListener(n, f); root.addEventListener("wheel", onWheel, { passive: true });
 
   return {
-    get over() { return over; }, /** Somebody is moving the pointer, it does not just lie there. */ get alive() { return performance.now() - moved < 2500; }, get on() { return drag.held ?? over?.over ?? null; }, stir, start() { on = true; stir(); },
+    /** What is under a pointer; test/controls.mjs asks every place of the page */ find, get over() { return over; }, /** Somebody is moving the pointer, it does not just lie there. */ get alive() { return performance.now() - moved < 2500; }, get on() { return drag.held ?? over?.over ?? null; }, stir, start() { on = true; stir(); },
     settled(name) { drag.settled(name); if (dial?.sent && dial.name === name) letGo(); },
     update(dt) {
       drag.update(dt);

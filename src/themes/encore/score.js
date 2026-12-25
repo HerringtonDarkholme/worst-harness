@@ -10,6 +10,7 @@
 // BED     hum always, softer after three minutes without work. Hiss, organ and brushes only while the agent works, with long rests. A request silences the organ and
 //         brushes until it is answered; compaction leaves one electric piano, then the others come back.
 // OPTION  sound.update({ band: true }): each working subagent adds an instrument (piano, guitar, bass, shaker), together one small fill in 5 to 12 seconds. Off at first.
+import { matter } from "../../engine/matter.js";
 import { withHands } from "../../engine/touch.js";
 const hz = (n) => 440 * 2 ** ((n - 70) / 12); // half a tone lower than written: the recorded music stands there
 
@@ -116,4 +117,15 @@ export const createScore = ({ dice = Math.random, band = false } = {}) => {
     },
   };
 };
-export const score = withHands(createScore(), {}, { echo: { stop: ["interrupt"] } });
+const sounds = createScore(), OLD = sounds.sfx;
+// ---- controls: the keys of a tape deck, the pointer knob of an amplifier, the case of a cassette. Short and dry, each a little different, clearly below the music; test/hands.test.mjs
+/** How loud all controls are together: 1.4 is 3 dB louder, 0.7 is 3 dB softer */ const CONTROLS = 0.46;
+const { hit, slide } = matter(CONTROLS), DULL = [["n", 620, 0.07, 0.75, 0, 0.8], ["s", 146, 0.08, 0.16]], SOFT = [["n", 1900, 0.022, 1]];
+const DECK = [["n", 1750, 0.018, 0.45], ["t", 640, 0.03, 0.06], ["n", 820, 0.05, 1, 0.016, 1.2], ["s", 142, 0.07, 0.17, 0.016]], KNOB = [["n", 1500, 0.02, 0.9, 0, 1.4], ["t", 560, 0.03, 0.1], ["s", 205, 0.04, 0.1]], CASE = [["n", 2300, 0.022, 0.6, 0, 1], ["t", 905, 0.028, 0.07], ["n", 1250, 0.035, 0.6, 0.02]];
+const hands = {
+  press(k) { hit(k, DECK, 0.7); }, choose(k) { hit(k, CASE, 0.5); hit(k, DECK, 0.5, { f: 0.9, at: 0.03 }); }, step: OLD.notch, switch: OLD.set,
+  open(k) { hit(k, CASE, 0.6); slide(k, 800, 1900, 0.11, 0.13, 0.015); }, close(k) { slide(k, 1700, 800, 0.07, 0.11); hit(k, CASE, 0.62, { f: 0.82, at: 0.03 }); }, back(k) { hit(k, KNOB, 0.3, { f: 0.9 }); hit(k, DECK, 0.55, { f: 0.82, at: 0.012 }); },
+  key(k) { hit(k, KNOB, 0.2, { f: 1.25 }); }, refuse(k) { hit(k, DULL, 0.6); }, roll(k) { hit(k, SOFT, 0.16, { f: 0.9 }); }, send: null /* its own prompt */,
+  answer(k, e, s) { hit(k, DECK, 0.85, { f: e.choice === "deny" ? 0.78 : 0.95 }); OLD.relay(k, e, s); }, stop(k, e, s) { hit(k, DECK, 0.88, { f: 0.72 }); OLD.interrupt(k, e, s); }, // the key and the voice that was there before start together and are heard as one
+};
+export const score = withHands(sounds, hands, { echo: { stop: ["interrupt"], answer: ["relay"], open: ["swipe"], close: ["swipe"] } });

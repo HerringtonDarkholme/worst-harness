@@ -14,8 +14,8 @@ export function createVisiting({ game, glass, input, harness, focus = () => {}, 
     typed(add) { if (harness().searching) return; /* that is looked up, not written */ if (visit.typed(add)) { harness().typed(); if (input.value) { passing = true; glass.note("This goes to the agent, which can pass it on"); } } if (passing && !input.value) { passing = false; glass.note(""); } },
     /** Escape and Ctrl+C stop the main one, who is not in sight during a visit. So they mean the one that is. */
     key(e) {
-      const h = harness(); if (!visit.id || h.waiting || h.listed || e.repeat || e.altKey || e.metaKey || e.shiftKey) return false; if (e.key === "Escape" && !e.ctrlKey) return home();
-      if (e.ctrlKey && e.key.toLowerCase() === "c" && input.selectionStart === input.selectionEnd && (stop() || game.state.working || game.state.resting)) { if (visit.story?.over) glass.note("It is over. To stop the agent, go back first (Esc)"); return true; } return false;
+      const h = harness(); if (!visit.id || h.waiting || h.listed || e.repeat || e.altKey || e.metaKey || e.shiftKey) return false; if (e.key === "Escape" && !e.ctrlKey) { if (!home()) return false; h.touch("back"); return true; }
+      if (e.ctrlKey && e.key.toLowerCase() === "c" && input.selectionStart === input.selectionEnd && (stop() || game.state.working || game.state.resting)) { if (visit.story?.over) glass.note("It is over. To stop the agent, go back first (Esc)"); h.touch(visit.story?.over ? "refuse" : "press"); return true; } return false;
     },
     /** For the line over its words, or null. */ get line() { const t = visit.story; if (!t) return null; const asks = game.state.gate?.by === t.id; return { name: titled(t), state: t.over ? (t.over.ok ? "finished" : "stopped") : "", doing: asks ? "waits for you" : t.over ? "" : (t.doing ?? t.task ?? ""), news: visit.news }; },
     dispose() { first(); off?.(); },

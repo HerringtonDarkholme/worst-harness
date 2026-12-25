@@ -17,6 +17,7 @@
 // THEME   key click (a pad), strip {index, of}, notch {index}, set (a part is let go), cast.* skill.* ship.* {pan, small} (casts.js, dock.js, moments.js), ascend, submerge, brown, ballast, slam, hatch (when the dive begins), bubbles, creak, groan, surface, gull, well {size 0..1, of 0..3, pan} (a task is done), fathom (the seabed is near)
 // EGGS    whale (21 s) squid anglerfish eel octopus shoal leviathan (20 s) city (15 s) mermaid (13 s) girl
 //         For example sound.event({ type: "whale", from: -0.8, to: 0.8 }). from and to are the stereo path and may be left out.
+import { matter } from "../../engine/matter.js";
 import { withHands } from "../../engine/touch.js";
 import { hz } from "../../engine/sound.js";
 
@@ -428,6 +429,16 @@ export function story(game, { long = 90, clock = () => performance.now() / 1000 
 const CROWDED = 90, MUST = new Set(["gate.ask", "plan.show", "ask", "form", "link", "turn.end", "reset", "goal.end", "surface"]);
 const bounded = Object.fromEntries(Object.entries(sfx).map(([name, play]) => [name, (k, e, s) => { if (k.voices < CROWDED || MUST.has(name)) play(k, e, s); }]));
 
+// ---- controls: brass levers and valves in a hull that takes their ring away. Short and dry, each a little different, clearly below the music; test/hands.test.mjs
+/** How loud all controls are together: 1.4 is 3 dB louder, 0.7 is 3 dB softer */ const CONTROLS = 0.95;
+const { hit, slide } = matter(CONTROLS), DULL = [["n", 620, 0.07, 0.75, 0, 0.8], ["s", 146, 0.08, 0.16]], SOFT = [["n", 1900, 0.022, 1]];
+const LEVER = [["n", 1550, 0.018, 0.5], ["t", 815, 0.04, 0.08], ["n", 560, 0.055, 0.95, 0.018, 1.2], ["s", 112, 0.08, 0.2, 0.018]], VALVE = [["n", 1350, 0.02, 0.85, 0, 1.6], ["t", 640, 0.035, 0.1], ["t", 1010, 0.022, 0.04]], HATCH = [["n", 1100, 0.035, 0.75, 0, 0.9], ["s", 262, 0.07, 0.13], ["s", 97, 0.08, 0.2, 0.01]];
+const hands = {
+  press: sfx.click, choose(k) { hit(k, LEVER, 0.72, { f: 0.85 }); }, step: sfx.notch, switch: sfx.set,
+  open(k) { hit(k, HATCH, 0.6); slide(k, 500, 1300, 0.12, 0.17, 0.015); }, close(k) { slide(k, 1200, 480, 0.08, 0.15); hit(k, HATCH, 0.62, { f: 0.85, at: 0.03 }); }, back(k) { hit(k, VALVE, 0.3, { f: 0.9 }); hit(k, LEVER, 0.55, { f: 0.8, at: 0.012 }); },
+  refuse(k) { hit(k, DULL, 0.6, { f: 0.9 }); }, roll(k) { hit(k, SOFT, 0.17, { f: 0.75 }); }, send: null /* its own prompt */,
+  answer(k, e, s) { hit(k, LEVER, 0.85, { f: e.choice === "deny" ? 0.78 : 0.95 }); sfx["gate.answer"](k, e, s); }, stop(k, e, s) { hit(k, LEVER, 0.88, { f: 0.72 }); sfx.interrupt(k, e, s); }, // the key and the voice that was there before start together and are heard as one
+};
 export const score = withHands({
   bpm: 60, level: -3, setup, levels: LEVELS, sfx: bounded, ambience,
   // A bar lasts four seconds, so changes may also come in the middle of one.
@@ -437,4 +448,4 @@ export const score = withHands({
     const p = parts(kit, band, t); if (t.fresh) approach(kit, t, band); (ACTS[t.act] ?? ACTS.calm)(kit, p, t, band); beacons(kit, t); glints(kit, band, t);
     const s = t.state, left = s.known?.health === false ? 1 : s.health ?? 1; if (t.s === 0 && (t.act === "peril" || left < 0.2)) p.breathe(0.05 + 0.05 * Math.min(1, Math.max(0, (0.2 - left) / 0.15)));
   },
-});
+}, hands, {});

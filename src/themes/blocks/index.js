@@ -173,7 +173,7 @@ export function mount({ root, game }) {
     if (!/^(Shift|Control|Alt|Meta|CapsLock)$/.test(e.key)) {
       if (menu.open) { say("hand.close"); menu.toggle(false); if (e.key === "Escape") { e.preventDefault(); return; } } const bare = !e.ctrlKey && !e.metaKey && !e.altKey;
       if (visit.id && !harness.waiting && !harness.listed && !e.repeat && !e.altKey && !e.metaKey && !e.shiftKey) { // these two keys stop the main one, who is not on the sheet now
-        if (e.key === "Escape" && !e.ctrlKey) { e.preventDefault(); return void home(); } if (e.ctrlKey && e.key.toLowerCase() === "c" && input.selectionStart === input.selectionEnd && (stopOne() || game.state.working || game.state.resting)) { e.preventDefault(); if (visit.story?.over) glass.note("This one is done. To stop the main agent, go back first (Esc)"); return; }
+        if (e.key === "Escape" && !e.ctrlKey) { e.preventDefault(); return void home(); } if (e.ctrlKey && e.key.toLowerCase() === "c" && input.selectionStart === input.selectionEnd && (stopOne() || game.state.working || game.state.resting)) { e.preventDefault(); say(visit.story?.over ? "hand.refuse" : "hand.press"); if (visit.story?.over) glass.note("This one is done. To stop the main agent, go back first (Esc)"); return; }
       }
       if (!e.repeat) down.set(e.code, now); if (e.key !== "Escape" && bare && (e.key === "Enter" || !input.value && (e.key.length > 1 || e.key === " ") && !/^(ArrowUp|ArrowDown|Tab)$/.test(e.key)) && /* letters, arrows and Tab: src/engine/keys.js knows when they are for the prompt */ tooSoon(e.repeat ? down.get(e.code) ?? now : now)) { e.preventDefault(); return; }
     }

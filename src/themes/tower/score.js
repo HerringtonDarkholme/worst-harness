@@ -1,6 +1,7 @@
 // The short sounds of the Tower, its wind and its fire. Everything here is synthesised; the music is recorded and lives in music.js.
 // The recordings are in E minor. The notes below are written in D minor, and tone() lifts them by two half tones.
 //   sound.update({ fire, wind, cold: snow against the window, chants, rate, focus: a decision waits, cat: it purrs })
+import { matter } from "../../engine/matter.js";
 import { withHands } from "../../engine/touch.js";
 import { hz } from "../../engine/sound.js";
 export { story } from "../abyss/score.js";
@@ -40,4 +41,14 @@ function ambience(kit) {
     if (t > far) { far = t + 45 + rand() * 80 * (1.3 - uneasy); kit.osc({ freq: 52, to: 38, len: 3.4, attack: 1.2, gain: (0.05 + 0.09 * uneasy) * hush, send: 0.8, pan: 0.35 }); kit.noise({ len: 3, attack: 1.3, gain: 0.03 * hush, filter: { type: "lowpass", from: 180, to: 90 }, send: 0.6, pan: 0.35 }); }
   };
 }
-export const score = withHands({ bpm: 76, setup, tick() {}, sfx, ambience, gaps: { key: 0.03, tool: 0.15, diff: 0.15, page: 0.5, "tool.error": 0.3, click: 0.05, step: 0.05, "cast.done": 0.2, breach: 1, "goal.check": 1 } });
+// ---- controls: stone, old wood and parchment on the desk of a witch. Short and dry, each a little different, clearly below the music; test/hands.test.mjs
+/** How loud all controls are together: 1.4 is 3 dB louder, 0.7 is 3 dB softer */ const CONTROLS = 0.35;
+const { hit, slide } = matter(CONTROLS), DULL = [["n", 620, 0.07, 0.75, 0, 0.8], ["s", 146, 0.08, 0.16]], SOFT = [["n", 1900, 0.022, 1]];
+const STONE = [["n", 1500, 0.02, 0.85, 0, 0.9], ["s", 285, 0.045, 0.12], ["s", 94, 0.06, 0.16, 0.006]], LATCH = [["n", 1900, 0.014, 0.45], ["t", 465, 0.035, 0.1], ["n", 880, 0.04, 0.8, 0.02, 1.3], ["s", 168, 0.05, 0.12, 0.02]], BEAD = [["n", 2300, 0.014, 0.7, 0, 1.5], ["t", 720, 0.026, 0.09], ["s", 300, 0.03, 0.06]];
+const hands = {
+  press: sfx.click, choose(k) { hit(k, BEAD, 0.35, { f: 0.9 }); hit(k, STONE, 0.65, { f: 0.85, at: 0.015 }); }, step: sfx.notch, switch: sfx.set,
+  open(k) { hit(k, LATCH, 0.4, { f: 1.1 }); slide(k, 1100, 2500, 0.13, 0.19, 0.008); }, close(k) { slide(k, 2300, 1000, 0.08, 0.16); hit(k, LATCH, 0.5, { f: 0.85, at: 0.03 }); }, back(k) { slide(k, 1900, 1100, 0.06, 0.12); hit(k, STONE, 0.5, { f: 0.85, at: 0.015 }); },
+  refuse(k) { hit(k, DULL, 0.6); }, roll(k) { hit(k, SOFT, 0.17); }, send: null /* its own prompt */,
+  answer(k, e, s) { hit(k, LATCH, 0.85, { f: e.choice === "deny" ? 0.78 : 0.95 }); sfx["gate.answer"](k, e, s); }, stop(k, e, s) { hit(k, LATCH, 0.88, { f: 0.72 }); sfx.interrupt(k, e, s); }, // the key and the voice that was there before start together and are heard as one
+};
+export const score = withHands({ bpm: 76, setup, tick() {}, sfx, ambience, gaps: { key: 0.03, tool: 0.15, diff: 0.15, page: 0.5, "tool.error": 0.3, click: 0.05, step: 0.05, "cast.done": 0.2, breach: 1, "goal.check": 1 } }, hands, {});

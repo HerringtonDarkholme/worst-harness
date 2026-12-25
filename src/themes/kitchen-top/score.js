@@ -1,11 +1,12 @@
 // The sound of the kitchen, all of it made here and kept low: wood, tin and a marimba in G. Little sounds are tuned to the same five notes, so that a busy
 // kitchen plays along with itself. When the agent rests there is only a clock and now and then a drip.
+import { matter } from "../../engine/matter.js";
 import { withHands } from "../../engine/touch.js";
 import { hz } from "../../engine/sound.js";
 const FIVE = [67, 69, 71, 74, 76, 79, 81, 83, 86, 88], CH = { G: [43, 59, 62, 67], Em: [40, 59, 64, 67], C: [36, 60, 64, 67], D: [38, 57, 62, 66], Am: [45, 60, 64, 69] }, ROADS = { calm: ["G", "C"], council: ["Em", "Am", "C", "D"], battle: ["G", "Em", "C", "D", "G", "Am", "C", "D"], peril: ["Em", "Am", "Em", "D"], rest: ["C", "G"], finale: ["C", "D", "Em", "D"], triumph: ["G", "C", "D", "G"] };
 const wood = (k, at, f = 900, g = 0.05) => k.osc({ freq: f, to: f * 0.6, len: 0.05, at, gain: g, bus: k.mem.dry }), bar = (k, n, at, g = 0.08, len = 0.45) => k.fm({ freq: hz(n), ratio: 4, index: 0.7, len, at, gain: g, bite: 0.12, bus: k.mem.keys });
 const tin = (k, f, g = 0.1, len = 0.5) => { k.fm({ freq: f, ratio: 1.41, index: 2.2, len, gain: g }); }, tap = (k, f, g = 0.1, len = 0.06) => k.noise({ len, gain: g, filter: { type: "bandpass", from: f, q: 1.4 } }), note = (k, n, g = 0.09, len = 0.4, at) => k.fm({ freq: hz(n), ratio: 4, index: 0.8, len, gain: g, bite: 0.15, at: at ?? k.now() });
-export const score = withHands({
+const sounds = {
   bpm: 112, level: 11.5, levels: { calm: 0.65, council: 0.62, battle: 0.78, peril: 0.78, rest: 0.66, finale: 0.92, triumph: 0.95 }, gaps: { chop: 0.05, key: 0.02, tick: 0.1 },
   setup(k) { k.mem.dry = k.strip({ level: 0.9 }); k.mem.keys = k.strip({ level: 0.9, hall: 0.18, echo: 0.1 }); return k.mem; },
   tick(k, { act, s, bar: b, at, state }) {
@@ -29,4 +30,16 @@ export const score = withHands({
     spoon: (k) => { k.osc({ freq: 520, to: 400, len: 0.05, gain: 0.05, bus: k.mem.dry }); k.fm({ freq: 940, ratio: 1.5, index: 0.6, len: 0.18, gain: 0.02 }); }, reveal: (k) => { k.noise({ len: 1.8, gain: 0.030, filter: { type: "bandpass", from: 1400, to: 4200, q: 0.5 } }); k.fm({ freq: hz(79), ratio: 2.76, index: 0.5, len: 2.2, gain: 0.03 }); k.fm({ freq: hz(74), ratio: 2, index: 0.4, len: 2.4, gain: 0.03, at: k.now() + 0.12 }); },
     swipe: (k) => k.noise({ len: 0.16, gain: 0.045, filter: { type: "bandpass", from: 1800, to: 700, q: 0.9 } }), set: (k) => tap(k, 1500, 0.08, 0.04),
   },
-});
+};
+const OLD = sounds.sfx;
+// ---- controls: a wooden board, thick china that is held in the hand, and the paper of an order. Short and dry, each a little different, clearly below the music; test/hands.test.mjs
+/** How loud all controls are together: 1.4 is 3 dB louder, 0.7 is 3 dB softer */ const CONTROLS = 0.27;
+const { hit, slide } = matter(CONTROLS), DULL = [["n", 620, 0.07, 0.75, 0, 0.8], ["s", 146, 0.08, 0.16]], SOFT = [["n", 1900, 0.022, 1]];
+const BOARD = [["n", 1250, 0.028, 0.85], ["s", 246, 0.05, 0.15], ["s", 118, 0.06, 0.13, 0.006]], CHINA = [["n", 2700, 0.014, 0.6], ["t", 1180, 0.024, 0.06], ["n", 1100, 0.035, 0.6, 0.006], ["s", 415, 0.035, 0.08]];
+const hands = {
+  press: OLD.click, choose(k) { hit(k, CHINA, 0.66); }, step: OLD.notch, switch: OLD.set,
+  open(k) { hit(k, BOARD, 0.4, { f: 1.2 }); OLD.swipe(k); }, close(k) { OLD.swipe(k); hit(k, BOARD, 0.5, { f: 0.88, at: 0.03 }); }, back(k) { slide(k, 2000, 1200, 0.06, 0.12); hit(k, CHINA, 0.5, { f: 0.78, at: 0.014 }); },
+  refuse(k) { hit(k, DULL, 0.6); }, roll(k) { hit(k, SOFT, 0.16, { f: 1.1 }); }, send: null /* its own prompt */,
+  answer(k, e, s) { hit(k, BOARD, 0.85, { f: e.choice === "deny" ? 0.78 : 0.95 }); (e.choice === "deny" ? OLD.lid : OLD.bell)(k, e, s); }, stop(k, e, s) { hit(k, BOARD, 0.88, { f: 0.72 }); OLD.interrupt(k, e, s); }, // the key and the voice that was there before start together and are heard as one
+};
+export const score = withHands(sounds, hands, { echo: { answer: ["bell", "lid"], open: ["swipe"], close: ["swipe"] } });

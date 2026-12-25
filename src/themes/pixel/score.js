@@ -1,9 +1,10 @@
 // The sound of the coast: long, slow notes of a soft piano over the waves, never a tune that one could sing after an hour. The little sounds are wood, stone, wool and water. All of it is made here.
+import { matter } from "../../engine/matter.js";
 import { withHands } from "../../engine/touch.js";
 import { hz } from "../../engine/sound.js";
 const SCALE = [60, 62, 64, 67, 69, 72, 74, 76, 79, 81], CH = { C: [36, 55, 64, 71], Am: [45, 57, 64, 67], F: [41, 57, 60, 69], G: [43, 55, 62, 69], Dm: [38, 57, 65, 69], Em: [40, 55, 64, 71] }, ROADS = { calm: ["C", "F"], council: ["Am", "F"], battle: ["C", "Em", "F", "G"], peril: ["Dm", "Am"], rest: ["F", "C"], finale: ["F", "G", "Am", "G"], triumph: ["C", "F", "G", "C"] };
 const piano = (k, n, at, g = 0.07, len = 2.2) => { k.fm({ freq: hz(n), ratio: 1, index: 0.9, len, at, gain: g, bite: 0.25, bus: k.mem.keys }); k.fm({ freq: hz(n) * 1.003, ratio: 2, index: 0.35, len: len * 0.6, at, gain: g * 0.4, bite: 0.1, bus: k.mem.keys }); }, thud = (k, f, g = 0.1, len = 0.08, at) => { k.osc({ freq: f, to: f * 0.5, len, gain: g, at }); k.noise({ len: len * 0.8, gain: g * 0.6, at, filter: { type: "bandpass", from: f * 5, q: 1.1 } }); }, dig = (k, f, g = 0.07) => { for (let i = 0; i < 3; i++) k.noise({ at: k.now() + i * 0.035, len: 0.05, gain: g * (1 - i * 0.25), filter: { type: "bandpass", from: f * (0.8 + k.rand() * 0.5), q: 1.3 } }); }, bell = (k, n, g = 0.07, at, len = 0.9) => k.fm({ freq: hz(n), ratio: 3, index: 0.5, len, at: at ?? k.now(), gain: g, bite: 0.2 });
-export const score = withHands({
+const sounds = {
   bpm: 66, level: 13, levels: { calm: 0.5, council: 0.54, battle: 0.54, peril: 0.54, rest: 0.54, finale: 0.64, triumph: 0.72 }, gaps: { dig: 0.12, key: 0.02, step: 0.2 }, setup(k) { k.mem.keys = k.strip({ level: 0.9, hall: 0.42, echo: 0.12 }); return k.mem; },
   tick(k, { act, s, bar: b, at }) { const road = ROADS[act] ?? ROADS.calm, chord = CH[road[Math.floor(b / 2) % road.length]], busy = act === "battle" || act === "finale"; if (act === "calm" && Math.floor(b / 4) % 2) return; /* long rests */ if (s === 0 && b % 2 === 0) { piano(k, chord[0], at, 0.075, 4.5); if (k.rand() < 0.8) piano(k, chord[1], at + 0.05, 0.045, 3.6); } if (s % 4 === 0 && k.rand() < (busy ? 0.42 : 0.24)) piano(k, k.rand() < 0.5 ? chord[2 + (k.rand() < 0.5 ? 1 : 0)] : k.pick(SCALE), at + k.rand() * 0.04, 0.05, 2.6); if (act === "triumph" && s % 8 === 0) piano(k, SCALE[(s / 8 + b * 2) % 10], at, 0.07, 2); },
   ambience(k) { const f = k.biquad("lowpass", 620), sea = k.loop(k.hiss, f), r = k.biquad("bandpass", 2600, 0.5), wet = k.loop(k.hiss, r); f.connect(k.world); r.connect(k.world); k.glide(wet.gain, 0, 0.01); let t = 0; return ({ calm = 1, night = 0, rain = 0 }) => { t += 1 / 60; k.glide(wet.gain, 0.02 * rain, 0.4); const wave = 0.5 + 0.5 * Math.sin(t * 0.52) * Math.sin(t * 0.21 + 1); k.glide(sea.gain, (0.012 + 0.03 * wave) * (0.5 + 0.5 * calm) * (1 - 0.25 * night), 0.3); }; },
@@ -13,4 +14,16 @@ export const score = withHands({
     "gate.ask": (k) => { bell(k, 74, 0.09); bell(k, 81, 0.09, k.now() + 0.18, 1.2); }, ask: (k) => { bell(k, 72, 0.08); bell(k, 76, 0.08, k.now() + 0.16, 1.1); }, allow: (k) => { thud(k, 300, 0.12, 0.05); bell(k, 79, 0.06, k.now() + 0.05); }, deny: (k) => { thud(k, 180, 0.14, 0.09); }, lever: (k) => { thud(k, 260, 0.12, 0.05); thud(k, 420, 0.08, 0.04, k.now() + 0.07); }, lid: (k) => { k.osc({ type: "triangle", freq: 170, to: 260, len: 0.22, gain: 0.05 }); thud(k, 230, 0.07, 0.06, k.now() + 0.2); }, notch: (k, { index = 0 }) => bell(k, 64 + index * 3, 0.05, undefined, 0.2), done: (k) => [67, 72, 76, 79].forEach((n, i) => bell(k, n, 0.07, k.now() + i * 0.1, 1.1)),
     "minion.start": (k) => { bell(k, 72, 0.045); bell(k, 67, 0.045, k.now() + 0.12); }, "rest.start": (k) => k.osc({ freq: 220, to: 110, len: 1.8, gain: 0.06 }), "rest.end": (k) => [60, 64, 67, 72, 76].forEach((n, i) => bell(k, n, 0.07, k.now() + i * 0.16, 1.6)), "goal.end": (k, e) => e.met && [60, 64, 67, 72, 76, 79].forEach((n, i) => bell(k, n, 0.08, k.now() + i * 0.12, 1.5)), interrupt: (k) => { thud(k, 200, 0.14, 0.1); }, swipe: (k) => k.noise({ len: 0.16, gain: 0.035, filter: { type: "bandpass", from: 900, to: 500, q: 0.9 } }), set: (k) => thud(k, 380, 0.08, 0.04),
   },
-});
+};
+const OLD = sounds.sfx;
+// ---- controls: blocks of wood and stone, gravel, and a chest. Short and dry, each a little different, clearly below the music; test/hands.test.mjs
+/** How loud all controls are together: 1.4 is 3 dB louder, 0.7 is 3 dB softer */ const CONTROLS = 0.23;
+const { hit, slide } = matter(CONTROLS), DULL = [["n", 620, 0.07, 0.75, 0, 0.8], ["s", 146, 0.08, 0.16]], SOFT = [["n", 1900, 0.022, 1]];
+const PLANK = [["n", 820, 0.045, 1, 0, 1], ["s", 292, 0.05, 0.15], ["s", 135, 0.06, 0.14, 0.006]], STONE = [["n", 1750, 0.028, 0.9, 0, 0.8], ["t", 610, 0.024, 0.06], ["s", 188, 0.045, 0.12]], GRAVEL = [["n", 2200, 0.016, 0.7, 0, 1.4], ["n", 1500, 0.018, 0.6, 0.014, 1.4], ["s", 240, 0.03, 0.06]];
+const hands = {
+  press: OLD.click, choose(k) { hit(k, STONE, 0.7); }, step: OLD.notch, switch: OLD.set,
+  open(k) { hit(k, PLANK, 0.5, { f: 0.85 }); slide(k, 500, 1300, 0.12, 0.17, 0.02); }, close(k) { slide(k, 1200, 500, 0.06, 0.13); hit(k, PLANK, 0.62, { f: 0.8, at: 0.028 }); }, back(k) { hit(k, GRAVEL, 0.35, { f: 0.85 }); hit(k, PLANK, 0.5, { f: 0.9, at: 0.025 }); },
+  refuse(k) { hit(k, DULL, 0.6); }, roll(k) { hit(k, SOFT, 0.17); }, send: null /* its own prompt */,
+  answer(k, e, s) { hit(k, PLANK, 0.85, { f: e.choice === "deny" ? 0.78 : 0.95 }); OLD[e.choice === "deny" ? "deny" : "allow"](k, e, s); }, stop(k, e, s) { hit(k, PLANK, 0.88, { f: 0.72 }); OLD.interrupt(k, e, s); }, // the key and the voice that was there before start together and are heard as one
+};
+export const score = withHands(sounds, hands, {});

@@ -5,6 +5,7 @@
 import * as THREE from "three";
 import { createCursor } from "../../engine/cursor.js";
 import { createDoor } from "../../engine/door.js";
+import { handOf } from "../../engine/touch.js";
 import { createDrag } from "../../engine/drag.js";
 import { createPace } from "../../engine/film.js";
 import { createHarness, under } from "../../engine/harness.js";
@@ -116,22 +117,22 @@ export function mount({ root, game }) {
     if (work.soft(x, y)) return { name: "nudge", over: "nudge", hint: "" };
     return controls.pick(x, y, s, { order: work.order, leaving: work.leaving, visiting: visit.id, live: openOne(), arms: work.arm }) ?? (pad.sheet.hit(x, y) ? { name: "pad", over: "pad", hint: "", cursor: "point" } : null);
   };
-  const use = (c) => { if (!c?.name || c.name === "pad") return; if (c.name === "nudge") return void work.guest.tap(); if (own[c.name]) { say("click"); return own[c.name](c.payload ?? {}); } if (menu.open) menu.toggle(false); harness.act(c.name, c.payload); again = !!game.state.gate?.careful && c.payload?.choice === "allow"; };
+  const use = (c) => { if (c && !c.name && !c.plain) say("hand.refuse"); if (!c?.name || c.name === "pad") return; if (c.name === "nudge") return void work.guest.tap(); if (own[c.name]) { if (c.name !== "stash") say(handOf(c.name, c.payload, c.name === "menu" && menu.open)); return own[c.name](c.payload ?? {}); } if (menu.open) menu.toggle(false); harness.act(c.name, c.payload); again = !!game.state.gate?.careful && c.payload?.choice === "allow"; };
   const sameAs = (c) => (c ? `${c.name} ${c.over} ${JSON.stringify(c.payload ?? "")}` : ""), pressed = { at: -1 }, cursor = createCursor(root);
   const see = () => {
     stale = 0; if (drag.held) { hover = null; return cursor.show(grabbed, true); } const c = started !== null && at ? pick(at) : null; if (c) c.since = sameAs(c) === sameAs(hover) ? hover.since : now; if (c?.over === "always") c.lying = movedAt <= seenAt; /* it came up under a pointer that lay there: nobody chose it */ hover = c; const card = harness.waiting && /^(deny|allow|always)$/.test(c?.over ?? "") ? c.over : undefined, bar = /^bar (\d+)$/.exec(c?.over ?? "")?.[1];
     if (nudged && harness.waiting && (card || bar)) harness.point(bar !== undefined ? +bar : card); nudged = false; cursor.show(started !== null ? c : { name: "begin" }); // one is lit at a time, and it is the one that Enter takes: a pointer that lies still changes nothing
   };
   const other = (e) => e.button === 2 || (e.ctrlKey && /Mac/.test(navigator.platform)); let sideways = false; const onOther = (e) => { if (e.type === "pointerdown") sideways = other(e); if (!sideways) return; if (e.type === "click") sideways = false; e.stopImmediatePropagation(); };
-  const onMenu = (e) => { if (e.shiftKey) return; e.preventDefault(); if (started === null) return; own.menu(); fresh(); input.focus(); }, onDown = () => { pressed.at = now; }, onMove = (e) => { nudged = true; movedAt = now; at = { clientX: e.clientX, clientY: e.clientY }; see(); }, onLeave = () => { at = null; see(); };
-  const onClick = (e, on) => { if (started === null) return begin(); if (!tooSoon(pressed.at)) use(on === undefined ? pick(e) : on); input.focus(); fresh(); }, onWheel = (e) => { if (!menu.open) glass.scroll(-e.deltaY / (e.deltaMode ? 1.3 : 40)); fresh(); }, onInput = () => { harness.typed(); passOn(true); }, onWord = () => passOn(true);
+  const onMenu = (e) => { if (e.shiftKey) return; e.preventDefault(); if (started === null) return; say(menu.open ? "hand.close" : "hand.open"); own.menu(); fresh(); input.focus(); }, onDown = () => { pressed.at = now; }, onMove = (e) => { nudged = true; movedAt = now; at = { clientX: e.clientX, clientY: e.clientY }; see(); }, onLeave = () => { at = null; see(); };
+  const onClick = (e, on) => { if (started === null) return begin(); if (!tooSoon(pressed.at)) use(on === undefined ? pick(e) : on); input.focus(); fresh(); }, onWheel = (e) => { if (!menu.open) say("hand.roll"), glass.scroll(-e.deltaY / (e.deltaMode ? 1.3 : 40)); fresh(); }, onInput = () => { harness.typed(); passOn(true); }, onWord = () => passOn(true);
   // ---- the keys: all of Claude's own, from src/engine/keys.js. Here is only what belongs to the menu, to a visit and to the first moment of a request
   const down = new Map(), onKey = (e) => {
     if (e.isComposing || e.keyCode === 229) return; if (started === null) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); begin(); } return; }
     if (!/^(Shift|Control|Alt|Meta|CapsLock)$/.test(e.key)) {
-      if (menu.open) { menu.toggle(false); if (e.key === "Escape") { e.preventDefault(); return; } } const bare = !e.ctrlKey && !e.metaKey && !e.altKey;
+      if (menu.open) { say("hand.close"); menu.toggle(false); if (e.key === "Escape") { e.preventDefault(); return; } } const bare = !e.ctrlKey && !e.metaKey && !e.altKey;
       if (visit.id && !harness.waiting && !harness.listed && !e.repeat && !e.altKey && !e.metaKey && !e.shiftKey) { // these two keys stop the main one, who is not on the board now
-        if (e.key === "Escape" && !e.ctrlKey) { e.preventDefault(); return void home(); } if (e.ctrlKey && e.key.toLowerCase() === "c" && input.selectionStart === input.selectionEnd && (stopOne() || game.state.working || game.state.resting)) { e.preventDefault(); if (visit.story?.over) glass.note(`It is done. To stop ${agentOf(game.state)}, go back first (Esc)`); return; }
+        if (e.key === "Escape" && !e.ctrlKey) { e.preventDefault(); return void home(); } if (e.ctrlKey && e.key.toLowerCase() === "c" && input.selectionStart === input.selectionEnd && (stopOne() || game.state.working || game.state.resting)) { e.preventDefault(); say(visit.story?.over ? "hand.refuse" : "hand.press"); if (visit.story?.over) glass.note(`It is done. To stop ${agentOf(game.state)}, go back first (Esc)`); return; }
       }
       if (!e.repeat) down.set(e.code, now); if (e.key !== "Escape" && bare && (e.key === "Enter" || !input.value && (e.key.length > 1 || e.key === " ") && !/^(ArrowUp|ArrowDown|Tab)$/.test(e.key)) && /* letters, arrows and Tab: src/engine/keys.js knows when they are for the prompt */ tooSoon(e.repeat ? down.get(e.code) ?? now : now)) { e.preventDefault(); return; }
     }
@@ -139,7 +140,7 @@ export function mount({ root, game }) {
     fresh(); if (harness.key(e)) e.preventDefault(); passOn(false);
   };
   for (const n of ["pointerdown", "pointerup", "click"]) root.addEventListener(n, onOther, true); const pairs = [[root, "contextmenu", onMenu], [root, "pointerdown", onDown, true], [window, "keydown", onKey], [input, "input", onInput], [input, "compositionend", onWord], [root, "pointermove", onMove], [root, "pointerleave", onLeave], [root, "wheel", onWheel, { passive: true }]]; for (const [o, n, f, x] of pairs) o.addEventListener(n, f, x);
-  drag = createDrag({ root, pick: (e) => (grabbed = started !== null ? pick(e) : null), tap: (e, on) => { onClick(e, on); stale = 0.01; }, act: (name, payload) => { say("set"); harness.act(name, payload); }, notch: (name, index) => say("notch", { index }), move: (h) => { controls.hold(h); if (!drag.held) { stale = 0.01; return; } cursor.show(grabbed, true); }, scroll: (y) => glass.scroll(y / 26) });
+  drag = createDrag({ root, pick: (e) => (grabbed = started !== null ? pick(e) : null), tap: (e, on) => { onClick(e, on); stale = 0.01; }, act: (name, payload) => { say("set"); harness.act(name, payload); }, notch: (name, index) => say("hand.step", { index, name }), move: (h) => { controls.hold(h); if (!drag.held) { stale = 0.01; return; } cursor.show(grabbed, true); }, scroll: (y) => { say("hand.roll"); glass.scroll(y / 26); } });
   const begin = () => { if (started !== null) return; started = 0; sound.start(story(game)); glass.clear(); glass.note(""); clearTimeout(timer); timer = setTimeout(() => game.act("fight"), 900); input.focus(); };
 
   // ---- the line above the words, only when they are not the main conversation or somebody else asks; the slip with the tool call; the small line under them
