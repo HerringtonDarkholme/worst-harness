@@ -48,7 +48,7 @@ export function story(s, prompt) {
 
 /** Shapes and pictures that a theme's files keep for its next visit would hold the whole old renderer, until they are told to leave the chip. */
 const release = (scene) => scene?.traverse((o) => {
-  o.geometry?.dispose(); if (o.isLight) o.dispose?.(); for (const m of [o.material, o.customDepthMaterial].flat()) if (m) { for (const v of [...Object.values(m), ...Object.values(m.uniforms ?? {}).map((u) => u?.value)].flat()) if (v?.isTexture) v.dispose(); m.dispose(); }
+  o.geometry?.dispose(); if (o.isLight || o.isInstancedMesh) o.dispose?.(); for (const m of [o.material, o.customDepthMaterial].flat()) if (m) { for (const v of [...Object.values(m), ...Object.values(m.uniforms ?? {}).map((u) => u?.value)].flat()) if (v?.isTexture) v.dispose(); m.dispose(); }
 });
 
 /** page: {theme, seat(theme), changing, load(name), base} from main.js: what is on, and how another one takes its place. */

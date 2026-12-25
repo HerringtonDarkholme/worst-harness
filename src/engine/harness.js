@@ -165,8 +165,11 @@ export function createHarness({ game, input, glass, live, sound, words, effects 
 
   // A change of theme: `keep` is what the person has and what stands on the glass, `take` puts it into the next theme. `retell` tells that theme what the agent
   // is doing; what its own words would have been then gives way to the ones that were there. Only lines that name a control are said anew.
+  const never = () => false, settled = (e) => { // the lines of a request that has its answer still ask the old theme whether it stands, and would hold it, with its whole picture, for as long as they are on the glass
+    const over = e.foot ? !e.foot() : e.tag === "queued" && !!e.press?.live && !e.press.live(); return over ? { ...e, ...(e.foot && { foot: never }), ...(e.press?.live && { press: { ...e.press, live: never } }) } : e;
+  };
   const again = (old, asked) => (e) => { // asked: the open question of a form
-    if (e.kind === "call" || !e.tag) return [e]; const [, sort, rest] = /^(\w+) ?(.*)$/s.exec(e.tag); if (sort === "answers" || (sort === "field" && rest === asked)) return []; // they are written anew
+    if (!asked) e = settled(e); if (e.kind === "call" || !e.tag) return [e]; const [, sort, rest] = /^(\w+) ?(.*)$/s.exec(e.tag); if (sort === "answers" || (sort === "field" && rest === asked)) return []; // they are written anew
     const text = sort === "words" ? e.text.replace(old[rest], words[rest]) : sort === "start" ? words.start(rest) : sort === "count" ? (words.count === false ? "" : rest) + (e.text.startsWith(rest) ? e.text.slice(rest.length) : e.text) : e.text; return [{ ...e, text }];
   };
   const keep = () => ({ helper: helper.keep(), keys: keys.keep(), glass: glass.keep(), heard: Array.from(live.children, (p) => p.textContent), words, chosen: [...chosen], confirm, now, draft, gateId, answer, loose: tale.loose, limit, planned: plan_?.at, shells: [...shells] });
