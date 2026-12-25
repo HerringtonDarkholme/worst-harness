@@ -67,7 +67,7 @@ Read: the book opens. Search: the spyglass comes up, a lamp runs along the land.
 
 ## Light and speed
 The light of sky, sun and torches is worked out on the graphics card for each place, hour by hour, and kept; then only the sun's shadow, water and torches move. An hour that is needed at once (a long session is opened) is worked out first.
-Measured once at 3456 x 2234, before the last small changes: median 3.6 to 4.9 ms a frame, worst 9.7; the limit is 10. The code of the still pictures is in `pixel-quest/source/`.
+Measured once at 3456 x 2234, before the last small changes: median 3.6 to 4.9 ms a frame, worst 9.7; the limit is 10. The code of the still pictures is, in the history of git until 5727476, in `pixel-quest/source/`.
 
 ## Time of day = context
 | Context used | Hour | Light |

@@ -172,4 +172,4 @@ In `src/themes/blocks/`, registered as a draft: it comes only when its name is a
 
 Pictures of the running theme: `falling-blocks/theme.jpg` (1728 x 1117) and `falling-blocks/theme-900.jpg` (900 x 600).
 
-Checks in the browser: `falling-blocks/checks/`; `lib.mjs` says what they need from the environment (`DIR`, `S`, `CHROME`). Drafts: `source-ui/` (cabinet), `source-a2/` (approved sheet), `source-a2/film-version/` (first film).
+Checks in the browser: `falling-blocks/checks/`; `lib.mjs` says what they need from the environment (`DIR`, `S`, `CHROME`). Drafts, in the history of git until 5727476: `source-ui/` (cabinet), `source-a2/` (approved sheet), `source-a2/film-version/` (first film).

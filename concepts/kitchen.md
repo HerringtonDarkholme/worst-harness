@@ -1,7 +1,7 @@
 # Yes, Chef! (kitchen)
 
 > **Current: the kitchen seen from above** (section "New layout"). Pictures: `kitchen/layout-a.jpg`, `kitchen/top-3456x2234.jpg`. Code: `src/themes/kitchen-top/`.
-> **Out of date:** octopus at the right, green chalkboard (`src/themes/kitchen/`, `kitchen/old/`). It runs only until the new one is ready. No new work on it, no pictures of it.
+> **Out of date:** octopus at the right, green chalkboard (`src/themes/kitchen/`, `kitchen/old/` in the history of git until 5727476). It runs only until the new one is ready. No new work on it, no pictures of it.
 Chosen by the user on 2026-12-22. Design draft; look and details wait for approval.
 
 **In one sentence:** you are the head chef, an octopus cooks for you, and every order is something you asked your agent.

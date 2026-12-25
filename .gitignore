@@ -33,7 +33,6 @@ concepts/**/*.jsonl
 
 concepts/**/*.m4a
 
-concepts/falling-blocks/source-ui/index.html
 
 # packages ready for npm
 /release-*/
