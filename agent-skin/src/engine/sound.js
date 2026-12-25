@@ -26,15 +26,22 @@ export const hz = (n) => 440 * 2 ** ((n - 69) / 12);
 const side = (pan) => Math.max(-1, Math.min(1, pan)); // the panner takes nothing beyond left and right
 const MAX_VOICES = 150, CEILING = 0.86;
 
-export function createKit(ctx, { bpm = 104, seed = 7, silent = false, level = 0 } = {}) {
+// memo: a rehearsal before there is any sound. The buffers are computed in it, a few ms at a time, and the kit that is heard takes them over, bit for bit what it would have computed itself (rehearse, below).
+export function createKit(ctx, { bpm = 104, seed: SEED = 7, silent = false, level = 0, memo = null } = {}) {
   const rate = ctx.sampleRate, now = () => ctx.currentTime;
-  const rand = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const dice = memo?.dice ?? { s: 0 }; dice.s = SEED; let bakes = 0; const rand = () => { const seed = (dice.s = (dice.s + 0x6d2b79f5) | 0); let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const gain = (v, to) => { const g = ctx.createGain(); g.gain.value = v; if (to) g.connect(to); return g; };
   const biquad = (type, f, q = 0.7) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
 
   // `make(channel)` returns a function of (seconds, index). The ends are faded, so a baked sound cannot click.
   const bake = (seconds, make, { channels = 1, loop = false } = {}) => {
-    const n = Math.floor(seconds * rate), buffer = ctx.createBuffer(channels, n, rate), head = rate * 0.0004, tail = rate * 0.012;
+    const n = Math.floor(seconds * rate), head = rate * 0.0004, tail = rate * 0.012;
+    if (memo) { // it goes on where it had to stop, or is there already
+      const b = (memo.bakes[bakes++] ??= { data: Array.from({ length: channels }, () => new Float32Array(n)), c: 0, i: 0, f: null, s: dice.s, done: false }); dice.s = b.s;
+      while (!b.done) { b.f ??= make(b.c); const d = b.data[b.c], to = Math.min(n, b.i + 512); for (let i = b.i; i < to; i++) d[i] = b.f(i / rate, i) * (loop ? 1 : Math.min(1, i / head, (n - 1 - i) / tail)); b.i = to; if (to === n) { b.i = 0; b.f = null; if (++b.c === channels) b.done = true; } b.s = dice.s; if (performance.now() > memo.until) throw LATER; }
+      if (!memo.done) return { numberOfChannels: channels, length: n, duration: n / rate, sampleRate: rate, getChannelData: (c) => b.data[c] }; const buffer = ctx.createBuffer(channels, n, rate); b.data.forEach((x, c) => buffer.getChannelData(c).set(x)); return buffer;
+    }
+    const buffer = ctx.createBuffer(channels, n, rate);
     for (let c = 0; c < channels; c++) { const d = buffer.getChannelData(c), f = make(c); for (let i = 0; i < n; i++) d[i] = f(i / rate, i) * (loop ? 1 : Math.min(1, i / head, (n - 1 - i) / tail)); }
     return buffer;
   };
@@ -132,13 +139,22 @@ export function createKit(ctx, { bpm = 104, seed = 7, silent = false, level = 0 
 //   loudness.on, loudness.level (0..1)     loudness.set({ on, level })
 /** Seconds in which everything fades in and out when the sound is switched */ export const FADE = { in: 1.6, out: 1.2 };
 const LOUD = "night-shift.sound", loud = { on: true, level: 1 }, ears = new Set();
-try { const k = JSON.parse(globalThis.localStorage?.getItem(LOUD) ?? "{}"); if (k.on === false) loud.on = false; if (k.level > 0 && k.level <= 1) loud.level = k.level; } catch { /* no memory in this browser */ }
+try { const k = JSON.parse(globalThis.localStorage?.getItem(LOUD) ?? "{}"); if (k.on === false) loud.on = false; if (k.level > 0 && k.level <= 1) loud.level = k.level; if (k.rate > 0) loud.rate = k.rate; /* of the loudspeaker, the last time */ } catch { /* no memory in this browser */ }
 export const loudness = {
   get on() { return loud.on; }, get level() { return loud.level; },
   set({ on = loud.on, level = loud.level }) { loud.on = !!on; if (Number.isFinite(level)) loud.level = Math.min(1, Math.max(0.05, level)); try { localStorage.setItem(LOUD, JSON.stringify(loud)); } catch { /* only for this visit */ } for (const f of ears) f(); },
 };
 
+// Behind a curtain: a theme that begins while something still stands before it is not heard yet. Its kit is made meanwhile, and with the first picture of it that is seen comes what it says at its beginning (the starter of Night Shift), and its music. const rise = curtain(); ... rise();
+const RISE = 1.2, STARTS = 0.12; /* seconds: a music grows out of silence, a world that begins with a sound of its own is there at once */ let behind = null;
+export const curtain = () => { const list = (behind = []); return () => { if (behind === list) behind = null; for (const f of list.splice(0)) f(); }; };
+
 // A world that is being prepared gets its kit then, and not in the moment when it appears: await soundAhead(). Only for the sound created last, and only when the page has been heard before; a browser gives no sound without a press.
+const LATER = Symbol("later"), SLICE = 4, REST = 30, SETTLED = 1200, LATE = 1200; // ms: of a rehearsal in one go, between two of them while nobody has pressed anything, before the first one, and how old a sound may be that waited for the kit
+const line = globalThis.MessageChannel ? new MessageChannel() : null, turns = []; if (line) { line.port1.onmessage = () => turns.shift()?.(); line.port1.unref?.(); }
+/** Keys, wheel and picture come first. No timer: those wait for a second in a hidden tab */ const turn = () => new Promise((r) => { if (!line) return setTimeout(r); turns.push(r); line.port2.postMessage(0); });
+/** The letter that was pressed is on the screen */ const letter = () => new Promise((r) => { if (!globalThis.requestAnimationFrame) return turn().then(r); const t = setTimeout(r, 120); requestAnimationFrame(() => setTimeout(() => { clearTimeout(t); r(); })); });
+/** A sound output that is none: everything can be asked of it, and nothing happens */ const nowhere = (rate) => { const any = new Proxy(() => {}, { get: (_, k) => (k === Symbol.toPrimitive ? () => 0 : k === "then" ? undefined : any), set: () => true, apply: () => any, construct: () => any }); const own = { sampleRate: rate, currentTime: 0, state: "suspended", createBuffer: (c, n, r) => { const d = Array.from({ length: c }, () => new Float32Array(n)); return { numberOfChannels: c, length: n, duration: n / r, sampleRate: r, getChannelData: (i) => d[i], copyToChannel: (x, i) => d[i].set(x) }; } }; return new Proxy(own, { get: (_, k) => own[k] ?? any }); };
 let newest = null, begun = false; export const soundAhead = () => newest?.();
 
 export function createSound(score) {
@@ -160,38 +176,48 @@ export function createSound(score) {
 
   // The ear hears steps of loudness by their ratio, so the middle of the scale is a quarter of the strength. own: written to a file, not heard.
   let own = false, heardLast = null; // null: not started yet, and then it begins as it is set, without a fade
-  // With the sound off nothing is made at all: a kit takes the page 100 to 200 ms, and a theme that nobody hears must not stop for it. It is made when the sound is switched on, and fades in as ever.
-  // In steps, because in one go it stops the page. All of them at once only when somebody starts it before they are done. Until the last step there is no kit.
-  let steps = null, held = false, gone = false, context = null; // held: made ahead, silent and with its clock standing, until start()
-  const plan = (ctx, silent) => { let k; steps = [() => { context = ctx ?? new AudioContext(); if (held) { hold(); context.onstatechange = hold; } }, () => { k = createKit(context, { bpm, silent, level }); }, () => { band = setup?.(k); }, () => { live = ambience?.(k); }, () => { kit = k; steps = null; if (!held) run(!ctx); }]; };
-  const hold = () => { if (held && context.state === "running") context.suspend(); }, all = () => { while (steps) steps.shift()(); };
-  const slowly = async () => { while (steps) { steps.shift()(); if (steps) await breath(); if (gone) { steps = null; context?.close?.(); return false; } } return !!kit; };
-  const run = (clock) => { next = kit.ctx.currentTime + 0.1; if (clock) { begun = true; timer = setInterval(() => advance(), 60); globalThis.document?.addEventListener("visibilitychange", wake); } };
-  newest = async () => { if (kit || steps || on || gone || !loud.on || !begun) return; held = true; plan(null, true); await slowly(); };
-  const tune = (ahead = false) => {
-    if (held) return; // not begun yet: start() asks how loud it is
-    if (!kit && on && loud.on && !steps) { heardLast = false; plan(null, true); steps.shift()(); context.resume?.(); /* still in the press that wants it */ Promise.resolve(breath()).then(slowly).then((done) => { if (!done) return; if (on && loud.on) tune(); else kit.ctx.suspend(); }); } if (!kit) return; const v = own ? 1 : on && loud.on ? loud.level ** 2 : 0, len = own || heardLast === null ? (ahead ? 0.002 : 0.05) : !v ? FADE.out : heardLast ? 0.12 : FADE.in; if (heardLast === false && !v) return; // it is fading out already, or silent
+  // With the sound off nothing is made at all. With it a kit takes the page 100 to 300 ms, nearly all of it for computing its buffers, and no letter waits for that: they are computed in a rehearsal, a few ms at a time,
+  // when the first world has settled, or before a world appears. The press itself only opens the way to the loudspeakers, which a browser allows nowhere else; the kit is put together after the letter has been drawn.
+  let held = false, gone = false, context = null, memo = null, making = null, quietly = 0, runs = false, missed = [], pending = null; /* begun behind a curtain: { state, says: its first sounds, told } */ // held: made ahead, silent and with its clock standing, until start()
+  const hold = () => { if (held && context.state === "running") context.suspend(); }, need = () => !gone && !kit && loud.on;
+  const rehearse = async (rate, rest) => { if (memo?.rate !== rate) memo = { rate, bakes: [], dice: { s: 0 }, until: 0, done: false }; const m = memo, desk = nowhere(rate); while (!m.done) { if (!need() || m !== memo) return; m.until = performance.now() + SLICE; try { const k = createKit(desk, { bpm, silent: true, level, memo: m }); setup?.(k); ambience?.(k); m.done = true; } catch (error) { if (error !== LATER) { console.warn(error); memo = null; return; } await rest(); } } };
+  const make = (steps) => { let k; steps.push(() => { k = createKit(context, { bpm, silent: heardLast === false || held, level, memo: memo?.done && memo.rate === context.sampleRate ? memo : null }); memo = null; }, () => { band = setup?.(k); }, () => { live = ambience?.(k); }, () => { kit = k; }); return steps; };
+  const build = () => (making ??= (async () => {
+    clearTimeout(quietly); context = new AudioContext(); if (held) { hold(); context.onstatechange = hold; } else { context.resume?.(); await letter(); }
+    if (loud.rate !== context.sampleRate) loud.rate = context.sampleRate; await rehearse(context.sampleRate, turn); if (!gone && !loud.on) { context.close?.(); context = making = null; return false; } /* switched off meanwhile */ for (const step of make([])) { if (gone) break; step(); await turn(); } if (gone) context.close?.(); return !gone;
+  })());
+  const run = (clock) => { runs = true; next = kit.ctx.currentTime + 0.1; if (clock) { begun = true; timer = setInterval(() => advance(), 60); globalThis.document?.addEventListener("visibilitychange", wake); } };
+  /** The kit is there, and somebody wants to hear it */ const arrive = (ahead, soft) => { if (gone || !on || !kit) return; if (!runs) run(true); tune(ahead, soft); const list = missed; missed = []; for (const [t, e] of list) if (performance.now() - t < LATE) sound.event(e); };
+  const quiet = () => { clearTimeout(quietly); quietly = setTimeout(() => { if (need() && !making) rehearse(loud.rate ?? 48000, () => new Promise((r) => { quietly = setTimeout(r, REST); })); }, SETTLED); }; let resting = false;
+  newest = async () => { if (!need() || making || on) return; if (!begun) { resting = true; quiet(); return; } held = true; await build(); };
+  const tune = (ahead = false, soft = 0) => {
+    if (resting && !on && loud.on && !making && !memo?.done) quiet(); if (held) return; // not begun yet: start() asks how loud it is
+    if (!kit && on && loud.on && !making) { heardLast = false; build().then(() => arrive(false)); } if (!kit || !runs) return; const v = own ? 1 : on && loud.on ? loud.level ** 2 : 0, len = own || heardLast === null ? soft || (ahead ? 0.002 : 0.05) : !v ? FADE.out : heardLast ? 0.12 : FADE.in; if (heardLast === false && !v) return; // it is fading out already, or silent
     clearTimeout(sleep); heardLast = v > 0; kit.fade(v, len); if (own) return; if (v) return kit.ctx.resume();
     sleep = setTimeout(() => { off?.(kit); sleep = setTimeout(() => kit.ctx.suspend(), 160); }, len * 1000); // the music plays on until nobody hears it
   }; ears.add(tune);
 
-  return {
-    get on() { return on; }, get kit() { return kit; }, get act() { return act; }, advance,
+  const sound = {
+    get on() { return on || !!pending; }, get kit() { return kit; }, get act() { return act; }, advance,
     // Pass an OfflineAudioContext to render to a file. Then call advance() yourself from ctx.suspend(time).
-    start(getState, ctx = null) {
-      clearTimeout(sleep);
-      const ahead = held; held = false; if (context && ahead) context.onstatechange = null;
-      if (!kit || ahead) { state = getState; if (kit) run(true); else if (steps) all(); else if (ctx || loud.on) { plan(ctx, false); all(); } }
-      on = true; own = !!ctx; tune(ahead);
+    start(getState, ctx = null, soft = 0) {
+      if (!ctx && behind) {
+        clearTimeout(quietly); if (pending) { pending.state = getState; return; } const mine = (pending = { state: getState, says: [], told: false }); queueMicrotask(() => { mine.told = true; }); if (need() && !making) { held = true; build(); }
+        behind.push(() => { if (pending !== mine) return; pending = null; if (gone) return; sound.start(mine.state, null, mine.says.length ? STARTS : RISE); for (const e of mine.says) sound.event(e); }); return;
+      }
+      clearTimeout(sleep); clearTimeout(quietly); const ahead = held; state = getState; if (ctx) { context = ctx; memo = null; for (const step of make([])) step(); on = own = true; run(false); return tune(); }
+      held = false; if (context) context.onstatechange = null; on = true; own = false; if (kit) return arrive(ahead, soft); if (!loud.on) return; if (making) context?.resume?.(); build().then(() => arrive(ahead, soft));
     },
-    toggle(getState) { if (on) { on = false; tune(); } else this.start(getState); return on; },
+    toggle(getState) { if (pending) { pending = null; return false; } if (on) { on = false; tune(); } else this.start(getState); return on; },
     event(e) {
-      if (!on || !kit || !(own || loud.on)) return; const t = kit.ctx.currentTime, replay = t < mute; if (e.type === "reset") mute = t + 0.3; // an adapter may replay a whole session after a reset
+      if (pending) { if (e.type === "reset") pending.told = true; if (!pending.told) pending.says.push(e); return; } // only what the theme says while it begins, nothing of what is told to it afterwards
+      if (on && !kit && making && loud.on) { missed = e.type === "reset" ? [] : [...missed.slice(-7), [performance.now(), e]]; return; } if (!on || !kit || !(own || loud.on)) return; const t = kit.ctx.currentTime, replay = t < mute; if (e.type === "reset") mute = t + 0.3; // an adapter may replay a whole session after a reset
       if (replay || !sfx[e.type] || t - (heard[e.type] ?? -9) < (gaps[e.type] ?? 0.012)) return;
       heard[e.type] = t; sfx[e.type](kit, e, state());
     },
-    update(now) { if (on) live?.(now); },
-    dispose() { on = false; gone = true; held = false; ears.delete(tune); clearInterval(timer); clearTimeout(sleep); globalThis.document?.removeEventListener("visibilitychange", wake); kit?.ctx.close?.(); },
+    update(now) { if (pending) pending.told = true; if (on) live?.(now); },
+    dispose() { on = false; gone = true; pending = null; held = false; ears.delete(tune); clearInterval(timer); clearTimeout(sleep); globalThis.document?.removeEventListener("visibilitychange", wake); clearTimeout(quietly); memo = null; kit?.ctx.close?.(); },
   };
   function wake() { advance(); }
+  return sound;
 }
