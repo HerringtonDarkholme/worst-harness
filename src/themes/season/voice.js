@@ -1,4 +1,4 @@
-// Her spoken lines (concepts/season/voice-lines.md). The recordings are the user's own and Japanese: assets/season/voice/<name>-ja.mp3 or .wav. The words
+// Her spoken lines (concepts/season/voice-lines.md). The recordings are the user's own and Japanese: assets/season/voice/<name>-ja.ogg. The words
 // are shown in English, or not at all. A line without a recording is only written. /voice on, off, low, full; /subtitles on, off.
 import { SOUNDS, during, timeline } from "./lips.js";
 import files from "recordings:season/voice"; // { "start-1-ja": "data:audio/..." }, made by build.mjs from what is there
