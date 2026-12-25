@@ -46,7 +46,7 @@ if (process.env.KEPT) { await change("src/engine/fonts.js", [["(fn) => { told.ad
 
 // ---- the agent. "Message Claude" is "Message the agent" here, "Claude reads it" is "The agent reads it". Only in words that a person reads, not in the comments
 await change("src/engine/agent.js", [['claude: "Claude"', 'claude: "the agent"']]);
-await change("src/themes/kitchen-top/words.js", [[/(agentOf = \(state\) => \(state\.session\.agent === "codex" \? "Codex" : )"Claude"/, '$1"the agent"']]); await change("src/themes/pixel/index.js", [['s.session.agent === "codex" ? "Codex" : "Claude"', 's.session.agent === "codex" ? "Codex" : "the agent"']]); // these two stand inside a sentence
+await change("src/themes/season/index.js", [[/\bagentName\(s\)/g, '"The agent"']]); // there it is the name over her words, not a part of a sentence
 let named = 0; for (const path of await all("src")) { const was = await readFile(path, "utf8"), now = was.split("\n").map((l) => (/^\s*(\/\/|\*|\/\*)/.test(l) ? l : l.replace(/(?<![\w@/-])Claude\b(?! Code|-|\/)/g, (m, at) => { named++; return /(["'`]|[.!?] )$/.test(l.slice(0, at)) ? "The agent" : "the agent"; }))).join("\n"); if (now !== was) await writeFile(path, now); }
 if (!named) throw new Error("the name of the agent was not found");
 
