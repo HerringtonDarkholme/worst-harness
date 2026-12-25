@@ -50,7 +50,7 @@ let named = 0; for (const path of await all("src")) { const was = await readFile
 if (!named) throw new Error("the name of the agent was not found");
 
 // ---- what waits for a word of its artist, or is not to be seen in public
-const SCENE = { abyss: "l-sub", season: "l-anime" }, OWN = { abyss: /\babyss\b|submarine/i, season: /season one|season-run|visual novel|themes\/season|#season\b/i, plate: /things\/plate|brass-\w{10}\.webp/ };
+const SCENE = { abyss: "l-sub", season: "l-anime" }, OWN = { abyss: /\babyss\b|submarine/i, season: /season one|loading\/season-|season-(?:0|lamps|say)\b|visual novel|themes\/season|#season\b/i, plate: /things\/plate|brass-\w{10}\.webp/ };
 if (HELD.includes("plate")) { await writeFile(resolve(COPY, "src/themes/encore/things/plate.js"), "export const plate = () => ({ lay() {}, update() {}, pick: () => null });\n"); await change("src/themes/encore/pictures.js", [[/^import brass from .*\n/m, ""], [/\bbrass, /, ""]]); }
 { const gone = HELD.filter((h) => h !== "plate"); if (gone.length) {
   const mine = (t) => gone.some((n) => t.includes(`[data-theme=${n}]`)), rules = (css) => css.replace(/\/\*[\s\S]*?\*\//g, (c) => (gone.some((n) => OWN[n].test(c)) ? "" : c)).replace(/([^{}]+)\{([^{}]*)\}/g, (all, head, body) => { if (!mine(head)) return all; const lead = head.match(/^\s*(?:\/\*[\s\S]*?\*\/\s*)*/)[0], kept = head.slice(lead.length).split(/,(?![^(]*\))/).filter((s) => !mine(s)); return kept.length ? `${lead}${kept.join(",").trim()} {${body}}` : lead; });
@@ -84,7 +84,7 @@ const headers = host({ visits: !!VISITS }); await writeFile(resolve(OUT, "_heade
 const files = (await readdir(OUT, { recursive: true, withFileTypes: true })).filter((f) => f.isFile()).map((f) => resolve(f.parentPath, f.name)), sha = async (f) => createHash("sha256").update(await readFile(f)).digest("hex"); let looked = 0;
 if (HELD.length) {
   const sources = []; for (const h of HELD) for (const d of h === "plate" ? [] : [`src/themes/${folder(h)}`, `assets/${h}`]) if (existsSync(resolve(FROM, d))) for (const f of await readdir(resolve(FROM, d), { recursive: true, withFileTypes: true })) if (f.isFile() && /\.(webp|jpg|png|glb|mp3|ogg|opus|wav|m4a)$/.test(f.name)) sources.push(resolve(f.parentPath, f.name));
-  if (HELD.includes("plate")) sources.push(resolve(FROM, "src/themes/encore/pictures/brass.webp")); if (HELD.includes("season")) sources.push(resolve(FROM, "assets/loading/season-run.webp")); if (HELD.includes("abyss")) sources.push(...["sub-0", "sub-1"].map((f) => resolve(FROM, `assets/loading/${f}.webp`)));
+  if (HELD.includes("plate")) sources.push(resolve(FROM, "src/themes/encore/pictures/brass.webp")); for (const [h, own] of [["season", /^season-/], ["abyss", /^(sub|abyss)-/]]) if (HELD.includes(h)) sources.push(...(await readdir(resolve(FROM, "assets/loading"))).filter((f) => own.test(f)).map((f) => resolve(FROM, "assets/loading", f)));
   const secret = new Map(); for (const f of sources) secret.set(await sha(f), f); looked = secret.size; const traces = [];
   for (const f of files) { const same = secret.get(await sha(f)); if (same) traces.push(`${f} is ${same}`); if (/\.(html|js|css|txt|json)$/.test(extname(f))) { const t = await readFile(f, "utf8"); for (const h of HELD) { const m = t.match(new RegExp(`.{0,40}(?:${OWN[h].source}).{0,40}`, OWN[h].flags)); if (m) traces.push(`${f}: ${m[0]}`); } } }
   if (traces.length) { await rm(OUT, { recursive: true, force: true }); throw new Error(`NO PUBLIC PAGE. ${traces.length} traces of what is held back:\n${traces.slice(0, 12).join("\n")}`); }

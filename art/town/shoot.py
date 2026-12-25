@@ -6,6 +6,7 @@ A=dict(x.split("=") for x in sys.argv[sys.argv.index("--")+1:]); OUT=A["out"]; t
 import land, houses as H, trains as T, board as B, front, room
 land.build(A.get("grass","1")=="1"); H.town(); H.green(); T.trains(float(A.get("train","4.1"))); T.signal(); B.build(land.TREES); front.build(); room.room(); room.light([o for o in col.objects if o.type=="MESH" and o.name.startswith(("board","slate","timetable","ttflaps","sign.folder","sign.branch","sign.cost","sign.menu"))]); import morning; morning.light(A.get("day","morning")); print("INFO built %.0f s, %d objects"%(time.time()-t0,len(sc.objects)),flush=True)
 import age; age.apply() if A.get("age","1")=="1" else None   # the desk has been in use for ninety years
+if A.get("day")=="night": import night; night.light(float(A.get("lamps","1")))
 if A.get("lantern"): import lantern; lantern.add()   # the left tunnel by lantern light
 LAY=A.get("layer","all"); ROOM=("wall","window","floor","outside")
 for o in col.objects:

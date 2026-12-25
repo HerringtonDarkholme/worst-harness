@@ -37,7 +37,8 @@ export const warmCrossing = async () => {
 
 /** The loading scene of the theme that arrives, as at the start. */
 const plain = (scene, since = performance.now()) => {
-  const cover = scene.cloneNode(true); cover.classList.add("again"); document.getElementById("loading")?.remove(); document.body.append(cover);
+  const cover = scene.cloneNode(true); cover.classList.add("again", "wait"); document.getElementById("loading")?.remove(); document.body.append(cover);
+  setTimeout(() => (globalThis.sceneReady ?? ((el) => el.classList.remove("wait")))(cover)); // by then the page has the name of the new theme, and with it the scene is chosen
   return { kind: "scene", over: Promise.resolve(), async arrive() { await wait(LEAST - (performance.now() - since)); cover.classList.add("leave"); setTimeout(() => cover.remove(), FADE + 100); } };
 };
 const calm = (picture) => {

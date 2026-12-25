@@ -46,7 +46,6 @@ if (doing("chibi")) {
     });
   }
   const rows = []; for (let i = 0; i < cells.length; i += 6) { const r = png(`chibi-row${i}`); magick(...cells.slice(i, i + 6), "-background", "none", "+append", r); rows.push(r); } magick(...rows, "-background", "none", "-append", png("chibi")); webp(png("chibi"), "chibi", 88);
-  magick(...cells.slice(20, 28), "-background", "none", "+append", png("run")); execFileSync("cwebp", ["-quiet", "-m", "6", "-q", "82", png("run"), "-o", join(root, "assets/loading/season-run.webp")]);
 }
 // What may move in a background: red the sky, green the sea, blue the leaves. Made from the noon picture, so it fits all five.
 if (doing("masks")) for (const place of ["street", "shop"]) {

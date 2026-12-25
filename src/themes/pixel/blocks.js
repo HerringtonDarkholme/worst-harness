@@ -43,7 +43,7 @@ export function* mesh(world, { eyes: [ex0, ex1], y: ey, z: ez, water }) {
   for (let z = world.z0; z < world.z0 + world.d; z++) {
     if (z % 6 === 0) yield null;
     for (let y = world.y0; y < world.y0 + world.h; y++) for (let x = world.x0; x < world.x0 + world.w; x++) {
-      const b = world.get(x, y, z); if (!b) continue; const B = BLOCKS[b], dx = x + 0.5 - mid, dy = y + 0.5 - ey, dz = z + 0.5 - ez, dist = Math.hypot(dx, dy, dz), seen = dz < 1.5 && (dist < 7 || -dz / Math.hypot(dx, dz) > 0.5);
+      const b = world.get(x, y, z); if (!b) continue; const B = BLOCKS[b], dx = x + 0.5 - mid, dy = y + 0.5 - ey, dz = z + 0.5 - ez, dist = Math.hypot(dx, dy, dz), seen = dz < 1.5 && (dist < 7 || -dz / Math.hypot(dx, dz) > 0.34);
       if (B.plant) { const jx = (R() - 0.5) * 0.3, jz = (R() - 0.5) * 0.3, h = b === id.tall ? 0.95 : 0.9; for (const [a, c] of [[0.1, 0.8], [0.9, -0.8]]) (seen ? front : back).quad([x + a + jx, y, z + 0.1 + jz], [c, 0, 0.8], [0, h, 0], [0, 1, 0], [0, 0, 1, 1], B.faces[0], 1, 1); continue; }
       for (let f = 0; f < 6; f++) {
         const [o, a, c, n] = FACES[f], q = world.get(x + n[0], y + n[1], z + n[2]); if (opaque(q) || (q === b && B.cut)) continue;
