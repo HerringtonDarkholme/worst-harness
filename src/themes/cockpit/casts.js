@@ -60,7 +60,7 @@ export function createCasts({ rig, traffic }) {
       const mine = slots.findIndex((c) => c && c.id === id && id !== undefined); if (mine >= 0) return; const little = small || !!car || slots.filter((c) => c && !c.over && !c.small).length >= BIG, [w, l] = SIZE[kind] ?? SIZE.tool, k = car ? 0.62 : little ? 0.6 : 0.88 + Math.random() * 0.26; if (kind === "skill") letter(name.toUpperCase());
       slots[take()] = { id, kind: KIND[kind] === undefined ? "tool" : kind, car, small: little, dx: car ? 0 : place(kind), near: (kind === "skill" ? 8.6 : 7.4) + (kind === "skill" || kind === "denied" ? 0 : Math.random() * 2.2), w: w * k, l: l * (car ? 0.55 : k), age: 0, end: -1, over: id === undefined, ok: true, least: LEAST[kind] ?? 1.1, seed: Math.floor(Math.random() * 90), push: 0, k: 0 };
     },
-    end(id, ok = true) { const c = slots.find((x) => x?.id === id && !x.over); if (c) { c.over = true; c.ok = ok; if (!ok) c.least = Math.min(c.least, 0.35); } return c ?? null; },
+    end(id, ok = true) { const c = slots.find((x) => x && x.id === id && !x.over); if (c) { c.over = true; c.ok = ok; if (!ok) c.least = Math.min(c.least, 0.35); } return c ?? null; },
     push(id) { const c = slots.find((x) => x?.id === id); if (c) c.push = 1; },
     // Whatever still runs goes out, neither well nor badly.
     drop(keep = () => false) { for (const c of slots) if (c && c.end < 0.5 && !keep(c)) Object.assign(c, { over: true, least: 0, end: 0.5 }); },

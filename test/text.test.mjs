@@ -41,3 +41,7 @@ test("lines that are written after the sheet went to the chip, and before the fi
   t.add("say", "First words."); see(); chip.upload(); const before = map.version; t.add("say", "Again."); see(); assert.equal(map.version, before, "only some lines are new"); picture(); assert.ok(chip.copies > 0, "the lines lay beside the sheet and were thrown away"); assert.equal(chip.version, map.version);
   const n = chip.copies; picture(); assert.equal(chip.copies, n, "nothing new, nothing sent");
 });
+test("a call inside a closed group, opened from elsewhere, opens with its group; the next press closes only the call", () => {
+  const { t, see } = make(); t.call({ id: "a", name: "Edit", detail: "a.ts", state: "ok" }); t.call({ id: "b", name: "Bash", detail: "npm test", state: "bad", note: "3 failed", out: "one\ntwo\nthree\nfour" }); t.call({ id: "c", name: "Read", detail: "b.ts", state: "ok" }); const shut = see().total;
+  assert.equal(t.unfold("b"), true); const open = see().total; assert.ok(open >= shut + 5, `${shut} ${open}`); assert.equal(t.unfold("b"), false); assert.ok(see().total < open); assert.equal(t.unfold("b"), true); assert.equal(see().total, open);
+});

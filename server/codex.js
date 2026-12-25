@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import { realpathSync } from "node:fs";
 import { createRpc } from "./codex-rpc.js";
 import { lastLine, oneLine, patchDiff, patchLines, outputNote, resultText, shortPath, toolDetail } from "./describe.js";
+import { earlierCodex } from "./earlier.js";
 import { formFields, safeLink } from "./forms.js";
 import { partsOf } from "./request.js";
 import { run } from "./find.js";
@@ -57,12 +58,12 @@ const retell = (turns, cwd) => {
     }
     if (turn.status === "interrupted") events.push({ type: "interrupt" });
   }
-  if (events.length <= MOST) return events;
-  return [{ type: "text", id: "left-out", from: "app", text: `${events.length - MOST} older entries of this session are not shown here.`, final: true }, ...events.slice(-MOST)];
+  return events;
 };
+const latestOf = (events) => (events.length <= MOST ? events : [{ type: "text", id: "left-out", from: "app", text: `${events.length - MOST} older entries of this session are not shown here.`, final: true }, ...events.slice(-MOST)]);
 
-function createSession({ cwd, model, language, addition, args, voice, broadcast, resume, fork, rules, effort, history, onTurnEnd: ended = () => {} }) {
-  const stage = createStage({ cwd, agent: "codex", broadcast, history });
+function createSession({ cwd, model, language, addition, args, voice, broadcast, resume, fork, rules, effort, history, trip, onTurnEnd: ended = () => {} }) {
+  const stage = createStage({ cwd, agent: "codex", broadcast, history, trip });
   const { s, emit, notice, say, wait, withdraw, rate, readBranch, loadout } = stage;
   const items = new Map(); // running steps: item id -> item
   const asked = new Map(); // Codex's open requests: request id -> AbortController
@@ -556,7 +557,8 @@ export const connect = ({ cwd, model, language, addition, args, voice }) => {
     },
     async reopen(id) {
       const [{ thread }, fork] = await Promise.all([latest.ask("thread/read", { threadId: id, includeTurns: true }), isOpenElsewhere(paths.get(id))]);
-      return { options: { resume: id, fork, history: retell(thread.turns, cwd) }, text: fork && "That session is or may be open in another Codex, so you are now in a copy of it. The original stays as it is." };
+      const events = retell(thread.turns, cwd), helpers = thread.turns.some((t) => t.items.some((x) => x.type === "subAgentActivity" || x.type === "collabAgentToolCall"));
+      return { options: { resume: id, fork, history: latestOf(events), trip: earlierCodex(events, helpers, cwd) }, text: fork && "That session is or may be open in another Codex, so you are now in a copy of it. The original stays as it is." };
     },
     start(options) {
       const session = createSession({ cwd, model, language, addition, args, voice, ...options });

@@ -4,7 +4,7 @@ const PLAN = ["Reproduce it", "Find the race", "Fix the timer", "Prove it"];
 const tasks = (done) => ({ type: "tasks", list: PLAN.map((text, i) => ({ text, done: i < done })) });
 
 // One call from start to end: it runs for `seconds`, then `end` closes it.
-const call = (at, id, name, detail, seconds, end = {}, quest) => [[at, { type: "tool", id, name, detail, ...(quest !== undefined && { quest }) }], [at + seconds, { type: "tool.end", id, name, ...end }]];
+const call = (at, id, name, detail, seconds, end = {}, quest) => [[at, { type: "tool", id, name, detail, ...(/^npm test/.test(detail) && { test: true }), ...(quest !== undefined && { quest }) }], [at + seconds, { type: "tool.end", id, name, ...end }]];
 const GOAL = "the checkout test passes 200 times in a row";
 const FIGHT = [
   [0.1, { type: "usage", health: 0.66, mana: 0.94 }],
@@ -33,7 +33,7 @@ const FIGHT = [
   [17.8, { type: "minion.text", id: "b", key: "b1", text: "The history of this folder is short, so I read all of it." }],
   [18.2, { type: "gate.ask", id: "g1", tool: "Bash", detail: "npm test -- --repeat 200", reason: "It runs a script from package.json.", always: "allow Bash(npm test *) in this project" }],
   [20.8, { type: "gate.answer", id: "g1", choice: "allow" }],
-  [21.2, { type: "spell.start", id: "s1", name: "npm test -- --repeat 200" }],
+  [21.2, { type: "spell.start", id: "s1", name: "npm test -- --repeat 200", test: true }],
   [21.3, { type: "rate", value: 92 }],
   [21.6, { type: "minion.text", id: "a", key: "a2", text: "The mock answers in the same tick. The timer needs at least one more. So the answer is always there before the timer starts, and nothing ever clears it.\n\nI check if the real service does the same." }],
   [21.8, { type: "tool", id: "b-1", by: "b", name: "Bash", detail: "git log --oneline -- src/payments" }],
@@ -48,7 +48,7 @@ const FIGHT = [
   [26.2, { type: "tool.end", id: "t4", name: "WebSearch", note: "8 results" }],
   [26.5, { type: "minion.text", id: "b", key: "b2", text: "The race came with \"Retry failed payments\", three weeks ago. That change keeps one timer for all attempts." }],
   [26.6, { type: "minion.end", id: "b", result: "The race arrived with a retry change", quest: 0.64 }],
-  [27.8, { type: "spell.end", id: "s1", ok: true, detail: "7 of 200 broke: reproduced", quest: 0.42 }],
+  [27.8, { type: "spell.end", id: "s1", ok: true, passed: false, detail: "7 of 200 broke: reproduced", quest: 0.42 }],
   [28.4, tasks(1)],
   [29.0, { type: "usage", health: 0.11, mana: 0.6 }],
   [30.0, { type: "rest.start", auto: true, before: 178000 }],
@@ -60,14 +60,14 @@ const FIGHT = [
   [39.2, tasks(2)],
   [39.8, { type: "tool", id: "t5", name: "Edit", detail: "src/payments/retry.ts" }],
   [40.8, { type: "diff", id: "t5", file: "src/payments/retry.ts", added: 2, removed: 2, quest: 0.26, lines: ["- clearTimeout(timer)", "- timer = setTimeout(retry, delay)", "+ const own = setTimeout(retry, delay)", "+ pending.set(attempt, own)"] }],
-  [41.6, { type: "tool", id: "c-1", by: "c", name: "Bash", detail: "npx vitest run overlap" }],
-  [43.4, { type: "tool.end", id: "c-1", by: "c", name: "Bash", note: "4 of 50 failed" }],
+  [41.6, { type: "tool", id: "c-1", by: "c", name: "Bash", detail: "npx vitest run overlap", test: true }],
+  [43.4, { type: "tool.end", id: "c-1", by: "c", name: "Bash", passed: false, note: "4 of 50 failed" }],
   [43.9, { type: "minion.text", id: "c", key: "c2", text: "It fails only when two retries overlap. The second clears the timer of the first." }],
   [44.0, { type: "minion.end", id: "c", result: "Fails only when two retries overlap", quest: 0.2 }],
   [44.2, tasks(3)],
   [44.8, { type: "loadout", effort: "max" }],
   [45.0, { type: "rate", value: 148 }],
-  [45.4, { type: "tool", id: "t6", name: "Bash", detail: "npm test -- --repeat 200" }],
+  [45.4, { type: "tool", id: "t6", name: "Bash", detail: "npm test -- --repeat 200", test: true }],
   [46.6, { type: "tool.progress", id: "t6", line: "run 88 of 200, 0 failed" }],
   [47.8, { type: "tool.progress", id: "t6", line: "run 171 of 200, 0 failed" }],
   [49.0, { type: "tool.end", id: "t6", name: "Bash", out: "> checkout@2.1.0 test\n> vitest run --repeat 200\n\n checkout.test.ts  200 passed (200)\n Duration  3.41s", note: "200 of 200 passed", quest: 0 }],
@@ -91,7 +91,7 @@ const FIGHT = [
   [70.4, { type: "prompt", text: `/goal ${GOAL}` }],
   [70.8, { type: "goal.set", text: GOAL }],
   [71.2, { type: "rate", value: 96 }],
-  ...call(72.4, "u1", "Bash", "npm test -- --repeat 200", 2.6, { note: "199 of 200 passed" }),
+  ...call(72.4, "u1", "Bash", "npm test -- --repeat 200", 2.6, { note: "199 of 200 passed", passed: false }),
   [76.2, { type: "goal.check", checks: 1, reason: "One run of 200 still failed." }],
   ...call(77.4, "u2", "Read", "src/payments/queue.ts", 0.7, { note: "64 lines" }),
   [78.8, { type: "tool", id: "u3", name: "Edit", detail: "src/payments/queue.ts" }],
@@ -195,7 +195,7 @@ export function createDemo(game) {
       if (s().spells.size >= 2) return;
       ensureQuest();
       const id = `s${count}`, name = pick(SPELLS);
-      game.send({ type: "spell.start", id, name }); game.send({ type: "rate", value: 110 }); spend(0.01, 0.08);
+      game.send({ type: "spell.start", id, name, test: /^pytest/.test(name) }); game.send({ type: "rate", value: 110 }); spend(0.01, 0.08);
       later(3.8, () => {
         if (!s().spells.has(id)) return;
         game.send({ type: "spell.end", id, ok: true, detail: "exit 0", quest: hit(0.3) });
@@ -228,7 +228,7 @@ export function createDemo(game) {
       step(16.4, () => { game.send({ type: "goal.end", met: true, checks: 3, reason: "It holds now." }); game.send({ type: "rate", value: 0 }); }); later(19, () => game.send({ type: "turn.end", ok: true, reason: "done" }));
     },
     rewind() { game.send({ type: "rewind", to: "before the last edit" }); later(1.2, () => game.send({ type: "usage", health: Math.min(1, s().health + 0.2) })); },
-    diff() { ensureQuest(); game.send({ type: "diff", file: "src/router.ts", quest: hit(0.12), lines: ["- if (i <= rows.length)", "+ if (i < rows.length)"] }); spend(0.03, 0.02); },
+    diff() { ensureQuest(); game.send({ type: "diff", shown: true, file: "src/router.ts", quest: hit(0.12), lines: ["- if (i <= rows.length)", "+ if (i < rows.length)"] }); spend(0.03, 0.02); },
     ask() { if (!s().ask) game.send({ type: "ask", question: "Which way should retries go?", options: ["One timer per attempt", "One shared queue", "Drop retries"] }); },
     pick({ index }) {
       if (!s().ask) return;

@@ -18,6 +18,12 @@
 // The core also derives `act` {act, from}, the point in the story: calm, council, battle, peril, rest,
 // finale or triumph. Themes use it for music, pace and light.
 //
+// What the session came to (src/trip.js): `state.trip` counts tool calls, their kinds, changed files, lines, the last tests and the time on this prompt.
+//   trip {calls, kinds, files, added, removed, sure, tests, ran, running}   the numbers so far, for a page that was not there from the start. Comes behind the replayed log
+//   tool / spell.start {test: true}   the command runs tests, so its end says whether they passed. tool.end {passed: false}: it ended well, but its words say that tests failed (demo only)
+//   tool {own: true}          the person ran this with "!", so it is no call of the agent
+//   diff {shown: true}        a change that is only looked at (/diff), not one that happens now
+//
 // Any event may carry `quest` (0..1), the share of the task still to do.
 //
 // The live adapter also sends the events and fields below. The demo sends none of them, so a theme must work
@@ -119,6 +125,8 @@
 // `state.quest.measured` is false until real progress is reported.
 // On (re)connecting, live.js sends `reset` and then replays the session so far.
 
+import { countTrip, createTrip } from "./trip.js";
+
 const KINDS = { Read: "read", Grep: "read", Glob: "read", LS: "read", LSP: "read", NotebookRead: "read", Bash: "run", Shell: "run", PowerShell: "run", Monitor: "run", BashOutput: "run", Edit: "edit", Write: "edit", MultiEdit: "edit", NotebookEdit: "edit", WebSearch: "web", WebFetch: "web", Agent: "agent", Task: "agent", Skill: "skill" };
 export const kindOf = (name = "") => KINDS[name] ?? "tool";
 
@@ -136,7 +144,7 @@ const fresh = () => ({
   health: 1, mana: 1, rate: 0, resting: false, thinking: false, quest: null, gate: null, plan: null, ask: null, tasks: [], queue: [], act: "calm", working: false,
   week: null, manaReset: null, weekReset: null, tokens: null, window: null, known: { health: false, mana: false, week: false },
   stream: null, tools: new Map(), choices: null, session: {}, sessions: [], connection: null, files: null, mcp: [], form: null, link: null, goal: null, retry: null, suggest: "", skills: [],
-  minions: new Map(), stories: new Map(), spells: new Map(), loadout: { model: "Opus", effort: "high", mode: "Manual", haste: false },
+  trip: createTrip(), minions: new Map(), stories: new Map(), spells: new Map(), loadout: { model: "Opus", effort: "high", mode: "Manual", haste: false },
 });
 
 // The story of one subagent: what it said and did, in its order. The oldest entries go when it gets very long.
@@ -173,7 +181,7 @@ export function createGame() {
     send(e) {
       if (held) return void held.push(e);
       if (e.type === "reset") game.state = fresh();
-      const s = game.state;
+      const s = game.state, was = s.working;
       if (e.type === "tool" || e.type === "scry") e.kind ??= e.type === "scry" ? "web" : kindOf(e.name);
       if (s.retry && /^(text|tool|scry|thinking|turn|interrupt)/.test(e.type)) s.retry = null;
       if (s.suggest && /^(prompt|turn\.start)$/.test(e.type)) s.suggest = "";
@@ -226,6 +234,7 @@ export function createGame() {
         case "quest.start": s.quest = { name: e.name, title: e.title, left: 1, measured: false }; break;
       }
       tellStory(s, e);
+      if (!e.replay) countTrip(s.trip, e, { was, works: s.working, waits: !!(s.gate || s.plan || s.ask || s.form || s.link) });
       if (e.quest !== undefined && s.quest) { s.quest.left = clamp(e.quest); s.quest.measured = true; }
       hear(e, s);
       const act = actOf(s, e);

@@ -7,6 +7,7 @@ import { execFile, spawn } from "node:child_process";
 import { open } from "node:fs/promises";
 import { promisify } from "node:util";
 import { MODES, alwaysText, family, lastLine, lasting, oneLine, planSteps, resultDiff, resultNote, resultText, shipped, shortPath, toolDetail } from "./describe.js";
+import { earlierClaude } from "./earlier.js";
 import { claudeOf } from "./find.js";
 import { formFields, safeLink } from "./forms.js";
 import { followGoal } from "./goal.js";
@@ -31,8 +32,8 @@ const agentEnv = () => { const env = theirs(); for (const key of INHERITED) dele
 // `resume` reopens an earlier session, or a copy of it with `fork`. `mode` is the permission mode the session must
 // start in; without it Claude Code picks the mode from the user's own settings. `history` is what the page shows
 // of the time before. `onTurnEnd` and `onReset` tell the caller that a turn ended or the conversation was cleared.
-function createSession({ cwd, model, language, addition, args = [], voice, broadcast, resume, fork, mode, history = [], onTurnEnd: ended = () => {}, onReset = () => {} }) {
-  const stage = createStage({ cwd, agent: "claude", broadcast, history });
+function createSession({ cwd, model, language, addition, args = [], voice, broadcast, resume, fork, mode, history = [], trip, onTurnEnd: ended = () => {}, onReset = () => {} }) {
+  const stage = createStage({ cwd, agent: "claude", broadcast, history, trip });
   const { s, emit, notice, say, wait, withdraw, rate, readBranch, loadout } = stage;
   const calls = new Map(); // tool calls in flight: id -> {name, input, by}
   const jobs = new Map(); // Claude Code's tasks (subagents and shells): task id -> {kind, call, shown}
@@ -691,8 +692,8 @@ export const connect = ({ cwd, model, language, addition, args, voice }) => ({
       .map((x) => ({ id: x.sessionId, title: x.customTitle ?? x.summary, at: x.lastModified, branch: x.gitBranch }));
   },
   async reopen(id) {
-    const [messages, fork] = await Promise.all([getSessionMessages(id, { dir: cwd }), isOpenElsewhere(id)]);
-    return { options: { resume: id, fork, history: retell(messages, cwd) }, text: fork && "That session is or may be open in another Claude Code, so you are now in a copy of it. The original stays as it is." };
+    const [messages, fork, trip] = await Promise.all([getSessionMessages(id, { dir: cwd }), isOpenElsewhere(id), earlierClaude(id, cwd)]);
+    return { options: { resume: id, fork, history: retell(messages, cwd), trip }, text: fork && "That session is or may be open in another Claude Code, so you are now in a copy of it. The original stays as it is." };
   },
   start: (options) => createSession({ cwd, model, language, addition, args, voice, ...options }),
 });

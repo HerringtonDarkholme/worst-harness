@@ -9,6 +9,7 @@
 import { randomUUID } from "node:crypto";
 import { basename } from "node:path";
 import { createGame } from "../src/core.js";
+import { createTrip, ranOf, tripEvent } from "../src/trip.js";
 import { gitDiffs, oneLine, questName } from "./describe.js";
 import { run } from "./find.js";
 import { readForm } from "./forms.js";
@@ -16,25 +17,38 @@ import { createRate } from "./rate.js";
 import { asTyped } from "./orders.js";
 import { clean } from "./request.js";
 import { runShell, shellNote } from "./shell.js";
+import { changedSince, filesNow, marked } from "./tests.js";
 
 const LOGGED = new Set(["goal.set", "goal.check", "goal.end", "ship", "denied", "swap", "prompt", "text", "tool", "tool.end", "tool.error", "diff", "scry", "minion.end", "spell.end", "gate.answer", "interrupt", "notice", "rewind"]);
 const CHOICES = ["allow", "always", "deny"];
 
 export const within = (ms, work) => Promise.race([Promise.resolve(work).catch(() => {}), new Promise((resolve) => setTimeout(resolve, ms))]);
 
-export function createStage({ cwd, agent, broadcast, history = [] }) {
+export function createStage({ cwd, agent, broadcast, history = [], trip = null }) { // trip: what a reopened session came to before
   const game = createGame(), rate = createRate();
   const waiting = []; // questions for the person, oldest first; only the first is on screen
   let log = history, closed = false, tally = null; // tally: what this turn has come to so far
 
   const s = () => game.state;
+  if (trip) game.send(trip);
+  // The lamp of the tests must not say something old. Edits are events; what a command changed has to be looked for, and only while the lamp would still claim something.
+  let look = Promise.resolve(), tested = null, files = null; // tested: which run the picture of the files belongs to
+  const watchTests = (e) => {
+    const now = s().trip.tests; if (!now || now.old || !/^(tool\.(end|error)|spell\.end|prompt|turn\.end)$/.test(e.type)) return;
+    look = look.then(async () => {
+      const t = s().trip.tests; if (closed || !t || t.old) return; const seen = await filesNow(cwd); if (tested !== t) { tested = t; files = seen; if (seen) return; }
+      else if (!(await changedSince(files, seen))) return;
+      if (!closed && s().trip.tests === t && (seen || e.id !== t.id)) emit({ type: "trip", tests: { ...t, old: true } });
+    }).catch(() => {});
+  };
   const emit = (e) => {
-    if ((e.type === "prompt" || e.type === "turn.start") && !s().working) tally = { at: Date.now(), files: new Set(), added: 0, removed: 0 };
-    if (tally && e.type === "diff" && s().working) { tally.files.add(e.file); tally.added += e.added ?? 0; tally.removed += e.removed ?? 0; }
-    if (tally && e.type === "turn.end") { e = { ...e, seconds: Math.round((Date.now() - tally.at) / 1000), files: tally.files.size, added: tally.added, removed: tally.removed }; tally = null; }
+    e = marked(e, cwd);
+    if ((e.type === "prompt" || e.type === "turn.start") && !s().working) tally = { files: new Set(), added: 0, removed: 0 };
+    if (tally && e.type === "diff" && !e.shown && s().working) { tally.files.add(e.file); tally.added += e.added ?? 0; tally.removed += e.removed ?? 0; }
+    if (tally && e.type === "turn.end") { e = { ...e, seconds: Math.round(ranOf(s().trip) / 1000), files: tally.files.size, added: tally.added, removed: tally.removed }; tally = null; }
     game.send(e);
     if (LOGGED.has(e.type) && e.unsent === undefined) log = [...log.slice(-239), e];
-    broadcast([e]);
+    broadcast([e]); watchTests(e);
     // The pull request of this branch: the one the agent opened here, and what it did with it since.
     const [, number, did] = (e.type === "ship" && e.kind === "pr" && /#(\d+) (\w+)/.exec(e.text)) || [], state = { created: "open", ready: "open", reopened: "open", merged: "merged", closed: "closed" }[did];
     if (state && (did === "created" || s().session.pr?.number === +number)) { const had = s().session.pr, url = e.url ?? (had?.number === +number ? had.url : undefined); emit({ type: "session", pr: { number: +number, state, ...(url && { url }) } }); }
@@ -92,7 +106,7 @@ export function createStage({ cwd, agent, broadcast, history = [] }) {
   const shell = ({ text }, env) => {
     const id = randomUUID(); let seen = 0;
     tell(randomUUID(), { text: `! ${text}`, images: [] });
-    emit({ type: "tool", id, name: "Bash", detail: text });
+    emit({ type: "tool", id, name: "Bash", detail: text, own: true });
     const job = runShell({ command: text, cwd, env, onLine: (line) => { if (!closed && Date.now() - seen > 400) { seen = Date.now(); emit({ type: "tool.progress", id, line }); } } });
     return { stop: job.stop, done: job.done.then((r) => {
       if (closed || r.stopped) return null;
@@ -157,7 +171,7 @@ export function createStage({ cwd, agent, broadcast, history = [] }) {
         const { stdout } = await run("git", ["diff", "HEAD", "--no-color", "--no-ext-diff", "--no-textconv", "--unified=0", "--src-prefix=a/", "--dst-prefix=b/"], { cwd, maxBuffer: 32 * 1024 * 1024 });
         const files = gitDiffs(stdout);
         if (!files.length) return say("No uncommitted changes in tracked files.");
-        for (const f of files.slice(0, 12)) emit({ type: "diff", ...f });
+        for (const f of files.slice(0, 12)) emit({ type: "diff", ...f, shown: true });
         if (files.length > 12) say(`${files.length - 12} more files changed.`);
       } catch { say("There is no git history here to compare with."); }
     },
@@ -171,7 +185,7 @@ export function createStage({ cwd, agent, broadcast, history = [] }) {
     s, emit, notice, say, tell, shell, wait, withdraw, rate, readBranch, actions, tooLate,
     full: (id) => { const first = waiting[0]; return first && first.event.id === id ? first.full?.() ?? null : null; },
     get closed() { return closed; },
-    forget() { log = []; },
+    forget() { log = []; s().trip = createTrip(); },
     // Adds to the present loadout only what really changed.
     loadout(e) {
       const changes = Object.entries(e).filter(([k, v]) => v !== undefined && s().loadout[k] !== v);
@@ -199,7 +213,7 @@ export function createStage({ cwd, agent, broadcast, history = [] }) {
         ...now.minions.values(), ...now.spells.values(), ...now.queue.map((text) => ({ type: "queue", text })),
         ...(now.suggest ? [{ type: "suggest", text: now.suggest }] : []), ...(now.resting ? [{ type: "rest.start" }] : []), ...(now.thinking ? [{ type: "thinking", on: true }] : []),
         ...(now.stream ? [{ type: "text.stream", ...now.stream }] : []), ...[now.gate, now.plan, now.ask, now.form, now.link].filter(Boolean),
-        { type: "connection", state: now.connection },
+        tripEvent(now.trip), { type: "connection", state: now.connection },
       ];
     },
     end(detail, unread = []) {

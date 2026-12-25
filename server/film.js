@@ -14,6 +14,10 @@ import { readdir, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, dirname, extname, isAbsolute, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
+import { kindOf } from "../src/core.js";
+import { isTest } from "./tests.js";
+
+export { isTest };
 
 export class FilmError extends Error {}
 const QUIET = 120_000, MOST = 26, LEAST = 20, PIECE = 0.4, ROWS = 14.2, FULL = 15.4, END = 10.9, CLIMB = 3.5; // ms without a new line until a session counts as finished; the longest and shortest film without its last picture, in seconds; seconds from one piece to the next; how high the stack may grow, and how high it stands when the goal is reached; seconds for the end; rows that can fall in a second
@@ -21,12 +25,6 @@ const KIND = { Read: "Read", Grep: "Grep", Glob: "Glob", LS: "Glob", NotebookRea
 const SILENT = new Set(["AskUserQuestion", "ExitPlanMode", "EnterPlanMode", "TodoWrite", "TaskCreate", "TaskUpdate", "TaskList", "TaskGet", "ToolSearch"]); // notes to itself, and questions to the person: no work
 const ENDINGS = new Set("c cc cpp cs css go h hpp html java js json jsx kt lua md mjs php py rb rs scala scss sh sql svelte swift toml ts tsx txt vue xml yaml yml zig".split(" "));
 const LEVELS = new Set(["low", "medium", "high", "xhigh", "max"]), FAMILY = /\b(opus|sonnet|haiku|fable)\b/i;
-// A test command, and nothing behind it whose result would be taken for that of the tests
-const TEST = /^(?:\S+=\S+ +)*(?:npx |bunx |pnpm exec |yarn |uv run |poetry run |python3? -m |bundle exec )?(?:(?:npm|pnpm|yarn|bun|deno)(?: run)? (?:test|t)\b|(?:vitest|jest|mocha|ava|pytest|tox|rspec|phpunit|ctest|playwright test|node --test|cargo (?:test|nextest)|go test|dotnet test|swift test|mix test|make (?:test|check)|(?:\.\/)?(?:mvnw?|gradlew?)(?: \S+)* test)\b)/;
-export const isTest = (command) => {
-  const parts = String(command).trim().split(/\s*&&\s*/), last = parts.at(-1).replace(/\s*(?:2>&1|&?>+\s*[^\s|;&]+)/g, "").trim();
-  return TEST.test(last) && !/[|;&\n]/.test(last) && parts.slice(0, -1).every((p) => /^(cd|export|source|\.) [^|;&\n]*$/.test(p));
-};
 
 const home = () => process.env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude");
 /** The file of a session. */
@@ -46,7 +44,7 @@ const rows = async function* (path) { let n = 0, bad = 0; for await (const line 
 const textOf = (content) => (typeof content === "string" ? content : content.map((p) => (p.type === "text" ? p.text : "")).join("\n")).replace(/<system-reminder>.*?<\/system-reminder>/gs, "").trim();
 
 /** One file as steps with their times. files: names that were given a number already, shared by the agent and its subagents. */
-async function read(path, files) {
+async function read(path, files, scripts) {
   const steps = [], calls = new Map(), known = new Set(); let timeless = 0, model = null, effort = null;
   const fileOf = (name) => { if (typeof name !== "string" || !name) return null; if (!files.has(name)) files.set(name, { n: files.size + 1, changed: false }); return name; };
   for await (const d of rows(path)) {
@@ -54,7 +52,7 @@ async function read(path, files) {
     if (d.type === "assistant" && Array.isArray(m?.content)) {
       if (Number.isNaN(at)) { timeless++; continue; } if (m.model && m.model !== "<synthetic>") model = FAMILY.exec(m.model)?.[1] ?? model; if (LEVELS.has(d.effort)) effort = d.effort;
       const u = m.usage, tokens = u ? (u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) : 0; if (tokens) steps.push({ at, k: "size", tokens });
-      for (const p of m.content) if (p.type === "tool_use" && p.id && p.name && !known.has(p.id)) { known.add(p.id); if (SILENT.has(p.name)) continue; const kind = KIND[p.name] ?? "Tool", c = { at, k: "call", kind, file: fileOf(p.input?.file_path ?? p.input?.notebook_path), test: kind === "Bash" && !p.input?.run_in_background && isTest(p.input?.command), end: null, ok: null }; calls.set(p.id, c); steps.push(c); }
+      for (const p of m.content) if (p.type === "tool_use" && p.id && p.name && !known.has(p.id)) { known.add(p.id); if (SILENT.has(p.name)) continue; const kind = KIND[p.name] ?? "Tool", c = { at, k: "call", kind, file: fileOf(p.input?.file_path ?? p.input?.notebook_path), test: kind === "Bash" && !p.input?.run_in_background && isTest(p.input?.command, scripts), sort: kindOf(p.name), apart: kind === "Agent" || p.name === "SubagentHandback" || !!p.input?.run_in_background, id: p.id, end: null, ok: null }; calls.set(p.id, c); steps.push(c); }
       steps.push({ at, k: "alive" });
     } else if (d.type === "user" && m && m.content !== undefined) {
       if (Number.isNaN(at)) { timeless++; continue; } if (d.isCompactSummary) continue; const parts = Array.isArray(m.content) ? m.content : [];
@@ -75,12 +73,12 @@ async function read(path, files) {
 const worked = (steps) => { let sum = 0, from = null, last = null; for (const s of steps) { if (s.k === "prompt") { if (from !== null) sum += last - from; from = s.at; } last = Math.max(last ?? s.at, s.at); } return from === null ? 0 : sum + last - from; };
 
 /** Everything the film may know. */
-export async function readSession(path) {
-  const files = new Map(), { steps, model, effort } = await read(path, files), prompts = steps.filter((s) => s.k === "prompt"), calls = steps.filter((s) => s.k === "call");
+export async function readSession(path, scripts = []) {
+  const files = new Map(), { steps, model, effort } = await read(path, files, scripts), prompts = steps.filter((s) => s.k === "prompt"), calls = steps.filter((s) => s.k === "call");
   if (!prompts.length || !calls.length) throw new FilmError(prompts.length ? "Nothing to film: in this session the agent used no tool." : "No message of a person was found in this file. Either it is not a Claude Code session, or its format is a new one that is not understood here.");
   if (calls.length > 3 && !calls.some((c) => c.end !== null)) throw new FilmError("The results of the tool calls were not found in this file. Its format is a new one that is not understood here.");
   const folder = join(dirname(path), basename(path, ".jsonl"), "subagents"), agents = [];
-  for (const f of (await readdir(folder).catch(() => [])).filter((f) => /^agent-.*\.jsonl$/.test(f)).sort()) { const one = await read(join(folder, f), files).catch(() => null), mine = one?.steps.filter((s) => s.k === "call") ?? []; if (mine.length) agents.push({ at: one.steps[0].at, to: one.steps.at(-1).at, calls: mine, model: one.model }); }
+  for (const f of (await readdir(folder).catch(() => [])).filter((f) => /^agent-.*\.jsonl$/.test(f)).sort()) { const one = await read(join(folder, f), files, scripts).catch(() => null), mine = one?.steps.filter((s) => s.k === "call") ?? []; if (mine.length) agents.push({ at: one.steps[0].at, to: one.steps.at(-1).at, calls: mine, model: one.model }); }
   agents.sort((a, b) => a.at - b.at);
   const edits = [...calls, ...agents.flatMap((a) => a.calls)].filter((c) => c.ok && EDIT.has(c.kind)), sure = edits.every((c) => c.plus !== undefined), sum = (k) => (sure ? edits.reduce((n, c) => n + (c[k] ?? 0), 0) : null);
   return { steps, agents, files, model, effort, counts: { added: sum("plus"), removed: sum("minus"), calls: calls.length + agents.reduce((n, a) => n + a.calls.length, 0), files: [...files.values()].filter((f) => f.changed).length, agents: agents.length, messages: prompts.length, seconds: Math.round(worked(steps) / 1000) } };
