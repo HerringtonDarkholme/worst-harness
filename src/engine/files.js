@@ -4,6 +4,7 @@
 //   await files.bytes("a/x-1f.glb")   one of these, for the module that the build puts in the place of a model
 //   files.show(el)                    where the way so far is drawn: an element with the property --done, 0 to 1
 //   files.ahead("tree", () => "abyss")soon, in a quiet moment and only on a good line: what the one needs that may come next, then what this theme needs later, except music
+//   files.until = async (what) => {}  a page that pays for every byte says here when that may begin: "next" for the next theme, "later" for the rest of this one (website/src/agent.js)
 import { unpack } from "./pack.js";
 const SOUND = /\.(ogg|opus|m4a|mp3)$/; // music is read piece by piece by the theme, when it is heard: eleven megabytes for a visit of a minute, or for a visit without sound, would be for nothing
 const TRIES = [0, 600, 2000], QUIET = 3000, FAST = 1.2e6, SILENT = 20000; // ms before each try, ms before anything is read ahead, bytes a second below which it is not, ms without a single byte after which a try is given up
@@ -29,7 +30,7 @@ export function createFiles(LIST, { get = (...a) => globalThis.fetch(...a), fits
   };
   const draw = (v) => { for (const el of shown) el.style.setProperty("--done", v.toFixed(4)); };
   const files = {
-    list: LIST, sizes, /** Bytes that are still to be read. */ left: (theme) => first(theme).reduce((n, [u, size]) => n + (have.has(u) ? 0 : size), 0),
+    list: LIST, sizes, until: null, /** Bytes that are still to be read. */ left: (theme) => first(theme).reduce((n, [u, size]) => n + (have.has(u) ? 0 : size), 0),
     show(el) { if (el) { shown.add(el); el.style.setProperty("--done", 0); } return () => shown.delete(el); },
     need(theme, told = () => {}, more) {
       if (!more) asked++; if (!coming.has(theme)) {
@@ -44,9 +45,10 @@ export function createFiles(LIST, { get = (...a) => globalThis.fetch(...a), fits
     /** A line that is paid by the megabyte or slow is left alone, and so is the server on this computer. */
     get quick() { const c = globalThis.navigator?.connection; return !files.local && !c?.saveData && !/cellular|2g|3g/.test(`${c?.type} ${c?.effectiveType}`) && speed >= FAST; },
     async ahead(now, which) {
-      const turn = ++asked; await wait(QUIET); await new Promise((r) => (globalThis.requestIdleCallback ?? setTimeout)(r)); if (turn !== asked || !files.quick) return; const stop = new AbortController(), over = () => { if (turn !== asked) stop.abort(); };
+      const turn = ++asked; await wait(QUIET); await new Promise((r) => (globalThis.requestIdleCallback ?? setTimeout)(r)); if (turn !== asked || !files.quick) return; if (files.until) { await files.until("next"); if (turn !== asked) return; } const stop = new AbortController(), over = () => { if (turn !== asked) stop.abort(); };
       // The next theme first, as one piece: a press in the middle of it waits for the rest instead of beginning anew. Its code is also read by the browser, but it does not run yet
       const next = which(); if (next) { await files.need(next, undefined, { priority: "low" }).catch(() => {}); if (globalThis.document) for (const [u] of first(next)) if (/\.js$/.test(u) && !document.head.querySelector(`link[href="${u}"]`)) document.head.append(Object.assign(document.createElement("link"), { rel: "modulepreload", href: u })); }
+      if (files.until) { await files.until("later"); if (turn !== asked) return; }
       for (const [u, s] of (LIST[now] ?? []).filter(([u, , when]) => when === "later" && !SOUND.test(u))) { while (globalThis.document?.hidden) await wait(2000); if (have.has(u) || turn !== asked) continue; await read(u, s, over, { priority: "low", signal: stop.signal }).catch(() => {}); }
     },
   };

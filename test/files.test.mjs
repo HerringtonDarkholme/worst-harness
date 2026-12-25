@@ -21,3 +21,8 @@ test("a line that says nothing any more is given up, and tried again", async () 
   let n = 0; const dead = (signal) => new Response(new ReadableStream({ start(c) { c.enqueue(new Uint8Array(4)); signal.addEventListener("abort", () => c.error(signal.reason)); } })), f = createFiles({ one: [["c/x-1.js", 9]] }, { fits, silent: 60, get: async (u, { signal }) => (n++ ? new Response(new Uint8Array(9)) : dead(signal)) });
   await f.need("one"); assert.equal(n, 2); await assert.rejects(createFiles({ one: [["c/x-1.js", 9]] }, { fits, silent: 30, get: (u, { signal }) => new Promise((_, no) => signal.addEventListener("abort", () => no(signal.reason))) }).need("one"), /x\.js could not be read \(no answer\)/);
 });
+test("a page that pays for every byte says when something may be read ahead", async () => {
+  const l = line({}), f = createFiles({ one: [["a/x-1.webp", 10], ["a/y-1.webp", 10, "later"]], two: [["a/z-1.webp", 10]] }, { get: async (u) => (asked.push(u), new Response(new Uint8Array(10))), fits }), asked = [], may = {}, tick = (ms = 20) => new Promise((r) => setTimeout(r, ms));
+  Object.defineProperty(f, "quick", { value: true }); f.until = (what) => new Promise((yes) => { may[what] = yes; }); f.ahead("one", () => "two"); await tick(3200); assert.deepEqual(asked, []); may.next(); await tick(); assert.deepEqual(asked, ["a/z-1.webp"]); may.later(); await tick(); assert.deepEqual(asked, ["a/z-1.webp", "a/y-1.webp"]);
+  f.ahead("one", () => "two"); await tick(3200); f.need("one"); await tick(); may.next(); await tick(); assert.deepEqual(asked, ["a/z-1.webp", "a/y-1.webp", "a/x-1.webp"], "somebody has gone on meanwhile, so that call is over");
+});

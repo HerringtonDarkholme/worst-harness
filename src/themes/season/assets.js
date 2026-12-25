@@ -1,5 +1,6 @@
 // Pictures are read away from the main thread, so that nothing stands still. The ones on the first screen come first; the others follow one at a time.
 import * as THREE from "three";
+import { files } from "../../engine/files.js";
 import cgDusk from "../../../assets/season/cg-dusk.webp";
 import cgFinale1 from "../../../assets/season/cg-finale-1.webp";
 import cgFinale from "../../../assets/season/cg-finale.webp";
@@ -72,7 +73,7 @@ export async function loadPictures() {
   const have = new Map(), coming = new Map(); await Promise.all(FIRST.map(async (n) => have.set(n, await read(n)))); let gone = false;
   return {
     get: (name) => have.get(name) ?? null, size: (name) => { const i = have.get(name)?.image; return i ? [i.width, i.height] : [1672, 941]; },
-    async later(renderer) { for (const n of LATER) { if (gone) return; const t = await read(n); await new Promise((r) => (window.skin?.paused ? r() : requestAnimationFrame(() => setTimeout(r)))); if (gone) return; renderer.initTexture(t); have.set(n, t); } },
+    async later(renderer) { await files?.until?.("later"); for (const n of LATER) { if (gone) return; const t = await read(n); await new Promise((r) => (window.skin?.paused ? r() : requestAnimationFrame(() => setTimeout(r)))); if (gone) return; renderer.initTexture(t); have.set(n, t); } },
     /** One of the pictures that are not read at the start. It is on the chip when the promise ends; null when the theme was left meanwhile. */
     bring(name, renderer) { if (have.has(name)) return Promise.resolve(have.get(name)); if (!coming.has(name)) coming.set(name, read(name).then((t) => { coming.delete(name); if (gone) { t.dispose(); t.image?.close?.(); return null; } renderer.initTexture(t); have.set(name, t); return t; })); return coming.get(name); },
     /** Lets go of one that is not needed for now. */ drop(name) { const t = have.get(name); if (t) { have.delete(name); t.dispose(); t.image?.close?.(); } }, get names() { return [...have.keys()]; },

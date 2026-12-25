@@ -19,7 +19,7 @@ Name and command come from the `package.json` of the project (`name`, `subtitle`
 - **Nothing that is typed gets lost.** The terminal has the keys until Enter, also while the world is loaded behind it. What is typed after Enter is kept and handed over as soon as the world has begun. Earlier than that a space would be its start key and vanish.
 - **Sessions without an end, by chance.** Invented projects, names, files and numbers. `?seed=7` always plays the same.
 - **It never claims what did not happen.** No file is changed before it was read. "Passes" is said only after a run that came after the last fix. After a No the answer says that it is not proven.
-- The agent has no name of its own here ("Message the agent"). Nothing is measured.
+- The agent has no name of its own here ("Message the agent"). On Vercel the page counts visits (`VISITS=1`, `website/visits.js`), nothing else; asked about it, the agent says so. The npm package measures nothing, and `test/unmeasured.test.mjs` looks into its finished page.
 
 ## What is set in `website/place.json`
 
@@ -44,6 +44,28 @@ The sources are in `website/`. The npm package does not take them along (`files`
     TOOLS=<...> node check/final.mjs     one of the checks in a real browser; TOOLS is a file beside a node_modules that has puppeteer-core
 
 Git does not have the two films (`loops/phone.mp4`, `loops/car.mp4`, and a first picture of each). Without them the build says so, and the page is not fit for the public. `check/tallfilm.mjs` and `check/tallfilm.sh` make the one for telephones from a finished build, `check/loops.mjs` the other. `FILMS=<folder>` takes them from somewhere else.
+
+## On Vercel
+
+The steps are in `concepts/release/website.md`. The build writes `out/vercel.json` (from `website/host.mjs`), and `serve.mjs` sends the same headers from that file. It never sends parts of a file, so that nothing here relies on them.
+
+- Files with a hash in the name (`a/`, `c/`) are kept for ever, all others are asked for again each time.
+- A world is fetched ahead only for people who are likely to change: their pointer came near the switch, they have changed before, or they have stayed 45 s and pressed something. The rest of the pictures of the world they are in waits for that too.
+- Rare Chinese and Japanese letters are left out here; a face of the system draws them. The program has them in files of their own and reads them when they are needed.
+- 16 pictures are packed again for the website (`website/smaller.json`). One that has changed since then is left as it is.
+
+What a visitor loads (25 December 2026, `check/bytes.mjs`, empty store, 50 Mbit/s, the same order of worlds):
+
+| Up to here, in all | Before | Now |
+|---|---|---|
+| Night Shift, one can type | 10.6 MB, 92 requests | 3.9 MB, 38 requests |
+| After a minute without a hand on it | 10.9 MB | 3.9 MB |
+| After one change (The Tree) and 25 s there | 21.2 MB | 20.5 MB |
+| After four changes (The Tree, Encore, Falling Blocks, Tiny Town) | 27.7 MB, 242 requests | 26.3 MB, 244 requests |
+
+From the press to the next world: 0.02 to 0.05 s as before, except the first change of somebody who goes straight to the switch: 0.37 s. Nothing is loaded twice. Music comes only with the sound on. 100 GB a month are about 25,000 visitors who only look at Night Shift, or 3,800 who see five worlds.
+
+The whole page: 94.2 MB in 616 files. Pictures 41, music and sounds 31, models 7, code 6, letters 5, the two short films 4.
 
 ## Tested
 

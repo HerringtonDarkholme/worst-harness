@@ -1,0 +1,18 @@
+// Some pictures of the project are finer than anyone can see. For the website they are packed once more, with the quality that stands in smaller.json beside the hash of the picture; the ones of the project stay as they are.
+// Only those are in the list that keep their faint structure too (grain of wood, haze, feathers): each was measured and looked at beside the old one. Needs cwebp and dwebp; without them the page is simply larger.
+//   node smaller.mjs <picture> <quality> <to>      one picture, to look at
+import { execFileSync } from "node:child_process"; import { createHash } from "node:crypto"; import { existsSync } from "node:fs"; import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises"; import { dirname, resolve } from "node:path"; import { fileURLToPath } from "node:url";
+const HERE = dirname(fileURLToPath(import.meta.url)), KEEP = resolve(HERE, ".smaller"); // what was packed before, by the hash of the picture
+export const parts = (b) => { const l = []; for (let i = 12; i < b.length - 7;) { const n = b.readUInt32LE(i + 4); l.push([b.toString("latin1", i, i + 4), b.subarray(i + 8, i + 8 + n)]); i += 8 + n + (n & 1); } return l; };
+export const whole = (l) => { const body = Buffer.concat(l.map(([name, d]) => { const h = Buffer.alloc(8); h.write(name, 0, "latin1"); h.writeUInt32LE(d.length, 4); return Buffer.concat([h, d, Buffer.alloc(d.length & 1)]); })), head = Buffer.alloc(12); head.write("RIFF", 0); head.writeUInt32LE(body.length + 4, 4); head.write("WEBP", 8); return Buffer.concat([head, body]); };
+/** The colours are packed again; the outline (ALPH) stays as it is, bit for bit. */
+async function pack(file, quality) {
+  const old = await readFile(file), name = `${createHash("sha256").update(old).digest("hex").slice(0, 24)}-${quality}`, kept = resolve(KEEP, `${name}.webp`); if (existsSync(kept)) return kept; await mkdir(KEEP, { recursive: true }); const png = resolve(KEEP, `${name}.png`), some = resolve(KEEP, `${name}.part`);
+  try { execFileSync("dwebp", ["-quiet", file, "-o", png]); execFileSync("nice", ["cwebp", "-quiet", "-m", "6", "-q", `${quality}`, "-sharp_yuv", "-exact", "-noalpha", png, "-o", some]); const colours = parts(await readFile(some)).find(([n]) => n === "VP8 "), l = parts(old); if (!l.some(([n]) => n === "VP8 ")) throw new Error(`${file} has no colours that could be packed again`); await writeFile(kept, whole(l.map((p) => (p[0] === "VP8 " ? colours : p)))); return kept; } finally { await rm(png, { force: true }); await rm(some, { force: true }); }
+}
+/** Packs the pictures of the list in this folder. Says how many bytes that saved. */
+export async function smaller(folder) {
+  try { execFileSync("cwebp", ["-version"]); execFileSync("dwebp", ["-version"]); } catch { console.warn("cwebp and dwebp are not on this computer: the pictures stay as large as they are."); return 0; }
+  let saved = 0; for (const [file, [quality, seen]] of Object.entries(JSON.parse(await readFile(resolve(HERE, "smaller.json"), "utf8")))) { const path = resolve(folder, file), old = await readFile(path).catch(() => null); if (!old || !createHash("sha256").update(old).digest("hex").startsWith(seen)) continue; /* another picture than the one that was looked at: it stays as it is, and nothing is packed twice */ const was = old.length, now = await pack(path, quality), size = (await readFile(now)).length; if (size < was) { await rm(path); /* a copy may share its place on the disk with the project */ await copyFile(now, path); saved += was - size; } } return saved;
+}
+if (process.argv[1] === fileURLToPath(import.meta.url)) await copyFile(await pack(resolve(process.argv[2]), +process.argv[3]), resolve(process.argv[4]));
