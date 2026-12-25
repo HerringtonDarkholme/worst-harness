@@ -7,10 +7,11 @@ import { LABEL, onFonts, TEXT } from "../../engine/fonts.js";
 import { createText } from "../../engine/text.js";
 import { clamp, cutTo, ease, inside, INK, label, span } from "./paper.js";
 import { swap } from "./swap.js";
+import { answer } from "./mark.js";
 
 export const BLACK = "#040302", RED = "#4c0b02", TEAL = "#021a20", MOSS = "#0c2a08", GREY = "#1b1712";
 // warn and bad stand on the brown planks (what is risky about a request, why a call failed), so they are light. A notice of the same kind stands on the pale rock: there it takes the place of `ok`, in dark red, and `ok` is written like a remark (ROCK).
-export const COLORS = { you: RED, say: BLACK, tool: GREY, dim: GREY, ask: RED, option: BLACK, code: TEAL, warn: "#ffe79a", ok: RED, add: "#c4f79a", bad: "#ffe0d8", cut: "#ffc4b8" }, MARKS = { ground: "rgba(60,48,30,.08)", chip: "rgba(60,48,30,.08)", head: RED, strong: BLACK, link: "#0a1f4a", quote: GREY, line: GREY, key: RED, str: MOSS, num: "#0a1f4a", rem: GREY, bold: 700, code: 500 }, ROCK = { warn: "ok", bad: "ok", ok: "dim" };
+export const COLORS = { you: RED, say: BLACK, tool: GREY, dim: GREY, ask: RED, option: BLACK, code: TEAL, warn: "#ffe79a", ok: RED, add: "#c4f79a", bad: "#ffe0d8", cut: "#ffc4b8" }, MARKS = { ground: "rgba(60,48,30,.08)", chip: "rgba(60,48,30,.08)", head: RED, strong: BLACK, link: "#0a1f4a", quote: GREY, line: GREY, key: RED, str: MOSS, num: "#0a1f4a", rem: GREY, bold: 700, code: 500, answer }, ROCK = { warn: "ok", bad: "ok", ok: "dim" };
 const grain = (i, j) => { const s = Math.sin(i * 12.9898 + j * 78.233) * 43758.5453; return s - Math.floor(s); };
 /** A plank under a tool call: its pixels are as large as those of the blocks */
 const plank = (g, { x: x0, top, right, lh, px, edge, state, first, last, on, kind, call }) => {
@@ -41,8 +42,7 @@ export function createBoard({ renderer, stage, ratio }) {
     ...Object.fromEntries(["add", "drop", "stream", "call", "settle"].map((n) => [n, talk(n)])), ...Object.fromEntries(["redraw", "write"].map((n) => [n, both(n)])),
     note(t) { note = t; both("note")(t); }, compose(a, b) { mark = [a, b]; both("compose")(a, b); }, clear() { own.clear(); }, quiet(keep) { own.quiet(keep); }, keep: () => own.keep(), restore(k) { own.restore(k); }, bring(what) { front.bring(what); }, dispose() { offFonts(); own.dispose(); guest?.dispose(); },
     menu(items, at, text) { const lit = !!menus(items, at, text); listing = !lit && (items.length > 0 || !!text); advice = lit ? text ?? "" : ""; if (lit) both("menu")([], 0, ""); else both("menu")(items, at, text); },
-    /** From where to where a line stands that can be pressed: is(control) says which one. Null when it is not in sight. */
-    span(is) { if (!seen || !area) return null; let a = -1, b = -1; const step = px * 0.4, x = area[0] + (area[2] - area[0]) * 0.06; for (let y = limit[0]; y < limit[1]; y += step) if (is(board.pick(x, y))) { if (a < 0) a = y; b = y + step; } return a < 0 ? null : [a, b]; }, unfold: (id, cell) => front.unfold(id, cell), leap: (by) => front.leap(by), scroll: (by) => front.scroll(by),
+    unfold: (id, cell) => front.unfold(id, cell), leap: (by) => front.leap(by), scroll: (by) => front.scroll(by), light: (what) => front.light(what),
     set away(on) { own.away = on; if (guest) guest.away = on; }, set only(what) { own.only = what; if (guest) guest.only = what; }, set fold(n) { own.fold = n; if (guest) guest.fold = n; },
     /** Another conversation in the same place, or with false the main one again. */
     turn(on) { if (on && !guest) guest = framed(createSlate()); const to = on ? guest : own; if (to === front) return; const [from, at] = front.caret; to.write(front.prompt, at, from); front = to; gone = 0; },
@@ -55,10 +55,9 @@ export function createBoard({ renderer, stage, ratio }) {
     /** The words are at most so wide, in pixels of the window; code, tables and tool calls take the whole width */ set column(v) { const n = Math.round(v * Math.max(1.25, ratio())) - 74; own.column = n; if (guest) guest.column = n; }, get letter() { return letter; },
     zoom: 1, foot: false, get letters() { return area ? (area[2] - area[0] - 74 / Math.max(1.25, ratio())) / (letter * px) : 0; }, get size() { return px; }, get area() { return area; }, rows: (text, size, mono) => { const n = Math.max(20, (area[2] - area[0] - 60) / (size * (mono ? 0.52 : letter))); return String(text ?? "").split("\n").reduce((k, l) => k + Math.max(1, Math.ceil(l.length / n)), 0); },
     pick(x, y) { if (!inside(seen, x, y) || y < limit[0] || y > limit[1] || !front.mesh.visible) return null; const uv = { x: (x - seen[0]) / (seen[2] - seen[0]), y: (y - seen[1]) / (seen[3] - seen[1]) }; return front.pick({ intersectObject: () => [{ uv }] }); },
-    update(dt, { idle, shown = 1, still = false, lit = null }) {
+    update(dt, { idle, shown = 1, still = false }) {
       gone = still ? 1 : Math.min(1, gone + dt / 0.3); for (const t of [own, guest]) if (t) { t.mesh.visible = t === front && shown * gone > 0.01 && !!area; t.mesh.material.opacity = 1; } front.update(dt, 0, idle, board.zoom); if (!area) return; const r = ratio(), free = (1 - front.area.top) * (area[3] - area[1]) - px * 1.42 * 0.95; rise = Math.max(0, Math.round(free * r) / r); /* the words begin at the top of the rock, and the next line comes under them */
       seen = [area[0], area[1] - rise, area[2], area[3] - rise]; const [W, H] = stage.size, u = stage.words, [x0, y1] = stage.wallOf(seen[0], seen[1]), [x1, y0] = stage.wallOf(seen[2], seen[3]); u.area.value.set(x0, y0, x1, y1); u.clip.value.set(stage.wallOf(0, limit[1])[1], stage.wallOf(0, limit[0] - 2)[1]); u.tex.value = front.mesh.material.map; u.alpha.value = shown * gone;
-      if (lit) { const a = stage.wallOf(0, lit[0])[1], b = stage.wallOf(0, lit[1])[1]; u.lit.value.set(x0 + 0.02, Math.min(a, b), x1, Math.max(a, b)); } else u.lit.value.set(0, 0, 0, 0);
       eye.right = W; eye.top = H; eye.updateProjectionMatrix(); const m = front.mesh; m.position.set((seen[0] + seen[2]) / 2, H - (seen[1] + seen[3]) / 2, 0); m.scale.set(seen[2] - seen[0], seen[3] - seen[1], 1); m.updateMatrixWorld();
     },
     /** Before the picture is drawn: new words go to the chip */ send() { if (front.mesh.visible) front.mesh.onBeforeRender(renderer, null, eye); },

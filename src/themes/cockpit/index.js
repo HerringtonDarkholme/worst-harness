@@ -33,6 +33,7 @@ import { swap } from "./swap.js";
 import { createTraffic } from "./traffic.js";
 import { createTruck } from "./truck.js";
 import { createTunnel } from "./tunnel.js";
+import { answer } from "./mark.js";
 
 let cabin = null; export const prepare = async () => { cabin = await loadCabin(cabinModel); }; // read before the first frame, and again for another visit: the car moves its parts
 const V = (x, y, z) => new THREE.Vector3(x, y, z), { clamp, lerp } = THREE.MathUtils, damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
@@ -45,7 +46,7 @@ export async function mount({ root, game }) { // in pieces: see engine/breath.js
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" }); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.25; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.domElement.setAttribute("aria-hidden", "true"); root.append(renderer.domElement);
   const input = document.createElement("textarea"); input.id = "prompt"; input.setAttribute("aria-label", "Message the agent"); input.spellcheck = false; const live = document.createElement("div"); live.className = "transcript"; live.setAttribute("aria-live", "polite"); root.append(input, live);
   await breath(); const env = cabinEnvironment(renderer), outRT = target(2, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), rearRT = target(2); rearRT.setSize(852, 190);
-  await breath(); const out = await buildExterior(env); await breath(); const car = buildInterior(env, outRT.texture, rearRT.texture, cabin), lines = (down) => createText({ swap, page: [2600, down], marks: { strong: "#e8dcc6" } }), /* heavy letters shine more: a step darker they are as bright as the others */ glass = createPair({ own: lines(PAGE), guest: () => lines(PAGE - 130), add: (m) => car.scene.add(m) }), heading = createHeading(); car.scene.add(heading.mesh);
+  await breath(); const out = await buildExterior(env); await breath(); const car = buildInterior(env, outRT.texture, rearRT.texture, cabin), lines = (down) => createText({ swap, page: [2600, down], marks: { strong: "#e8dcc6", answer } }), /* heavy letters shine more: a step darker they are as bright as the others */ glass = createPair({ own: lines(PAGE), guest: () => lines(PAGE - 130), add: (m) => car.scene.add(m) }), heading = createHeading(); car.scene.add(heading.mesh);
   Object.defineProperty(glass, "update", { configurable: true, writable: true, enumerable: true, value: (...a) => (glass.visiting ? glass.guest : glass.own).update(...a) }); // of its own, not passed on: so the guard finds it, and the words get their turn also when a frame breaks off before them
    car.offer(game.state.choices, game.state.loadout); out.addBonnet(cabin.bonnet);
   await breath(); const traffic = createTraffic(out), { me } = traffic, tell = (type, more) => sound.event({ type, ...more }); await breath(); const signals = createSignals({ out, sound: tell, calm }), { ramp } = signals, casts = createCasts({ rig: out.rig, traffic });

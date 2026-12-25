@@ -27,6 +27,7 @@ import { buildPane } from "./pane.js";
 import { score, story } from "./score.js";
 import { swap } from "./swap.js";
 import { createSurface } from "./surface.js";
+import { answer } from "./mark.js";
 
 const SEA = [0.05, 0.3, 0.6]; // the sea the bridge was rendered with (light.py), linear
 
@@ -42,7 +43,7 @@ export function mount({ root, game }) {
   root.innerHTML = `<div class="live" aria-live="polite"></div><textarea class="prompt" aria-label="Message to the agent" spellcheck="false" autocomplete="off"></textarea>`;
   const live = root.querySelector(".live"), input = root.querySelector("textarea"); for (const [el, css] of [[live, "position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"], [input, "position:absolute;left:0;bottom:0;width:1px;height:1px;opacity:0;border:0;padding:0;resize:none"]]) el.style.cssText = css;
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" }); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1; root.prepend(renderer.domElement); renderer.domElement.style.cssText = "display:block;width:100%;height:100%";
-  const stage = new THREE.Scene(), front = buildFront(stage), bridge = buildBridge(renderer, kit, front.gleam), water = createOcean({ renderer, lift: 5.6, back: 13 }), letters = (down) => createText({ swap, colors: INK, panel: { fill: "rgba(0,9,20,.6)", tag: "#0d4a63", name: "#b9f1ff", text: "#dcebf0", note: "#b4ccd6", skill: ["#8fd9b6", "#04231c"] }, size: [60, 52], page: [2600, down], halo: "rgba(0,14,32,.95)", dark: [0.001, 0.012, 0.03], glow: 1, fade: [0.7, 0.9] }), glass = createPair({ own: letters(PAGE), guest: () => letters(PAGE - LINE), add: (m) => bridge.scene.add(m) }), heading = createHeading({ back: "#8fe3f2", over: "#ffffff", name: "#f2fbfa", soft: "#a9c6cc", rest: "#cfe0e2", ground: "0,14,28", color: 1 }), camera = new THREE.PerspectiveCamera(55.4, 1, 0.02, 1500); bridge.scene.add(stage, heading.mesh);
+  const stage = new THREE.Scene(), front = buildFront(stage), bridge = buildBridge(renderer, kit, front.gleam), water = createOcean({ renderer, lift: 5.6, back: 13 }), letters = (down) => createText({ swap, colors: INK, panel: { fill: "rgba(0,9,20,.6)", tag: "#0d4a63", name: "#b9f1ff", text: "#dcebf0", note: "#b4ccd6", skill: ["#8fd9b6", "#04231c"] }, marks: { answer }, size: [60, 52], page: [2600, down], halo: "rgba(0,14,32,.95)", dark: [0.001, 0.012, 0.03], glow: 1, fade: [0.7, 0.9] }), glass = createPair({ own: letters(PAGE), guest: () => letters(PAGE - LINE), add: (m) => bridge.scene.add(m) }), heading = createHeading({ back: "#8fe3f2", over: "#ffffff", name: "#f2fbfa", soft: "#a9c6cc", rest: "#cfe0e2", ground: "0,14,28", color: 1 }), camera = new THREE.PerspectiveCamera(55.4, 1, 0.02, 1500); bridge.scene.add(stage, heading.mesh);
   const seaRT = target(2), pane = buildPane(bridge.scene, seaRT.texture), blind = createBlind(renderer, { solid: [bridge.node.shell], scene: water.scene });
   const film = createFilm(renderer, { glow: { strength: 0.16, radius: 0.6, threshold: 1 } });
   let ratio = 1, width = 1, height = 1; const pace = createPace(() => resize(), { most: 6.2e6, top: 2 });

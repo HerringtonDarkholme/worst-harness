@@ -34,7 +34,7 @@ export function mount({ root, game }) {
   const live = root.querySelector(".live"), input = root.querySelector("textarea"); live.style.cssText = "position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"; input.style.cssText = "position:absolute;left:0;bottom:0;width:1px;height:1px;opacity:0;border:0;padding:0;resize:none";
   const renderer = new THREE.WebGLRenderer({ antialias: false /* everything here has soft edges of its own, and the boxes are smoothed in shelf.js; the whole window would cost a sixth of the picture */, powerPreference: "high-performance" }); renderer.autoClear = false; root.prepend(renderer.domElement); renderer.domElement.style.cssText = "display:block;width:100%;height:100%";
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches, sound = createSound(score), say = (type, more) => sound.event({ type, ...more });
-  const ink = createPaper(), paper = createPaper(), stage = createStage({ renderer, still, ink, paper }), glass = createBoard({ paper: ink }), pad = createPad({ paper, book: stage.book }), options = createOptions({ paper: ink }), controls = createControls({ paper, ink, still }), menu = createMenu({ paper, still }), strip = ink.sheet(8), foot = ink.sheet(8), lit = ink.sheet(5), depth = createDepth(); controls.use(stage); glass.through = stage.through; const things = Object.entries(THINGS).map(([name, make]) => ({ name, ...make({ ...stage.kit, game, sheet: controls.sheet, strip: controls.strip, glassSheet: () => ink.sheet(9) }) }));
+  const ink = createPaper(), paper = createPaper(), stage = createStage({ renderer, still, ink, paper }), glass = createBoard({ paper: ink }), pad = createPad({ paper, book: stage.book }), options = createOptions({ paper: ink }), controls = createControls({ paper, ink, still }), menu = createMenu({ paper, still }), strip = ink.sheet(8), foot = ink.sheet(8), depth = createDepth(); controls.use(stage); glass.through = stage.through; const things = Object.entries(THINGS).map(([name, make]) => ({ name, ...make({ ...stage.kit, game, sheet: controls.sheet, strip: controls.strip, glassSheet: () => ink.sheet(9) }) }));
   let W = 1, H = 1, L = null, ready = false;
   const resize = () => { W = Math.max(320, root.clientWidth); H = Math.max(240, root.clientHeight); const ratio = pace.ratio(W, H); renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); for (const p of [ink, paper]) p.resize(W, H, ratio); stage.resize(W, H); L = stage.layout; }, pace = createPace(() => resize(), { most: 8.3e6, top: 2, steps: [1, 0.75, 0.5] /* where the lines of the tube fall on whole pixels of the screen */ }), onResize = () => { resize(); update(0); render(); }; addEventListener("resize", onResize);
 
@@ -162,7 +162,7 @@ export function mount({ root, game }) {
     }).alpha = shown; return px * 2;
   };
   // The answer that Enter takes, when the pointer or the arrow keys stand on it.
-  const drawLit = () => { const on = controls.hot && harness.waiting ? glass.span(controls.hot) : null; if (!on || shown < 0.5) return void lit.show(false); lit.at([lay.R[0], on[0] - 1, lay.R[2], on[1] + 1]).draw("", (g, w, h) => { g.fillStyle = WASH; g.beginPath(); g.roundRect(0, 1, w, h - 2, 4); g.fill(); }).alpha = shown; };
+  const drawLit = () => glass.light(controls.hot && harness.waiting && shown >= 0.5 ? { choice: controls.hot } : null);
 
   const door = createDoor((name) => harness.act(name)); // the way out: the door at the back
   let lay = { R: [0, 0, 1, 1] }, seen_ = [], ran = false, placed = null; const update = (dt) => {

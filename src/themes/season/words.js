@@ -5,6 +5,7 @@ import { LABEL } from "../../engine/fonts.js";
 import { clamp } from "./flat.js";
 import { createPager } from "./pages.js";
 import { swap } from "./swap.js";
+import { answer } from "./mark.js";
 
 const LONG = 90 * 0.52; // the longest line of small prose, in sizes of the letter
 export const EDGE = "#2c2540", LOW = [1960, 1440], TALL = [1960, 1600], WIDE = 1090; // the sheets in their own pixels, and how wide they are on a 1920 screen
@@ -16,8 +17,8 @@ const wash = (g, { x, top, right, lh, px, kind, change }) => { if (kind !== "add
 let left = null; // the page that was open when this theme was left for another one
 // One conversation: the low sheet, the tall one and the pages of the low one.
 const createPair = () => {
-  const low = createText({ swap, brief: 3, outline: { color: EDGE, width: 0.1 }, colors: WHITE, words: { face: LABEL, weight: 600, scale: 1.04 }, marks: { ground: "rgba(44,37,64,.52)", chip: "rgba(44,37,64,.52)", strong: "#ffe9c9", key: "#ffd9f0", str: "#cdf7d2", num: "#ffe3a6", rem: "#e9e4f2", line: "#efeaf6" }, panel: { draw() {}, bare: true, name: "#ffd2a1", skill: ["", "#c6f3cc"], text: "#ffffff", note: "#ece7f4", run: "#ffd2a1", ok: "#cdf7d2", bad: "#ffc9bf", ask: "#ffe0bd", off: "#e0dae8" }, size: [57, 57], page: LOW, glow: 1, fade: [1, 1] });
-  const tall = createText({ swap, colors: INKED, words: { face: LABEL, weight: 500, scale: 1.07 }, marks: { ground: "rgba(44,37,64,.075)", chip: "rgba(44,37,64,.075)", key: "#5f124e", str: "#0e3d22", num: "#5c2e00", rem: "#363046", line: "#5f5869", bold: 800, code: 500 }, panel: { draw: wash, bare: true, lead: 6, name: "#a83210", skill: ["", "#22603c"], text: "#2f2b40", note: "#443d54", run: "#7d3209", ok: "#22603c", bad: "#a82019", ask: "#8f3410", off: "#5f5869" }, size: [47, 42.5], page: TALL, glow: 1, fade: [0.4, 0.75] });
+  const low = createText({ swap, brief: 3, outline: { color: EDGE, width: 0.1 }, colors: WHITE, words: { face: LABEL, weight: 600, scale: 1.04 }, marks: { ground: "rgba(44,37,64,.52)", chip: "rgba(44,37,64,.52)", strong: "#ffe9c9", key: "#ffd9f0", str: "#cdf7d2", num: "#ffe3a6", rem: "#e9e4f2", line: "#efeaf6", answer: answer({ line: "#ffc48f", petal: "#ff9a4d", heart: "#ffe9c9", rim: EDGE }) }, panel: { draw() {}, bare: true, name: "#ffd2a1", skill: ["", "#c6f3cc"], text: "#ffffff", note: "#ece7f4", run: "#ffd2a1", ok: "#cdf7d2", bad: "#ffc9bf", ask: "#ffe0bd", off: "#e0dae8" }, size: [57, 57], page: LOW, glow: 1, fade: [1, 1] });
+  const tall = createText({ swap, colors: INKED, words: { face: LABEL, weight: 500, scale: 1.07 }, marks: { ground: "rgba(44,37,64,.075)", chip: "rgba(44,37,64,.075)", key: "#5f124e", str: "#0e3d22", num: "#5c2e00", rem: "#363046", line: "#5f5869", bold: 800, code: 500, answer: answer({ line: "#c04a16", petal: "#dc6a26", heart: "#7a2a0c" }) }, panel: { draw: wash, bare: true, lead: 6, name: "#a83210", skill: ["", "#22603c"], text: "#2f2b40", note: "#443d54", run: "#7d3209", ok: "#22603c", bad: "#a82019", ask: "#8f3410", off: "#5f5869" }, size: [47, 42.5], page: TALL, glow: 1, fade: [0.4, 0.75] });
   for (const t of [low, tall]) { t.shade.value = 0; t.mesh.children[0].visible = false; }
   // The low box shows one page. What the harness writes goes to both sheets and to the pages; `hear` tells them which event it comes from (null: the person asked).
   const pager = createPager({ rows: (t, kind) => low.rows(t, kind), key: () => low.measure }), AT_ONCE = /^(notice|queue|connection|retry|swap|interrupt|withdraw)$/, ASKED = /^(gate\.ask|plan\.show|ask)$/; let event = null, silent = false;

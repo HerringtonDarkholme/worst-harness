@@ -11,13 +11,14 @@ import autumn from "./pictures/limb-autumn.webp";
 import spring from "./pictures/limb-spring.webp";
 import winter from "./pictures/limb-winter.webp";
 import summer from "./pictures/limb.webp";
+import { answer } from "../mark.js";
 const CODE = "#1f2344", FIELD = "rgba(255,252,242,.46)";
 export const style = {
   colors: { you: "#0b2c47", say: "#2b1a0c", tool: "#33220d", dim: "#392815", ask: "#4c1e00", option: "#2b1a0c", code: CODE, warn: "#4c1e00", ok: "#12320e", add: "#12320e", bad: "#5a0c08", cut: "#5a0c08" },
   panel: { fill: "rgba(255,252,242,.46)", tag: "#4f3316", name: "#fff8e8", text: "#2b1a0c", note: "#392815", run: "#a85c10", ok: "#2f6b26", bad: "#9c2418", ask: "#a34a00", off: "#6d604c", skill: ["#2f5122", "#f6ffe8"] },
   page: 1560, size: 48, glow: 1, fade: [0.62, 1], words: { face: FACE, weight: 500, scale: 0.97 },
   // Code stands on a slightly smoother, lighter field. Headings are cut deeper: heavier letters, and light on the lower rim of the cut.
-  marks: { ground: FIELD, chip: FIELD, key: "#5e1a4a", str: "#1d4512", num: "#642800", rem: "#46331d", line: "#5a452c", deep: "rgba(255,250,232,.85)", bold: 700, code: 500 },
+  marks: { ground: FIELD, chip: FIELD, key: "#5e1a4a", str: "#1d4512", num: "#642800", rem: "#46331d", line: "#5a452c", deep: "rgba(255,250,232,.85)", bold: 700, code: 500, answer },
 };
 // The picture covers u 0..WIDE and v 0..TALL. In the long view everything above FIX moves up by RISE; the face between is stretched, its grain is upright and does not show it.
 const WIDE = 0.53987, TALL = 0.9203, FROM = 0.33, FIX = 0.74, RISE = 0.245, HEAD = 0.258, HIGH = 0.052, FOOT = 0.806;
