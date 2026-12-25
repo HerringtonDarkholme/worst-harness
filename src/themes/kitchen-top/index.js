@@ -26,10 +26,11 @@ import { createWork, stationOf } from "./work.js";
 import { agentOf, clamp, createBoard, createOptions, createPad, createPaper, CRIMSON, damp, FACE, FADED, fit, INKED, inside, LEAF, marker, pencil, wholeOf } from "./words.js";
 import { TEXT } from "../../engine/fonts.js";
 import { yesNo } from "../../engine/front.js";
+import { OF_FX } from "../../engine/tale.js";
 
 const TEXT_KEY = "kitchen: text", SIZES = { normal: 91, small: 106 }, GUARD = 0.35; // letters in a line; seconds in which nothing answers what has just appeared
 const pct = (v) => `${Math.round(v * 100)}%`, kilo = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : `${Math.round(n / 1000)}k`), ago = (at) => { const m = Math.round((Date.now() - at) / 60000); return m < 60 ? `${Math.max(1, m)} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
-const WORDS = { READ: "Read", GREP: "Grep", GLOB: "Glob", LS: "LS", EDIT: "Edit", MULTIEDIT: "MultiEdit", WRITE: "Write", BASH: "Bash", BASHOUTPUT: "BashOutput", WEBSEARCH: "WebSearch", WEBFETCH: "WebFetch", WEB: "Web", SKILL: "Skill", AGENT: "Agent", TASK: "Task", BACKGROUND: "Background", TOOLSEARCH: "ToolSearch", TODOWRITE: "TodoWrite", NOTEBOOKEDIT: "NotebookEdit", SHELL: "Shell", PATCH: "Patch" }, named = (n = "") => (Object.hasOwn(WORDS, n) ? WORDS[n] : `${n}`);
+const WORDS = { READ: "Read", GREP: "Grep", GLOB: "Glob", LS: "LS", EDIT: "Edit", MULTIEDIT: "MultiEdit", WRITE: "Write", BASH: "Bash", BASHOUTPUT: "BashOutput", WEBSEARCH: "WebSearch", WEBFETCH: "WebFetch", WEB: "Web", SKILL: "Skill", AGENT: "Agent", TASK: "Task", BACKGROUND: "Background", TOOLSEARCH: "ToolSearch", TODOWRITE: "TodoWrite", NOTEBOOKEDIT: "NotebookEdit", SHELL: "Shell", PATCH: "Patch", ...OF_FX }, named = (n = "") => (Object.hasOwn(WORDS, n) ? WORDS[n] : `${n}`);
 let timer = 0;
 
 export function mount({ root, game }) {

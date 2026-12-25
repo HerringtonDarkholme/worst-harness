@@ -13,6 +13,7 @@ import { swap } from "./swap.js";
 import { trim } from "../../engine/text.js";
 import { createGlide } from "../../engine/glide.js";
 import { answer } from "./mark.js";
+import { OF_FX } from "../../engine/tale.js";
 
 /** How the words shine in the glass: halo, second image from the back of the sheet, how far that one lies away (in letters), the glint of the lamp on them */
 export const LIGHT = [0.33, 0.085, 0.055, 1];
@@ -26,7 +27,7 @@ const COLORS = { you: "#ffffff", say: "#e6f1f6", tool: "#d6e2e8", dim: "#b8c9d3"
 const mix = (hex, k, a) => { const n = parseInt(hex.slice(1), 16), f = (v) => Math.round(clamp(v / 255 * k) * 255); return `rgba(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)},${a})`; }, CALM = "#aebbc4", SIGN = [[0, 0], [1, 0], [2, 0], [1, 1]], STACK = [[0, 0], [1, 0], [0, 1]];
 const PERSONAL = /^(gate\.ask|gate\.answer|plan\.show|plan\.end|ask|ask\.answer|form|form\.end|link|withdraw|notice|connection|files|mcp|draft|editor|queue\.back|keys|history)$/, COMMON = "The timer of the second attempt stops the first one, so nothing is left to wait for."; // ordinary words, to know how wide a letter is
 /** The name of a tool: in the letters of the labels, not in capitals */
-const named = (t = "") => ({ WEBSEARCH: "Web search", WEBFETCH: "Web fetch", TODOWRITE: "Tasks" })[t] ?? (/^[A-Z][A-Z ]+$/.test(t) && t.length > 3 ? t[0] + t.slice(1).toLowerCase() : t);
+const named = (t = "") => ({ WEBSEARCH: "Web search", WEBFETCH: "Web fetch", TODOWRITE: "Tasks", ...OF_FX })[t] ?? (/^[A-Z][A-Z ]+$/.test(t) && t.length > 3 ? t[0] + t.slice(1).toLowerCase() : t);
 
 export function createBoard({ renderer, stage, front, ratio, pieceOf }) {
   /** The bar under a tool call */ const bar = (g, { x: x0, top, right: x1, lh, px, edge, state, first, last, kind, call }) => {

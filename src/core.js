@@ -74,7 +74,7 @@
 //                             without a click. Answer both with act("form", {id, ok, values}); values: {name: value},
 //                             with the options' `value` for choice and an array of them for multi
 //   form.end {id, ok}         the form or link was answered. `withdraw` also takes back a form or link
-//   session {agent, approvals}   claude | codex. approvals: Codex only, how its own settings answer approval requests.
+//   session {agent, approvals}   claude | codex | fx. approvals: Codex only, how its own settings answer approval requests.
 //                             Codex has no modes to choose (choices.modes is empty); loadout.mode names its sandbox
 //   replay: true              on any event that retells the past, so it needs no sound or effect
 //
@@ -127,7 +127,8 @@
 
 import { countTrip, createTrip } from "./trip.js";
 
-const KINDS = { Read: "read", Grep: "read", Glob: "read", LS: "read", LSP: "read", NotebookRead: "read", Bash: "run", Shell: "run", PowerShell: "run", Monitor: "run", BashOutput: "run", Edit: "edit", Write: "edit", MultiEdit: "edit", NotebookEdit: "edit", WebSearch: "web", WebFetch: "web", Agent: "agent", Task: "agent", Skill: "skill" };
+const KINDS = { Read: "read", Grep: "read", Glob: "read", LS: "read", LSP: "read", NotebookRead: "read", Bash: "run", Shell: "run", PowerShell: "run", Monitor: "run", BashOutput: "run", Edit: "edit", Write: "edit", MultiEdit: "edit", NotebookEdit: "edit", WebSearch: "web", WebFetch: "web", Agent: "agent", Task: "agent", Skill: "skill",
+  read_file: "read", glob_files: "read", grep_files: "read", read_tool_result: "read", shell: "run", edit_file: "edit", write_file: "edit", web_search: "web", web_fetch: "web", subagent: "agent" /* the names of fx */ };
 export const kindOf = (name = "") => KINDS[name] ?? "tool";
 
 const actOf = (s, e) => {

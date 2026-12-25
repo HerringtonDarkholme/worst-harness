@@ -8,6 +8,7 @@ import { createText } from "../../engine/text.js";
 import { clamp, cutTo, ease, inside, INK, label, span } from "./paper.js";
 import { swap } from "./swap.js";
 import { answer } from "./mark.js";
+import { OF_FX } from "../../engine/tale.js";
 
 export const BLACK = "#040302", RED = "#4c0b02", TEAL = "#021a20", MOSS = "#0c2a08", GREY = "#1b1712";
 // warn and bad stand on the brown planks (what is risky about a request, why a call failed), so they are light. A notice of the same kind stands on the pale rock: there it takes the place of `ok`, in dark red, and `ok` is written like a remark (ROCK).
@@ -26,7 +27,7 @@ const cubes = (g, { x, top, right, lh, px, u, call }) => {
   g.globalAlpha = 1; const y = Math.round(top + lh * 0.5 - s / 2); for (let i = 0; i < up + gone; i++) { const add = i < up, q = Math.round(to - wide + i * (s + 1) + (add || !up ? 0 : s)), t = Math.max(1, Math.round(s * 0.35)); g.fillStyle = add ? "#5c9e30" : "#b02c24"; g.fillRect(q, y, s, s); g.fillStyle = add ? "#8fd24a" : "#de5548"; g.fillRect(q, y, s, t); } void u;
 };
 /** The name of a tool: in the letters of the text, not in capitals */
-const named = (t = "") => (/^[A-Z][A-Z ]+$/.test(t) && t.length > 3 ? t[0] + t.slice(1).toLowerCase() : t), tagged = (g, { name, x, y, px, skill, draw }) => { g.font = `700 ${px * 0.96}px ${LABEL}`; const t = named(name); if (draw) { g.fillStyle = skill ? "#ecd8ff" : "#fffdf6"; g.fillText(t, x, y); } return x + g.measureText(t).width + px * 0.62; };
+const named = (t = "") => OF_FX[t] ?? (/^[A-Z][A-Z ]+$/.test(t) && t.length > 3 ? t[0] + t.slice(1).toLowerCase() : t), tagged = (g, { name, x, y, px, skill, draw }) => { g.font = `700 ${px * 0.96}px ${LABEL}`; const t = named(name); if (draw) { g.fillStyle = skill ? "#ecd8ff" : "#fffdf6"; g.fillText(t, x, y); } return x + g.measureText(t).width + px * 0.62; };
 const PANEL = { draw: plank, tagged, bare: true, fill: "rgba(60,48,30,.10)", tag: "#0000", name: "#ffd98a", text: "#f3e6ca", note: "#ecdcbe", run: "#ffd24a", ok: "#a4f562", bad: "#ffab9c", ask: "#ffd24a", off: "#d8cbb2", skill: ["#0000", "#e2c4ff"] };
 const createSlate = () => { const t = createText({ swap, colors: COLORS, panel: PANEL, marks: MARKS, size: [10, 10], page: [1600, 800], glow: 1, fade: [0.97, 1], words: { face: LABEL, weight: 500, bold: { you: 700, ask: 700 }, large: { you: 1.2, ask: 1.1 }, scale: 1 }, heights: { blank: 0.45, call: 1.6, you: 1.3, ask: 1.2 } }); t.mesh.children[0].visible = false; const add = t.add; t.add = (kind, ...rest) => add(ROCK[kind] ?? kind, ...rest); return t; };
 const PERSONAL = /^(gate\.ask|gate\.answer|plan\.show|plan\.end|ask|ask\.answer|form|form\.end|link|withdraw|notice|connection|files|mcp|draft|editor|queue\.back|keys|history)$/, COMMON = "The timer of the second attempt stops the first one, so nothing is left to wait for."; // ordinary words, to know how wide a letter is

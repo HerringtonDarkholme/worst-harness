@@ -2,7 +2,7 @@
 import { kindOf } from "../../core.js";
 import { createTown } from "./houses.js";
 
-const KIND = { Grep: "search", Glob: "search", LS: "search", LSP: "search", ToolSearch: "search", Write: "write", TodoWrite: "todo", TaskCreate: "todo", TaskUpdate: "todo", TaskList: "todo" }, BASE = { read: "read", run: "shell", edit: "edit", web: "web", skill: "skill", agent: "other" };
+const KIND = { Grep: "search", Glob: "search", LS: "search", LSP: "search", grep_files: "search", glob_files: "search", write_file: "write", ToolSearch: "search", Write: "write", TodoWrite: "todo", TaskCreate: "todo", TaskUpdate: "todo", TaskList: "todo" }, BASE = { read: "read", run: "shell", edit: "edit", web: "web", skill: "skill", agent: "other" };
 export const toolKind = (e) => (/^mcp__/.test(e.name ?? "") ? "mcp" : Object.hasOwn(KIND, e.name ?? "") ? KIND[e.name] : e.type === "scry" ? "web" : BASE[e.kind ?? kindOf(e.name)] ?? "other");
 export const serverOf = (name = "") => /^mcp__(.+?)__/.exec(name)?.[1]?.replace(/^claude_ai_|^plugin_[^_]+_/, "").replace(/_/g, " ") ?? null;
 /** Is this command a run of tests? */

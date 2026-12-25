@@ -20,6 +20,8 @@ export function gist(text = "") {
 }
 /** The agent's own name for the tool, as a short tag. */
 export const tagOf = (name = "") => { const mcp = name.match(/^mcp__(.+?)__(.+)$/); return (mcp ? mcp[1].replace(/^claude_ai_|^plugin_[^_]+_/, "") : name.split(":")[0]).replace(/_/g, " ").toUpperCase().slice(0, 18).replace(/[\ud800-\udbff]$/, ""); };
+/** fx writes its tools like this. For worlds that do not show the tags in capitals. */
+export const OF_FX = { "READ FILE": "read_file", "GLOB FILES": "glob_files", "GREP FILES": "grep_files", "EDIT FILE": "edit_file", "WRITE FILE": "write_file", "WEB FETCH": "web_fetch", "WEB SEARCH": "web_search", SUBAGENT: "subagent", TOOLBOX: "toolbox" };
 
 export function createTale({ glass, running, who = () => "", aloud = () => {}, focus = () => {} }) {
   let loose = 0; const next = () => `loose ${++loose}`;

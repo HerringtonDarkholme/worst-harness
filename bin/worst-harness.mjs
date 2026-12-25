@@ -30,11 +30,11 @@ if (options.version) { console.log(about.version ?? "unknown"); process.exit(0);
 if (options.credits) { console.log(readFileSync(new URL("../CREDITS.md", import.meta.url), "utf8")); process.exit(0); }
 if (options.help) {
   console.log(`${NAME} ${about.version ?? ""}
-Usage: ${again} [options] [-- arguments for claude or codex]
-Shows Claude Code or Codex at work in the current folder as a place in your browser. It uses the agent that is on this computer, with your own sign-in and settings.
+Usage: ${again} [options] [-- arguments for claude, codex or fx]
+Shows Claude Code, Codex or fx at work in the current folder as a place in your browser. It uses the agent that is on this computer, with your own sign-in and settings.
 
   --theme name                   ${Object.keys(THEMES).join(", ")}. Without it: a random one. In the page, /theme or Option+N goes to another one and keeps everything
-  --agent claude|codex           without it: Claude Code when it is here, otherwise Codex
+  --agent claude|codex|fx        without it: Claude Code when it is here, otherwise Codex, otherwise fx
   --continue, -c                 goes on with the last session of this folder
   --resume, -r [session]         goes on with an earlier one: its id, the beginning of it, or its title. Alone it lets you choose
   --fork-session                 with one of these two: in a copy, and the earlier one stays as it is
@@ -44,7 +44,7 @@ Shows Claude Code or Codex at work in the current folder as a place in your brow
   --plain-voice                  the agent talks as usual, not in the voice of the theme
   --env NAME=value               a variable for the agent and its commands, as often as needed. Those of this shell are there anyway
   --env-file path                the same from a file, one NAME=value in a line. Better for keys: others on this computer can read arguments
-  -- arguments                   everything after it goes to claude (or codex app-server) as it is, in every session this starts:
+  -- arguments                   everything after it goes to claude (or codex app-server, or fx acp) as it is, in every session this starts:
                                  ${again} -- --add-dir ../other --mcp-config tools.json
   --demo                         shows it with a pretend session; no agent is needed or started
 ${FILMS ? `  --film [session]               plays a finished Claude Code session of this folder as a film of about 30 seconds, in Falling Blocks.
@@ -59,7 +59,7 @@ ${FILMS ? `  --film [session]               plays a finished Claude Code session
 }
 options.theme ??= Object.keys(THEMES)[Math.floor(Math.random() * Object.keys(THEMES).length)]; // nobody named one: a surprise
 if (!Object.hasOwn(THEMES, options.theme)) fail(`--theme must be one of ${Object.keys(THEMES).join(", ")}.`);
-if (options.agent !== undefined && !["claude", "codex"].includes(options.agent)) fail("--agent must be claude or codex.");
+if (options.agent !== undefined && !["claude", "codex", "fx"].includes(options.agent)) fail("--agent must be claude, codex or fx.");
 if (!/^\d{1,5}$/.test(options.port) || Number(options.port) > 65535) fail("--port must be a number from 0 to 65535.");
 
 // A page with its server beside it goes with that one, so that work on the source does not reach it.
@@ -68,17 +68,23 @@ const installed = join(root, "server", "index.js"), beside = options["no-build"]
 // Which agent? Said here, before anything opens. An older server beside the page does not know how to look.
 let agent = options.agent ?? "claude", signed = null;
 if (!options.demo && !options.film && existsSync(join(beside, "find.js"))) {
-  const { AGENTS, claudeOf, find, fits, LEAST, signedIn, versionOf } = await import(pathToFileURL(join(beside, "find.js"))), here = { claude: claudeOf(), codex: find("codex") }, other = { claude: "codex", codex: "claude" };
-  if (!options.agent && here.codex && !here.claude) agent = "codex";
-  const how = (a) => `  ${AGENTS[a].label.padEnd(12)} ${AGENTS[a].command ?? AGENTS[a].install}${AGENTS[a].command ? `\n               ${AGENTS[a].install}` : ""}`, around = `To look around without an agent: ${again} --demo`, instead = here[other[agent]] ? `${AGENTS[other[agent]].label} is here: ${again} --agent ${other[agent]}\n` : "";
-  if (!here[agent]) fail(instead ? `${AGENTS[agent].label} was not found on this computer. This is how it gets here:\n${how(agent)}\n${instead}${around}` : `Neither Claude Code nor Codex was found on this computer. ${NAME} is only the place around them, so one of the two has to be there and signed in:\n${how("claude")}\n${how("codex")}\n${around}`);
+  const { AGENTS, claudeOf, find, fits, LEAST, LEAST_FX, signedIn, versionOf } = await import(pathToFileURL(join(beside, "find.js"))), known = Object.keys(AGENTS), here = Object.fromEntries(known.map((a) => [a, a === "claude" ? claudeOf() : find(a)]));
+  if (options.agent && !AGENTS[agent]) fail(`The server beside this page is an older one that does not know ${agent}. Build the page again, or leave --no-build out.`);
+  if (!options.agent) agent = known.find((a) => here[a]) ?? "claude"; // in the order of AGENTS
+  const others = known.filter((a) => a !== agent && here[a]);
+  const how = (a) => `  ${AGENTS[a].label.padEnd(12)} ${AGENTS[a].command ?? AGENTS[a].install}${AGENTS[a].command ? `\n               ${AGENTS[a].install}` : ""}`, around = `To look around without an agent: ${again} --demo`, instead = others.map((a) => `${AGENTS[a].label} is here: ${again} --agent ${a}\n`).join("");
+  if (!here[agent]) fail(instead ? `${AGENTS[agent].label} was not found on this computer. This is how it gets here:\n${how(agent)}\n${instead}${around}` : `No agent was found on this computer: neither Claude Code nor Codex nor fx. ${NAME} is only the place around them, so one of them has to be there and signed in:\n${known.map(how).join("\n")}\n${around}`);
   if (agent === "claude" && versionOf) {
     const version = await versionOf(here.claude), fit = fits(version); if (fit === "old") fail(`Claude Code ${version} is here, but this needs ${LEAST} or newer. Run \`claude update\`, then start this again.\n${instead}${around}`);
     console.log(`${version ? `Claude Code ${version}` : "Claude Code, which did not say its version"}: ${here.claude}`); if (fit === "new") console.log(`It is newer than what this was made for, and is used anyway. If something goes wrong: npx ${about.name}@latest`);
     try { await (await import(pathToFileURL(join(beside, "sdk.js")))).load({ say: console.log }); } catch (error) { fail(error.plain ? `${error.message}\n${instead}${around}` : `Anthropic's Claude Agent SDK could not be started: ${error.message}`); }
   }
+  if (agent === "fx") {
+    const version = await versionOf(here.fx), fit = fits(version, LEAST_FX); if (fit === "old") fail(`fx ${version} is here, but this needs ${LEAST_FX} or newer. Run \`fx upgrade\`, then start this again.\n${instead}${around}`);
+    console.log(`${version ? `fx ${version}` : "fx, which did not say its version"}: ${here.fx}`);
+  }
   const says = signedIn(agent, here[agent]);
-  signed = says.then((yes) => (yes === false ? `${AGENTS[agent].label} says that nobody is signed in. ${AGENTS[agent].signin}, then start this again.${here[other[agent]] ? ` ${AGENTS[other[agent]].label} is here too: ${again} --agent ${other[agent]}` : ""}` : null));
+  signed = says.then((yes) => (yes === false ? `${AGENTS[agent].label} says that nobody is signed in. ${AGENTS[agent].signin}, then start this again.${others.map((a) => ` ${AGENTS[a].label} is here too: ${again} --agent ${a}.`).join("")}` : null));
 }
 
 // What the person hands on. An older server beside the page would not know what to do with it.

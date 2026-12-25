@@ -1,6 +1,6 @@
 // What every agent adapter shares: the story so far, the questions that wait for the person, and the queue.
 //
-// An adapter (claude.js, codex.js) exports `connect({cwd, model})`, which returns
+// An adapter (claude.js, codex.js, fx.js) exports `connect({cwd, model})`, which returns
 //   list()          this folder's earlier sessions, newest first: [{id, title, at, branch}]
 //   reopen(id)      what starting that one again needs: {options, text}; text is a note for the person
 //   start(options)  one running session: {ready, snapshot(), act(name, payload), id, launch, busy, problem,
@@ -132,7 +132,7 @@ export function createStage({ cwd, agent, broadcast, history = [], trip = null }
     if (!closed && (branch !== (had.branch ?? "") || worktree !== (had.worktree ?? ""))) emit({ type: "session", branch, worktree, ...(branch !== had.branch && { pr: null }) });
   };
 
-  const cannot = (what) => () => notice("info", `${agent === "codex" ? "Codex" : "This agent"} cannot ${what} here.`);
+  const cannot = (what) => () => notice("info", `${{ codex: "Codex", fx: "fx" }[agent] ?? "This agent"} cannot ${what} here.`);
   const actions = {
     background: cannot("move running work to the background"), killAgents: cannot("stop its subagents"), stopAgent: cannot("stop a single subagent"), stopShell: cannot("stop a background command"), output: cannot("show the output of a background command"), think: cannot("switch thinking on and off"),
     answer({ id, choice, comment }) {

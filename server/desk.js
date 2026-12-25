@@ -7,7 +7,7 @@ import { earlierPrompts, followKeys } from "./keys.js";
 import { asTyped, readOrder } from "./orders.js";
 import { pickSession } from "./pass.js";
 
-const MOST = 12, AGENTS = { claude: async () => { const claude = await import("./claude.js"); await claude.load(); return claude; }, codex: () => import("./codex.js") };
+const MOST = 12, AGENTS = { claude: async () => { const claude = await import("./claude.js"); await claude.load(); return claude; }, codex: () => import("./codex.js"), fx: () => import("./fx.js") };
 
 export async function createDesk({ cwd, agent = "claude", model, language, addition, args = [], open, theme, broadcast, onExit = () => {} }) {
   // The voice belongs to the theme that is on. A session is told at its start, and once more after the theme has changed. One that is reopened keeps its old system prompt, so it is told with the next message.
@@ -82,7 +82,7 @@ export async function createDesk({ cwd, agent = "claude", model, language, addit
     fresh({ sure }) { return change({ act: "fresh" }, sure, async () => ({ options: {} })); },
   };
 
-  // The first one is new, or an earlier one that was asked for at the start. Codex can only be asked for those by a session that is open.
+  // The first one is new, or an earlier one that was asked for at the start. Codex and fx can only be asked for those by a session that is open.
   const first = []; if (!open || agent !== "claude") current = start();
   if (open) try {
     if (current && (await current.ready) !== true) throw new Error(current.problem ?? "The agent did not start.");

@@ -118,7 +118,7 @@ export const fullScreen = () => void (document.fullscreenElement ? document.exit
 export const themeRows = (list) => [{ what: "Random", how: "Jumps to another theme, your session stays", command: "/theme", keys: `${SIGNS.alt}+N`, word: "" }, ...list.map((t) => ({ what: t.draft ? `${t.label}, ${DRAFT}` : t.label, how: t.line, command: `/theme ${t.word}`, word: t.word, ...(t.now && { mark: "now", now: true }) }))].map((x) => ({ ...x, text: [x.what, x.mark && `(${x.mark})`, x.how].filter(Boolean).join("  ") }));
 
 // ------------------------------------------------------------------ at work
-const EDITS = new Set(["Edit", "Write", "MultiEdit", "NotebookEdit", "File", "Patch"]);
+const EDITS = new Set(["Edit", "Write", "MultiEdit", "NotebookEdit", "File", "Patch", "edit_file", "write_file"]);
 const ASKS = /^(gate\.ask|plan\.show|ask|form|link)$/;
 export function createKeys({ touch = () => {}, input, game, glass, menu, helper, tell: say, act, submit, choose, view, text, spare = () => {}, offers = [], guide = null, visit = null, copied = () => false, front = () => frontOf(game.state), aged = () => 1e9, heed = () => false, recalled = () => {} }) { // copied(): copies the words marked in the conversation, true when there were any
   let bindings = createBindings(), now = 0, pending = null, twice = null, over = null, sheet = false, was = caret("", 0), past = [], earlier = null, drafts = [], at = null, held = null, stash = null, artifact = "", asked = false, ring = createRing(), undo = createUndo(), page = Math.random().toString(36).slice(2);

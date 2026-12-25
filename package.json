@@ -1,7 +1,7 @@
 {
   "name": "worst-harness",
   "subtitle": "The world's worst AI agent harness.",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "type": "module",
   "license": "SEE LICENSE IN LICENSE",
@@ -10,7 +10,7 @@
     "type": "git",
     "url": "git+https://github.com/HerringtonDarkholme/worst-harness.git"
   },
-  "description": "The world's worst AI agent harness. Claude Code or Codex works inside a place in your browser, instead of a terminal.",
+  "description": "The world's worst AI agent harness. Claude Code, Codex or fx works inside a place in your browser, instead of a terminal.",
   "worlds": ["car", "abyss", "season", "tower", "tree", "kitchen", "town", "pixel", "encore", "blocks"],
   "scripts": {
     "build": "node build.mjs",
@@ -61,6 +61,7 @@
   "keywords": [
     "claude-code",
     "codex",
+    "fx",
     "coding-agent",
     "ai-agent",
     "gui",

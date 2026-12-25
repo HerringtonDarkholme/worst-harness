@@ -74,4 +74,4 @@ Under the SIL Open Font License 1.1, unless noted otherwise:
 
 The full licence texts of the fonts and libraries in the page are in `page/licences.txt` of the package.
 
-Claude and Claude Code are trademarks of Anthropic. Codex is a product of OpenAI.
+Claude and Claude Code are trademarks of Anthropic. Codex is a product of OpenAI. fx is a product of Vercel.

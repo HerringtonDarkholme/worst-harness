@@ -3,7 +3,7 @@
 // never approves a request by itself. If the user's settings let Codex's own reviewer decide, Codex does not ask here.
 import { randomUUID } from "node:crypto";
 import { realpathSync } from "node:fs";
-import { createRpc } from "./codex-rpc.js";
+import { createRpc } from "./rpc.js";
 import { lastLine, oneLine, patchDiff, patchLines, outputNote, resultText, shortPath, toolDetail } from "./describe.js";
 import { earlierCodex } from "./earlier.js";
 import { formFields, safeLink } from "./forms.js";
@@ -481,8 +481,8 @@ function createSession({ cwd, model, language, addition, args, voice, broadcast,
   };
 
   // ------------------------------------------------------------------ go
-  const rpc = createRpc({ cwd, args, onNotice, onRequest, onClose: end });
-  const opened = rpc.ask("initialize", { clientInfo: { name: "worst_harness", title: "worst-harness", version: "0.1.1" }, capabilities: { experimentalApi: false, requestAttestation: false } }).then((r) => { rpc.tell("initialized"); return r; });
+  const rpc = createRpc({ program: "codex", before: ["app-server"], label: "Codex", cwd, args, onNotice, onRequest, onClose: end });
+  const opened = rpc.ask("initialize", { clientInfo: { name: "worst_harness", title: "worst-harness", version: "0.1.2" }, capabilities: { experimentalApi: false, requestAttestation: false } }).then((r) => { rpc.tell("initialized"); return r; });
   opened.catch(() => {});
   const ready = (async () => {
     const version = (await opened).userAgent?.match(/\/(\d[\w.-]*)/)?.[1];

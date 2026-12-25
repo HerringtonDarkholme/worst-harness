@@ -1,4 +1,4 @@
-// What the person hands on to the agent when they start this:   --env NAME=value   --env-file path   and, after --, arguments of claude or codex as they would write them there.
+// What the person hands on to the agent when they start this:   --env NAME=value   --env-file path   and, after --, arguments of claude, codex or fx as they would write them there.
 //   takeEnv(["A=1"], ["file"], env)     puts them into env; what is given by hand counts more than a file. Gives back the names, never the values
 //   takeOpen(words)      takes --resume [session], --continue and --fork-session out of them: { rest, open }. open: { id } or { last } or { choose }, and fork. null: a new session
 //   handOn(agent, args, { model, addition })     { args, model, addition }: what the agent gets, and what this program has to know of it. Throws a sentence for the person
@@ -31,17 +31,18 @@ export function pickSession(list, { id, last }) {
   return none(found.length ? `"${id}" could be ${found.length} sessions of this folder. Give more of the id.` : `There is no session "${id}" in this folder. --resume alone shows those that are here.`);
 }
 
-const HERE = "that is done in the page", TALK = "this program talks to the agent that way itself", INFO = "ask the agent itself, without this program";
+const HERE = "that is done in the page", TALK = "this program talks to the agent that way itself", INFO = "ask the agent itself, without this program", TERMINAL = "it belongs to the terminal of fx, and the page takes the place of that";
 const NOT = {
   claude: { "--print": TALK, "-p": TALK, "--output-format": TALK, "--input-format": TALK, "--permission-prompt-tool": TALK, "--permission-prompts": TALK, "--sdk-url": TALK, "--json-schema": TALK, "--replay-user-messages": TALK, "--include-partial-messages": TALK, "--session-id": HERE, "-c": "write --continue, and the message in the page", "--from-pr": HERE, "--teleport": HERE, "--cloud": HERE,
     "--bg": "a session in the background has no page", "--background": "a session in the background has no page", "--tmux": "the page takes the place of the terminal", "--desktop": "the page takes the place of the app", "--worktree": "make the folder first and start this in it", "-w": "make the folder first and start this in it", "--help": INFO, "-h": INFO, "--version": INFO, "-v": INFO },
+  fx: { "--help": INFO, "-h": INFO, "--version": INFO, "-V": INFO, "-v": INFO, "--instances": TERMINAL, "--control-dir": TERMINAL, "--control-key-fd": TERMINAL },
   codex: { "--listen": TALK, "--stdio": TALK, "--startup-oauth": TALK, "--help": INFO, "-h": INFO, "--version": INFO, "-V": INFO },
 };
-const OURS = { claude: { "--model": "model", "--append-system-prompt": "addition" }, codex: { "--model": "model", "-m": "model" } }, PROGRAM = { claude: "claude", codex: "codex app-server" };
+const OURS = { claude: { "--model": "model", "--append-system-prompt": "addition" }, codex: { "--model": "model", "-m": "model" }, fx: { "--model": "model" } }, PROGRAM = { claude: "claude", codex: "codex app-server", fx: "fx acp" };
 
 export function handOn(agent, given = [], { model, addition, language } = {}) {
   const args = [], known = { model, addition };
-  if (given.length && !given[0].startsWith("-")) throw new Error(`After -- come arguments of ${PROGRAM[agent]}, such as ${agent === "claude" ? "--add-dir ../other" : "-c key=value"}. A message is written in the page.`);
+  if (given.length && !given[0].startsWith("-")) throw new Error(`After -- come arguments of ${PROGRAM[agent]}, such as ${{ claude: "--add-dir ../other", codex: "-c key=value", fx: "--add-dir ../other" }[agent]}. A message is written in the page.`);
   for (let i = 0; i < given.length; i++) {
     const word = given[i], at = word.startsWith("--") ? word.indexOf("=") : -1, name = at < 0 ? word : word.slice(0, at), why = NOT[agent][name] ?? (word === "--" ? TALK : null), ours = OURS[agent][name];
     if (why) throw new Error(`${name} cannot be handed on to ${PROGRAM[agent]}: ${why}.`);

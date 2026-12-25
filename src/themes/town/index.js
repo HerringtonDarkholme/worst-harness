@@ -34,10 +34,11 @@ import { createTasks, wholeOf } from "./tasks.js";
 import { createView } from "./view.js";
 import { createWorld } from "./world.js";
 import { yesNo } from "../../engine/front.js";
+import { OF_FX } from "../../engine/tale.js";
 
 const TEXT_KEY = "town: text", MORE = { normal: 0, small: 2 }, GUARD = 0.35, LEAST = 14, FINE = 12.2, SMALLER = 0.62; // more lines for small type; seconds in which nothing answers what has just appeared; smallest type, and smallest for a request that must be seen whole, also as a part of the usual type
 const pct = (v) => `${Math.round(v * 100)}%`, kilo = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : `${Math.round(n / 1000)}k`), ago = (at) => { const m = Math.round((Date.now() - at) / 60000); return m < 60 ? `${Math.max(1, m)} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
-const WORDS = { READ: "Read", GREP: "Grep", GLOB: "Glob", LS: "LS", EDIT: "Edit", MULTIEDIT: "MultiEdit", WRITE: "Write", BASH: "Bash", BASHOUTPUT: "BashOutput", WEBSEARCH: "WebSearch", WEBFETCH: "WebFetch", WEB: "Web", SKILL: "Skill", AGENT: "Agent", TASK: "Task", BACKGROUND: "Background", TOOLSEARCH: "ToolSearch", TODOWRITE: "TodoWrite", NOTEBOOKEDIT: "NotebookEdit", SHELL: "Shell", PATCH: "Patch" };
+const WORDS = { READ: "Read", GREP: "Grep", GLOB: "Glob", LS: "LS", EDIT: "Edit", MULTIEDIT: "MultiEdit", WRITE: "Write", BASH: "Bash", BASHOUTPUT: "BashOutput", WEBSEARCH: "WebSearch", WEBFETCH: "WebFetch", WEB: "Web", SKILL: "Skill", AGENT: "Agent", TASK: "Task", BACKGROUND: "Background", TOOLSEARCH: "ToolSearch", TODOWRITE: "TodoWrite", NOTEBOOKEDIT: "NotebookEdit", SHELL: "Shell", PATCH: "Patch", ...OF_FX };
 /** How long the line of "always" is, for the room it needs: src/engine/harness.js writes the line itself. */
 export const ruleOf = (g) => { const rule = typeof g.always === "string" ? g.always : `allow every ${g.tool}`, same = `allow ${g.tool}(${g.detail})`; if (rule.startsWith(same) && same.length > 60) return `Always allow exactly this command${rule.slice(same.length)}`; return /^allow /.test(rule) ? `Always ${rule}` : `Always: ${rule}`; };
 /** A question as the board says it: with its number, when there are more. */
