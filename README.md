@@ -19,16 +19,13 @@ Here **Claude Code** or **Codex** does its real work inside one of ten worlds, i
 
 ## Play
 
-The npm package (`npx worst-harness`) is about to come. Until then:
+In the folder of your project:
 
 ```
-git clone --depth 1 https://github.com/HerringtonDarkholme/worst-harness
-cd worst-harness
-npm install
-node bin/worst-harness.mjs
+npx worst-harness
 ```
 
-Add `--demo` to look around without an agent. You need Node.js 22 or newer. Tested on macOS with Chrome, not yet on Windows and Linux. Sound on 🔊
+Add `--demo` to look around without an agent. You need Node.js 22 or newer, and Claude Code or Codex, installed and signed in. Tested on macOS with Chrome, not yet on Windows and Linux. Sound on 🔊
 
 ps: some AI labs are hiding in these worlds. Can you find them?
 
