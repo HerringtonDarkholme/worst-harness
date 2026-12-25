@@ -62,7 +62,7 @@ export function createScript({ game, clock, r, note = () => true, unnote = () =>
       const me = id("t"); send({ type: "tool", id: me, name: "Bash", detail: run.cmd }); for (const [i, line] of [...run.lines, ...(when === "before" && run.red ? [run.red] : [])].entries()) { await beat(0.9); send({ type: "tool.progress", id: me, seconds: i + 1, line }); } await sleep(0.5); send({ type: "tool.end", id: me, name: "Bash", note: end }); used(3000); f.ran.push(end); if (when === "after") f.proven = !still;
     },
     async crew() {
-      const { team } = f.job; f.kinds.add("crew"); await say(studio.say("crew", word(team.length)));
+      if (f.scouted) return; const { team } = f.job; f.kinds.add("crew"); await say(studio.say("crew", word(team.length)));
       for (const m of team) { m.id = id("m"); send({ type: "minion.start", id: m.id, name: m.name, task: m.task, model: r.pick(CYCLE.model), prompt: `${m.task}. Read only, don't change anything.` }); await sleep(0.5); send({ type: "minion.update", id: m.id, doing: m.doing, steps: 1, tokens: r.int(4, 12) * 1000 }); send({ type: "minion.text", id: m.id, key: `${m.id}a`, text: m.says[0] }); }
       const here = (m) => s().minions.has(m.id), end = (m) => { for (const t of [...s().tools.values()].filter((t) => t.by === m.id)) send({ type: "tool.end", by: m.id, id: t.id, name: t.name, note: m.result }); }; for (const m of r.shuffle(team)) if (here(m)) { send({ type: "tool", by: m.id, id: id("t"), name: m.call[0], detail: m.call[1] }); await beat(0.6); }
       let went = false; if (teach("crew")) { await until(() => (went = !!inside()) || !s().minions.size, active() ? 14 : 7); hush("crew"); } else await beat(2); if (went) { await sleep(0.8); teach("back"); }
@@ -81,6 +81,16 @@ export function createScript({ game, clock, r, note = () => true, unnote = () =>
     async room() { if (tokens > WINDOW * FULL) await parts.compact(true); },
     async compact(auto) { await room(); const before = tokens; send({ type: "rest.start", auto, before }); teach("full"); await sleep(auto ? 8 : 6); tokens = r.int(11, 19) * 1000; send({ type: "usage", health: 1 - tokens / WINDOW, tokens, window: WINDOW }); send({ type: "rest.end", ok: true, before, after: tokens }); f?.kinds.add("full"); await beat(1.4); hush("full"); },
   };
+  /** The subagents of this job before their turn, beside whatever it does: for the first seconds of a world (showing.js). A job without any sends some that look around. They keep their own time, so nothing that ends the job leaves them behind. */
+  let out = []; const scouts = () => {
+    if (s().minions.size > 1) return; const ours = f && !f.over && f.job.has.has("crew") && !f.crew && !f.lost, team = ours ? f.job.team : studio.scouts(home); if (ours) { f.scouted = true; f.kinds.add("crew"); }
+    out = team.map((m, i) => { m.id = id("m"); const go = clock.time + i * 0.35, end = go + 6.5 + r() * 2.5, tool = id("t"); return { m, end, does: [
+      [go, () => { send({ type: "minion.start", id: m.id, name: m.name, task: m.task, model: r.pick(CYCLE.model), prompt: `${m.task}. Read only, don't change anything.` }); send({ type: "minion.update", id: m.id, doing: m.doing, steps: 1, tokens: r.int(4, 12) * 1000 }); send({ type: "minion.text", id: m.id, key: `${m.id}a`, text: m.says[0] }); }],
+      [go + 1.4, () => send({ type: "tool", by: m.id, id: tool, name: m.call[0], detail: m.call[1] })],
+      [end - 1.6, () => { send({ type: "tool.end", by: m.id, id: tool, name: m.call[0], note: m.result }); send({ type: "minion.text", id: m.id, key: `${m.id}b`, text: m.says[1] }); send({ type: "minion.update", id: m.id, steps: r.int(3, 9), tokens: r.int(13, 40) * 1000 }); }],
+    ] }; }); if (ours) { f.crew = team.length; }
+  };
+  const tick = () => { for (const o of out) { while (o.does[0]?.[0] <= clock.time) { const first = o.does.length === 3, go = o.does.shift()[1]; if (first || s().minions.has(o.m.id)) go(); else o.does = []; } if (!o.does.length && clock.time >= o.end && inside() !== o.m.id) { if (s().minions.has(o.m.id)) { send({ type: "minion.end", id: o.m.id, ok: true, result: o.m.found }); used(3000); } o.gone = true; } } out = out.filter((o) => !o.gone); };
   const over = () => { send({ type: "rate", value: 0 }); send({ type: "turn.end", ok: true, reason: "done", seconds: Math.max(1, Math.round(clock.time - f.from)), files: new Set(f.edits.map((e) => e.file)).size, added: f.edits.reduce((a, e) => a + e.added, 0), removed: f.edits.reduce((a, e) => a + e.removed, 0) }); };
 
   // ---- a large job
@@ -104,7 +114,7 @@ export function createScript({ game, clock, r, note = () => true, unnote = () =>
     if (!no) job.after?.(); await say(`${no ? job.no : job.answer}${offer()}`, { final: true }); over(); await parts.room();
   };
   return {
-    get last() { return last; }, get job() { return f?.job ?? null; }, get session() { return home; }, parts, say, edit, skill, words: WORDS, compact: (auto) => parts.compact(auto), /** The person answered. */ heard(what, value) { if (!f) return; if (what === "ask") f.answer = value; if (what === "plan") f.planned = value; if (what === "question") f.picked = value; },
+    get last() { return last; }, get job() { return f?.job ?? null; }, get session() { return home; }, parts, say, edit, skill, scouts, tick, words: WORDS, compact: (auto) => parts.compact(auto), /** The person answered. */ heard(what, value) { if (!f) return; if (what === "ask") f.answer = value; if (what === "plan") f.planned = value; if (what === "question") f.picked = value; },
     /** A new session. */ open(chosen) {
       home = studio.session(chosen); home.always = new Set(); tokens = 0; ahead = null; send({ type: "reset" }); send({ type: "session", folder: home.p.folder, branch: home.branch, cost: 0, started: Date.now(), pr: null }); send({ type: "choices", models: CYCLE.model.map((m) => ({ value: m, label: m, name: m })), efforts: CYCLE.effort, modes: CYCLE.mode, haste: true, commands: [{ name: "compact", description: "Compact the context" }] });
       if (!rounds) send({ type: "loadout", model: "Opus", effort: r.pick(["low", "medium"]), mode: "Manual", haste: false }); send({ type: "usage", mana: r.int(55, 90) / 100, week: r.int(60, 92) / 100 }); used(r.int(20, 60) * 1000); let at = Date.now(); send({ type: "sessions", list: [home, ...home.others].map((j, i) => ({ id: j.id, title: j.title, branch: j.branch, at: i ? (at -= r.int(3, 30) * 3600e3) : at, current: !i })) });
