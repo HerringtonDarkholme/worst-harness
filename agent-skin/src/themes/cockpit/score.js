@@ -101,22 +101,28 @@ const parts = (kit, band, t) => {
 const motif = (c) => { const third = c.r + (c.m ? 3 : 4); return [[0, third, 6], [6, c.r + 7, 6], [12, c.r + 14, 20]]; };
 
 // ---------------------------------------------------------------- one arrangement for each act
+// On arrival the piece begins: for the first twelve bars, while nothing else is played yet, bass, arpeggio and a light beat drive the quiet chords along, with the motif between them. Then they leave one after the other, and the road is left.
+const BEGINS = 12, begins = (p, t, chord, bar, bell) => {
+  const { s } = t, out = bar >= BEGINS - 2; t.half = true; if (bar > 0 || s > 7) p.bass(chord, out ? "hold" : "eights", { bright: 520 + 45 * Math.min(bar, 6), gain: out ? 0.24 : 0.32 }); if (s % 2 === 0) p.arp(chord, (bar >> 2) % 4, { gain: out ? 0.036 : 0.052, bright: 1500 + 110 * Math.min(bar, 9), side: (s >> 1) % 2 });
+  if (bar > 1 && !out) p.drums(bar < 4 ? "none" : "cruise", false); if (bell && bar % 4 > 1 && !out) { const m = motif(chord).find(([x]) => x === s + (bar % 2) * 16); if (m) p.keys(m[1] + 12, 0.15, 3); }
+};
 const ACTS = {
   // Pads and a little electric piano. Every sixteen bars the chords change, and some stretches are only the road.
   calm(kit, p, t, band) {
     const { s, bar } = t, stretch = Math.floor(bar / 16), i = bar % 16, sparse = stretch % 4 === 3; if (t.pos % 256 === 0) band.set = t.pos ? kit.pick(CALM.filter((x) => x !== band.set)) : CALM[0];
     const chord = band.set[(i >> 1) % 4];
-    if (s === 0 && i % 2 === 0) { p.pad(chord, 2, { gain: 0.036, open: 680 + 170 * Math.sin(bar * 0.4), attack: 1.4 }); if (!sparse) p.sub(chord, t.beat * 29, 0.2, 0.25); }
-    if (i === 12 || i === 13) { const m = motif(chord).find(([x]) => x === s + (i - 12) * 16); if (m) p.keys(m[1] + 12, 0.085, 3); return; }
-    if (!sparse && [0, 6, 10].includes(s) && kit.rand() < (s ? 0.3 : 0.18)) p.keys(kit.pick(chord.v) + 12, 0.065);
+    const first = band.since < BEGINS * 16; if (first) begins(p, t, chord, band.since >> 4, true);
+    if (s === 0 && i % 2 === 0) { p.pad(chord, 2, { gain: first ? 0.062 : 0.058, open: first ? 1150 : 680 + 170 * Math.sin(bar * 0.4), attack: band.since ? 1.4 : 0.25 }); if (!sparse) p.sub(chord, t.beat * 29, 0.32, 0.25); }
+    if (i === 12 || i === 13) { const m = motif(chord).find(([x]) => x === s + (i - 12) * 16); if (m) p.keys(m[1] + 12, 0.14, 3); return; }
+    if (!sparse && [0, 6, 10].includes(s) && kit.rand() < (s ? 0.3 : 0.18)) p.keys(kit.pick(chord.v) + 12, 0.11);
   },
   // Someone is thinking: a muted pulse, a heartbeat and a question on the bells.
-  council(kit, p, t) {
-    const { s, bar } = t, chord = [C.Gm9, C.BbM, C.Dm9, C.As][(bar >> 1) % 4]; t.half = true;
-    if (s === 0 && bar % 2 === 0) { p.pad(chord, 2, { gain: 0.036, open: 760, attack: 0.8 }); p.sub(chord, t.beat * 28, 0.2, 0.1); }
-    if (s % 2 === 0) p.arp(chord, (bar >> 2) % 4, { gain: 0.03, bright: 950 + 500 * Math.sin((t.pos / 128) * Math.PI) ** 2, up: 0, side: (s >> 1) % 2 });
-    if (s === 0 || (s === 3 && bar % 2)) p.heart(0.3);
-    if (bar % 8 >= 6) { const m = motif(chord).find(([x]) => x === s + (bar % 2) * 16); if (m) p.bell(m[1] + 12, 0.05); }
+  council(kit, p, t, band) {
+    const { s, bar } = t, chord = [C.Gm9, C.BbM, C.Dm9, C.As][(bar >> 1) % 4]; if (band.since < BEGINS * 16) begins(p, t, chord, band.since >> 4, false); t.half = true;
+    if (s === 0 && bar % 2 === 0) { p.pad(chord, 2, { gain: 0.056, open: 760, attack: 0.8 }); p.sub(chord, t.beat * 28, 0.32, 0.1); }
+    if (s % 2 === 0 && band.since >= BEGINS * 16) p.arp(chord, (bar >> 2) % 4, { gain: 0.048, bright: 950 + 500 * Math.sin((t.pos / 128) * Math.PI) ** 2, up: 0, side: (s >> 1) % 2 });
+    if (s === 0 || (s === 3 && bar % 2)) p.heart(0.42);
+    if (bar % 8 >= 6) { const m = motif(chord).find(([x]) => x === s + (bar % 2) * 16); if (m) p.bell(m[1] + 12, 0.08); }
   },
   battle(kit, p, t, band) {
     const { s, state } = t; if (t.pos === 0) { band.road = Math.ceil((band.road ?? 0) / 8) * 8; band.start = band.road; }
@@ -145,8 +151,8 @@ const ACTS = {
   },
   // Under the mountain. No drums; the theme is heard through the wall.
   rest(kit, p, t) {
-    const { s, bar } = t, chord = [C.BbM, C.FM, C.Gm9, C.Dm9][bar % 4]; if (s === 0) { p.pad(chord, 1, { gain: 0.05, open: 900, attack: 0.5 }); p.sub(chord, t.beat * 14, 0.24, 0.2); }
-    const m = motif(chord).find(([x]) => x === s); if (m && bar % 2 === 0) p.keys(m[1] + 12, 0.1, 3); if (s === 0 && bar % 2) p.heart(0.34);
+    const { s, bar } = t, chord = [C.BbM, C.FM, C.Gm9, C.Dm9][bar % 4]; if (s === 0) { p.pad(chord, 1, { gain: 0.068, open: 900, attack: 0.5 }); p.sub(chord, t.beat * 14, 0.34, 0.2); }
+    const m = motif(chord).find(([x]) => x === s); if (m && bar % 2 === 0) p.keys(m[1] + 12, 0.15, 3); if (s === 0 && bar % 2) p.heart(0.44);
   },
   finale(kit, p, t, band) {
     const { s } = t, bar = t.bar % 8, round = Math.floor(t.bar / 8) % 4, chord = FINALE[bar], hush = round === 2, last = t.next ? t.togo <= 8 : bar === 7;
@@ -167,12 +173,12 @@ const ACTS = {
       return;
     }
     const chord = OUTRO[(bar >> 1) % 4]; if (bar === 4 && s === 0) kit.level(LEVELS.triumph * 0.62, t.at, 1.2); if (bar === 8 && s === 0) kit.level(LEVELS.calm, t.at, 3);
-    if (s === 0 && bar % 2 === 0) { p.pad(chord, 2, { gain: 0.04, open: bar < 8 ? 1000 : 560, attack: 1 }); p.sub(chord, t.beat * 28, 0.22, 0.2); }
+    if (s === 0 && bar % 2 === 0) { p.pad(chord, 2, { gain: bar < 8 ? 0.04 : 0.062, open: bar < 8 ? 1000 : 560, attack: 1 }); p.sub(chord, t.beat * 28, bar < 8 ? 0.22 : 0.34, 0.2); }
     if (bar < 8) { if (s % 8 === 0) p.kick(0.4, 0.3); if (s % 2 === 0) { t.half = true; p.arp(chord, 0, { gain: 0.026, bright: 1300, side: (s >> 1) % 2 }); } }
-    if ([0, 6, 10].includes(s) && kit.rand() < 0.35) p.keys(kit.pick(chord.v) + 12, 0.075); if (bar % 16 === 14) { const m = motif(chord).find(([x]) => x === s); if (m) p.keys(m[1] + 12, 0.08, 3); }
+    if ([0, 6, 10].includes(s) && kit.rand() < 0.35) p.keys(kit.pick(chord.v) + 12, bar < 8 ? 0.075 : 0.12); if (bar % 16 === 14) { const m = motif(chord).find(([x]) => x === s); if (m) p.keys(m[1] + 12, 0.13, 3); }
   },
 };
-const LEVELS = { calm: 0.38, council: 0.42, rest: 0.36, battle: 0.55, peril: 0.52, finale: 0.86, triumph: 0.86 };
+const LEVELS = { calm: 0.6, council: 0.62, rest: 0.54, battle: 0.55, peril: 0.52, finale: 0.86, triumph: 0.86 };
 const LOUD = new Set(["battle", "peril", "finale", "triumph"]);
 
 // The bar before a change: risers and rolls on the way up, a long breath out on the way down.
@@ -342,7 +348,7 @@ export const score = withHands({
   tick(kit, t, band) {
     const p = parts(kit, band, t); if (t.fresh) approach(kit, p, t, band);
     if (t.next === "finale" && t.togo <= 12) { if (t.togo > 6 ? t.togo % 2 === 0 : t.togo > 1) p.hit("snare", 0.62 - t.togo * 0.035); if (t.togo <= 3) return; }
-    ACTS[t.act](kit, p, t, band);
+    band.since = (band.since ?? -1) + 1; ACTS[t.act](kit, p, t, band);
   },
   sfx, ambience,
 });

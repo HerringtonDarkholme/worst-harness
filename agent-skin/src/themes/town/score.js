@@ -7,7 +7,7 @@ const FIVE = [65, 67, 69, 72, 74, 77, 79, 81, 84, 86], CH = { F: [41, 60, 65, 69
 const tap = (k, f, g = 0.1, len = 0.05, at) => k.noise({ len, gain: g, at, filter: { type: "bandpass", from: f, q: 1.6 } }), pluck = (k, n, at, g = 0.07, len = 0.6, bus) => k.fm({ freq: hz(n), ratio: 2, index: 0.9, len, at: at ?? k.now(), gain: g, bite: 0.08, ...(bus && { bus }) }), reed = (k, n, at, g = 0.05, len = 0.5, bus) => k.osc({ type: "triangle", freq: hz(n), len, attack: 0.05, at: at ?? k.now(), gain: g, ...(bus && { bus }) });
 const wheel = (k, at, g) => { for (const [d, f] of [[0, 1500], [0.045, 1250]]) k.noise({ len: 0.022, gain: g, at: at + d, filter: { type: "bandpass", from: f, q: 2.2 }, bus: k.mem.dry }); };
 export const score = withHands({
-  bpm: 96, level: 15, levels: { calm: 0.3, council: 0.36, battle: 0.5, peril: 0.5, rest: 0.36, finale: 0.55, triumph: 0.58 }, gaps: { clatter: 0.4, key: 0.02, tick: 0.1, whistle: 4 },
+  bpm: 96, level: 15, levels: { calm: 0.72, council: 0.66, battle: 0.74, peril: 0.74, rest: 0.72, finale: 0.92, triumph: 0.98 }, gaps: { clatter: 0.4, key: 0.02, tick: 0.1, whistle: 4 },
   setup(k) { k.mem.dry = k.strip({ level: 0.8 }); k.mem.keys = k.strip({ level: 0.85, hall: 0.2, echo: 0.06 }); return k.mem; },
   tick(k, { act, s, bar: b, at }) {
     const road = ROADS[act] ?? ROADS.calm, chord = CH[road[b % road.length]], busy = act === "battle" || act === "finale" || act === "triumph";
