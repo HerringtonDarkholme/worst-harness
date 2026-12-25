@@ -1,0 +1,14 @@
+// Season: a light wind in long breaths, a petal now and then close by. A gust from the right carries the picture off as fine dust
+import { bump, ease, strew, unit } from "../desk.js";
+export default (d) => {
+  const { r, track, hiss, low, band, high, shape, dies, add, put, soft, ring, between } = d, FROM = 1.9, TO = 9.0, END = 2.6, pace = between(1.5, 1.9), key = between(0.86, 1.14), ph = [r() * 6, r() * 6];
+  const breath = (t) => 0.42 + 0.34 * (0.5 + 0.5 * Math.sin(pace * t + ph[0])) ** 1.5 + 0.24 * (0.5 + 0.5 * Math.sin(pace * 0.62 * t + ph[1]));
+  /** Air: wide and light, no leaves in it */ const air = (sec, blow, tone, g = 1) => { const t = track(sec); for (const c of [0, 1]) { const at = (u) => u - (c ? 0 : 0.11); add(t[c], shape(band(hiss(sec), (u) => tone(at(u)), 1.0), (u) => 0.40 * g * blow(at(u)) ** 1.2)); add(t[c], shape(band(hiss(sec), (u) => 1.55 * tone(at(u)) + 60, 8), (u) => 0.20 * g * blow(at(u)) ** 2)); add(t[c], shape(low(hiss(sec), 260), (u) => 0.30 * g * blow(at(u)))); add(t[c], shape(low(high(hiss(sec), 3600), 7200), (u) => 0.018 * g * blow(at(u)) ** 2)); } return t; };
+  /** A petal turns by the ear: soft as skin */ const petal = (t, at, g, from, to) => { const len = between(0.16, 0.34), f = between(9, 15), p = r(); put(t, shape(low(band(hiss(len), between(850, 1700), 0.9), 2600), (u) => Math.sin(Math.PI * unit(u / len)) ** 1.5 * (0.2 + 0.8 * Math.sin(Math.PI * (p + f * u)) ** 2)), g, at, (u) => from + (to - from) * u / len); };
+  const way = air(TO, (t) => ease(t / 0.4) * breath(t) + 0.45 * bump(t, 0, 0.35, 0.4, 1.2), (t) => key * (560 + 420 * breath(t))); for (let t = between(0.12, 0.25); t < TO - 0.5; t += between(0.22, 0.75)) { const p = between(-0.2, 0.95); petal(way, t, between(0.10, 0.26), p, p - between(0.3, 0.7)); } ring(way, FROM, TO, 0.6);
+  const gust = (t) => bump(t, 0, 0.42, 0.52, 1.35), rest = (t) => 0.35 * (1 - ease((t - 0.9) / (END - 1))), end = track(END), front = (t) => 0.9 - 1.8 * ease((t - 0.05) / 1.05);
+  for (const [f, q, g, late] of [[1, 2.4, 0.50, 0], [1.52, 9, 0.62, 0.05], [2.05, 11, 0.30, 0.1], [0.42, 0.9, 0.62, 0]]) put(end, shape(band(hiss(END), (t) => key * f * (580 + 520 * gust(t)), q), (t) => g * (gust(t - late) + rest(t) * (f === 1 ? 0.6 : 0.3))), 0.9, 0, (t) => 0.75 * front(t));
+  // the dust: thousands of grains, each hardly anything
+  strew(d, 0.06, 1.3, 330, (t) => 330 * bump(t, 0.05, 0.35, 0.55, 1.3), (t) => put(end, dies(band(hiss(0.006), between(2600, 6200), 1.2), between(0.0006, 0.0018), 0.0003), 0.21 * r() ** 2.2, t, Math.max(-1, Math.min(1, front(t) + between(-0.4, 0.4)))));
+  for (let i = 0; i < 9; i++) { const u = (i + r()) / 9, p = front(1.1 * u); petal(end, 0.1 + 1.3 * u, between(0.16, 0.30) * (1 - 0.6 * u), p, Math.max(-1, p - 0.6)); } return { way, from: FROM, to: TO, end, fade: 0.35, loud: 0.40 };
+};

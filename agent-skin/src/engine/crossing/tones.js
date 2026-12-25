@@ -2,29 +2,14 @@
 //   render(name, { seed, turn, rate }) -> { way: [left, right], from, to, end: [left, right], fade }     Falling Blocks: { open, steps: [[left, right], ...], drop, end }, played by what the picture says
 // `way` begins with the first picture. From `from` to `to` (seconds) it goes round without being heard to, for as long as the new world takes. `end` begins with the moment when the way opens, and the first part goes within `fade`.
 // It is pure arithmetic on arrays and runs in a worker of its own (tones-worker.js), ahead of time: while a world is built nothing is computed.
-const hz = (n) => 440 * 2 ** ((n - 69) / 12), TAU = 2 * Math.PI, unit = (x) => Math.min(1, Math.max(0, x)), ease = (x) => { const k = unit(x); return k * k * (3 - 2 * k); };
-export const chance = (s) => () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-const STEP = 32; // what moves slowly is worked out for so many samples at once
-
-/** The tools, for one rate and one throw of the dice */
-const desk = (R, r) => {
-  const buf = (sec) => new Float32Array(Math.ceil(sec * R)), track = (sec) => [buf(sec), buf(sec)];
-  const hiss = (sec) => { const x = buf(sec); for (let i = 0; i < x.length; i++) x[i] = r() * 2 - 1; return x; };
-  /** A filter with two poles whose middle may move: f is a number or f(t). type: 0 low, 1 band, 2 high */
-  const pass = (x, type, f, q = 0.7) => { let a = 0, b = 0, g = 0, c = 0; const k = 1 / q, move = typeof f === "function"; for (let i = 0; i < x.length; i++) { if (i % STEP === 0 && (move || !i)) { g = Math.tan(Math.PI * Math.min(move ? f(i / R) : f, R * 0.42) / R); c = 1 / (1 + g * (g + k)); } const h = (x[i] - b * (g + k) - a) * c, m = g * h + b, l = g * m + a; b = g * h + m; a = g * m + l; x[i] = type === 0 ? l : type === 1 ? m * k : h; } return x; };
-  const low = (x, f, q) => pass(x, 0, f, q), band = (x, f, q = 1) => pass(x, 1, f, q), high = (x, f, q) => pass(x, 2, f, q);
-  /** Its strength follows f(t) */ const shape = (x, f) => { let v = f(0); for (let i = 0; i < x.length; i += STEP) { const w = f((i + STEP) / R), n = Math.min(STEP, x.length - i); for (let j = 0; j < n; j++) x[i + j] *= v + ((w - v) * j) / STEP; v = w; } return x; };
-  /** For short things: every sample */ const dies = (x, len, rise = 0.0005) => { for (let i = 0; i < x.length; i++) x[i] *= Math.exp(-i / R / len) * Math.min(1, i / R / rise); return x; };
-  /** A body that was struck: a tone that dies away within len; bend: it begins so many times higher */ const mode = (x, f, len, g, { at = 0, bend = 1, fall = 0.01, rise = 0.0006 } = {}) => { let p = 0; const o = Math.round(at * R), n = Math.min(x.length - o, Math.ceil(len * 1.1 * R)); for (let i = 0; i < n; i++) { const t = i / R; p += (TAU * f * (bend === 1 ? 1 : 1 + (bend - 1) * Math.exp(-t / fall))) / R; x[i + o] += g * Math.sin(p) * Math.exp((-6.91 * t) / len) * Math.min(1, t / rise); } return x; };
-  const add = (x, y, g = 1, at = 0) => { const o = Math.round(at * R); for (let i = Math.max(0, -o); i < y.length && i + o < x.length; i++) x[i + o] += g * y[i]; return x; };
-  /** One sound into the track, at its place: pan -1..1, a number or pan(t) */ const put = (t, y, g = 1, at = 0, pan = 0) => { const o = Math.round(at * R), move = typeof pan === "function"; let a = 0, b = 0; for (let i = 0; i < y.length && i + o < t[0].length; i++) { if (i % STEP === 0 && (move || !i)) { const p = ((move ? pan(i / R) : pan) + 1) * Math.PI / 4; a = Math.cos(p) * g; b = Math.sin(p) * g; } if (i + o < 0) continue; t[0][i + o] += y[i] * a; t[1][i + o] += y[i] * b; } return t; };
-  const soft = (x, s = 0.01) => { const n = Math.min(x.length, Math.round(s * R)); for (let i = 0; i < n; i++) x[x.length - 1 - i] *= i / n; return x; };
-  /** The room around it: eight walls that answer each other, `len` seconds, dark */ const room = (t, len, wet, dark = 3200) => { const D = [1031, 1327, 1523, 1801, 2137, 2399, 2741, 3109].map((d) => Math.round((d * R) / 48000)), L = D.map((d) => new Float32Array(d)), at = D.map(() => 0), s = D.map(() => 0), back = D.map((d) => 10 ** ((-3 * d) / R / len)), k = 1 - Math.exp((-TAU * dark) / R), o = new Float32Array(8);
-    for (let i = 0; i < t[0].length; i++) { let sum = 0; for (let j = 0; j < 8; j++) { s[j] += k * (L[j][at[j]] - s[j]); o[j] = s[j] * back[j]; sum += o[j]; } sum /= 4; const a = t[0][i], b = t[1][i]; for (let j = 0; j < 8; j++) { L[j][at[j]] = (j % 2 ? b : a) + o[j] - sum; if (++at[j] === D[j]) at[j] = 0; } t[0][i] = a + wet * (o[0] - o[2] + o[4] - o[6]); t[1][i] = b + wet * (o[1] - o[3] + o[5] - o[7]); } return t; };
-  /** The stretch from..to can go round: its end flows into what lies before its beginning */ const ring = (t, from, to, over = 0.5) => { const n = Math.round(over * R), a = Math.round(from * R) - n, b = Math.round(to * R) - n; for (const x of t) for (let i = 0; i < n; i++) { const k = ((i + 0.5) / n) * Math.PI / 2; x[b + i] = x[b + i] * Math.cos(k) + x[a + i] * Math.sin(k); } return t; };
-  return { R, r, buf, track, hiss, low, band, high, shape, dies, mode, add, put, soft, room, ring, vary: (a) => 1 + (r() - 0.5) * a, between: (a, b) => a + (b - a) * r() };
-};
-const mix = (t, u, g = 1) => { for (const c of [0, 1]) { const n = Math.min(t[c].length, u[c].length); for (let i = 0; i < n; i++) t[c][i] += g * u[c][i]; } return t; };
+import { chance, desk, ease, hz, STEP, TAU, unit } from "./desk.js";
+import encore from "./tones/encore.js";
+import abyss from "./tones/abyss.js";
+import season from "./tones/season.js";
+import tower from "./tones/tower.js";
+import kitchen from "./tones/kitchen.js";
+import town from "./tones/town.js";
+import pixel from "./tones/pixel.js";
 
 // ---- Night Shift: the key turns, a relay takes hold, the pump behind the seats fills the line, and the lamps of the road go by. The motor is not in it: the starter is the first thing that the world itself says (themes/cockpit/score.js)
 const SPACE = 260 / 28; // metres between two lamps of the road (car.js)
@@ -87,7 +72,7 @@ const blocks = (d) => {
   put(end, shape(band(hiss(FALLS + 0.2), (t) => 900 - 560 * unit(t / FALLS), 0.8), (t) => ease(t / 0.2) * ease((FALLS + 0.18 - t) / 0.7)), 0.08, from, 0); room(end, 0.9, 0.16); for (const x of end) soft(x, 0.5); return { open, steps, drop, end, loud: 0.8 };
 };
 
-export const WAYS = { cockpit: car, tree, blocks };
+export const WAYS = { cockpit: car, tree, blocks, encore, abyss, season, tower, kitchen, town, pixel }; // those of the second half have a file each, in tones/
 export function render(name, { seed = 1, turn = 0, rate = 48000 } = {}) {
   const make = WAYS[name]; if (!make) return null; const { loud, ...out } = make(desk(rate, chance(seed * 7919 + turn * 31 + 13)), turn, seed);
   // it begins and ends in silence, whatever happened in between, and lies beside the music of the worlds

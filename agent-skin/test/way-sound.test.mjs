@@ -9,6 +9,12 @@ test("every way begins and ends in silence, never clips, goes round without a ju
     for (const x of end) fine(name, x); if (was) assert.ok(way[0].some((v, i) => Math.abs(v - was[i]) > 0.01), "not the same again"); was = way[0];
   } } assert.equal(render("nowhere"), null);
 });
+test("every way is soft: beside the music of the worlds, never above it, and never gone while one waits", () => {
+  const level = (t, a, b) => { let e = 0, n = 0; for (const x of t) for (let i = Math.round(a * RATE); i < Math.min(x.length, Math.round(b * RATE)); i++) { e += x[i] ** 2; n++; } return 10 * Math.log10(e / n + 1e-12); };
+  for (const name of Object.keys(WAYS).filter((n) => n !== "blocks")) for (const seed of [5, 61]) {
+    const { way, end, from, to } = render(name, { seed, turn: seed, rate: RATE }); for (const [what, l] of [["begin", level(way, 0, 1)], ["wait", level(way, from, to)], ["end", level(end, 0, 1.2)]]) assert.ok(l > -46 && l < -25, `${name}, ${what}: ${l.toFixed(1)} dB`); assert.ok(level(way, 0, 0.4) > -50, `${name} is heard at once`); assert.ok(end[0].length / RATE < 3.3, `${name}: its end is over soon`);
+  }
+});
 test("Falling Blocks: short sounds that the picture plays, higher as the wall grows, and never the same step twice in a row", () => {
   let was = null; for (const seed of [3, 4, 977]) { const { open, steps, drop, end } = render("blocks", { seed, turn: seed, rate: RATE }); for (const x of [...open, ...drop, ...end, ...steps.flat()]) fine("blocks", x); assert.ok(steps[0][0].length < RATE); if (was) assert.ok(steps[3][0].some((v, i) => Math.abs(v - was[i]) > 0.001), "not the same again"); was = steps[3][0]; for (let y = 0; y < 9; y++) for (let n = 0; n < 40; n++) { assert.ok(steps[stepOf(n, y)]); assert.notEqual(stepOf(n, y), stepOf(n + 1, y)); } }
 });
