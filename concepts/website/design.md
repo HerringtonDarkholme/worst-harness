@@ -30,7 +30,11 @@ Name and command come from the `package.json` of the project (`name`, `subtitle`
 
 ## On a phone
 
-No 3D and no skin to load. The three lines, the command, its four lines in two columns, and right below them an upright film: Falling Blocks, Encore, Pixel Quest, and back, with the real ways between them (`check/tallfilm.mjs` films it from a finished build, `check/tallfilm.sh` writes it). Then "Send it to yourself". Small windows and browsers without WebGL 2 get this too, with a sentence that says why.
+The worlds cannot run there, so the page is a film of them (`website/phone.js`). The user wants it across, always. A page cannot turn an iPhone (`screen.orientation.lock` is missing in Safari; Chrome on Android has it, only in full screen). So on a telephone the page is one screen across: held upright it lies on its side, with its upper edge at the right, and one turns the telephone. Then the browser turns the page and the rule for upright ends; nothing is loaded again. A small telephone turns once and says so, for four seconds. A tap on the film goes to full screen on Android and stays across there.
+
+The film fills the screen. The terminal stands over it with the three lines, the command and the rest, and folds up to the command after six and a half seconds, unless somebody touches it. The three lights bring it back. With reduced motion the film waits for a tap and nothing folds by itself. Telephone means touch and a shorter side under 600: tablets, small windows and browsers without WebGL 2 keep an upright page with the same film in it, and a sentence that says why.
+
+The film is `loops/wide.mp4`, 33 seconds, 1280 x 640, 3.5 MB: Night Shift, Falling Blocks, Season One, Encore, Tiny Town, The Abyss and back, with the real ways between them, in a window of 1000 x 500 so that its letters can be read. `check/widefilm.mjs` records it from a finished build. It begins seven seconds after the car, because the display in the car first shows its own start.
 
 ## How it is made
 
@@ -44,7 +48,7 @@ The sources are in `website/`. The npm package does not take them along (`files`
     node serve.mjs 4177                  shows out/ on 127.0.0.1 only
     TOOLS=<...> node check/final.mjs     one of the checks in a real browser; TOOLS is a file beside a node_modules that has puppeteer-core
 
-Git does not have the two films (`loops/phone.mp4`, `loops/car.mp4`, and a first picture of each). Without them the build says so, and the page is not fit for the public. `check/tallfilm.mjs` and `check/tallfilm.sh` make the one for telephones from a finished build, `check/loops.mjs` the other. `FILMS=<folder>` takes them from somewhere else.
+Git does not have the film (`loops/wide.mp4`, and its first picture). Without it the build says so, and the page is not fit for the public. The build takes it from `concepts/website/films`, `FILMS=<folder>` from somewhere else. `check/widefilm.mjs` and `check/widefilm.sh` make it.
 
 ## On Cloudflare Pages
 
@@ -90,7 +94,7 @@ On 24 December 2026, in Chrome on one Mac, without a visible window, on a public
 | Moving background of Season One | switch and light within 1 px of the lamp, label within 2.2 px | `depth.mjs` |
 | Strawberry in The Kitchen | does not touch switch or label, three taps write three r | `berry.mjs` |
 | With and without sound * | silent before the choice; without sound no sound file is loaded | `choice.mjs` |
-| Phone page, four sizes | film visible at once and plays by itself, 1.9 MB, no skin loaded | `phonepage.mjs` |
+| Phone page, four telephones and a tablet | one screen across, plays by itself, turning loads nothing again, folds and comes back, every button at least 38 high, no skin loaded | `phonepage.mjs` |
 
 **Still open: the change of world is not even.** On the first visit to a world the picture stands still for up to 225 ms (The Abyss), 223 (tree), 195 (Pixel Quest), 176 (Falling Blocks), 138 (Encore), 123 (tower); town, The Kitchen and Season One stay under 85 (`change.mjs`). The engine is being changed for it. After that the page has to be built and measured again.
 

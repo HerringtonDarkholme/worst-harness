@@ -6,7 +6,7 @@ import { graphemes } from "../../../engine/script.js";
 import { at, clamp, damp, picture, release, smooth } from "./print.js";
 import { FACE } from "./words.js";
 import bareUrl from "./pictures/bare.webp";
-import url from "./pictures/blaze.webp";
+import url from "./pictures/blaze.avif";
 const SPOT = [0.489, 0.900], TURN = 0.03, SIZE = 0.44, MOST = 3.5, PX = 240, EDGE = 0.50;
 /** Long names lose their middle: the beginning says what kind it is, the end which one. */
 export const middle = (name, wide, room) => { const all = graphemes(`${name}`); if (wide(name) <= room) return `${name}`; const make = (k) => `${all.slice(0, Math.ceil(k * 0.5)).join("")}…${all.slice(all.length - Math.floor(k * 0.5)).join("")}`; let lo = 2, hi = all.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (wide(make(m)) <= room) lo = m; else hi = m - 1; } return make(lo); };

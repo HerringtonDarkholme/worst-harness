@@ -48,8 +48,8 @@ const inline = {
       await mkdir(out_dir, { recursive: true });
       // Replacement functions, so "$&" in the bundle is not treated as a pattern.
       // Pictures of the loading scenes are part of the page's head, so that they show before anything else is read.
-      const pictures = new Map(await Promise.all([...html.matchAll(/%(loading\/[\w-]+\.webp)%/g)].map(async ([mark, file]) => [mark, `data:image/webp;base64,${await readFile(`assets/${file}`, "base64").catch(() => { console.warn(`missing assets/${file}`); return ""; })}`])));
-      const page = html.replace(/%loading\/[\w-]+\.webp%/g, (mark) => pictures.get(mark));
+      const pictures = new Map(await Promise.all([...html.matchAll(/%(loading\/[\w-]+\.(webp|avif))%/g)].map(async ([mark, file, kind]) => [mark, `data:image/${kind};base64,${await readFile(`assets/${file}`, "base64").catch(() => { console.warn(`missing assets/${file}`); return ""; })}`])));
+      const page = html.replace(/%loading\/[\w-]+\.(webp|avif)%/g, (mark) => pictures.get(mark));
       await cp("assets/fonts", `${out_dir}/fonts`, { recursive: true }); // large faces for other scripts, read by the page when they are needed
       await writeFile(`${out_dir}/index.html`, page.replace("/*CSS*/", () => out(".css")).replace("/*JS*/", () => js));
       console.log(`built ${out_dir}/index.html`);
@@ -79,9 +79,9 @@ const APART = ["tree", "encore"], apart = {
   name: "apart",
   setup(b) {
     let found; b.onStart(() => { found = Object.fromEntries(APART.map((n) => [n, {}])); });
-    b.onLoad({ filter: /[\\/]themes[\\/][^\\/]+[\\/].*\.webp$/ }, async (a) => {
+    b.onLoad({ filter: /[\\/]themes[\\/][^\\/]+[\\/].*\.(webp|avif)$/ }, async (a) => {
       const [, theme, file] = /[\\/]themes[\\/]([^\\/]+)[\\/](.*)$/.exec(a.path); if (!APART.includes(theme)) return;
-      found[theme][file] = `data:image/webp;base64,${await readFile(a.path, "base64")}`; return { contents: `export default globalThis.skinPictures.${theme}[${JSON.stringify(file)}];`, loader: "js", watchFiles: [a.path] };
+      found[theme][file] = `data:image/${extname(a.path).slice(1)};base64,${await readFile(a.path, "base64")}`; return { contents: `export default globalThis.skinPictures.${theme}[${JSON.stringify(file)}];`, loader: "js", watchFiles: [a.path] };
     });
     b.onEnd(async (result) => { if (result.errors.length) return; await mkdir(`${out_dir}/pictures`, { recursive: true }); for (const n of APART) await writeFile(`${out_dir}/pictures/${n}.js`, `(globalThis.skinPictures ??= {}).${n} = ${JSON.stringify(found[n])};`); });
   },
@@ -99,7 +99,7 @@ const worker = {
     b.onLoad({ filter: /.*/, namespace: "ways" }, async (a) => { const out = gone.map((w) => PLACES[w][3] ?? PLACES[w][0]), names = split ? Object.keys(await waysOf(a.path)).filter((n) => !out.includes(n)) : ["all"]; return { resolveDir: dirname(a.path), watchFiles: [a.path], contents: `const WAYS = { ${names.map((n) => `${JSON.stringify(n)}: () => import("worker:./worker.js${split ? `#${n}` : ""}")`).join(", ")} };\nexport default Object.assign((name) => (${split ? "WAYS[name] ?? WAYS.motes" : "WAYS.all"})().then((m) => m.default), { names: Object.keys(WAYS) });` }; });
     b.onLoad({ filter: /.*/, namespace: "worker" }, async (a) => {
       const way = a.pluginData, one = { name: "one", setup(b) { if (way) b.onLoad({ filter: /[\\/]variants\.js$/ }, async (v) => ({ contents: (await waysOf(v.path))[way], resolveDir: dirname(v.path) })); } };
-      const { outputFiles, metafile } = await build({ entryPoints: [a.path], bundle: true, minify: true, format: "iife", write: false, metafile: true, loader: { ".webp": "binary" }, plugins: [one, without] });
+      const { outputFiles, metafile } = await build({ entryPoints: [a.path], bundle: true, minify: true, format: "iife", write: false, metafile: true, loader: { ".webp": "binary", ".avif": "binary" }, plugins: [one, without] });
       return { contents: outputFiles[0].text, loader: "text", watchFiles: Object.keys(metafile.inputs).map((f) => resolve(f)) };
     });
   },
@@ -135,8 +135,8 @@ const several = {
   name: "several",
   setup(b) {
     b.onStart(async () => { stored.clear(); for (const d of ["a", "c", "pictures", "music"]) await rm(`${out_dir}/${d}`, { recursive: true, force: true }); });
-    b.onResolve({ filter: /\.(woff2|webp|jpg)$/ }, async (a) => { if (a.kind !== "url-token" || a.pluginData === "again") return; const r = await b.resolve(a.path, { kind: a.kind, resolveDir: a.resolveDir, pluginData: "again" }); return r.errors.length ? r : { path: await beside(r.path), external: true }; });
-    b.onLoad({ filter: /\.(webp|jpg)$/ }, async (a) => ({ contents: `export default ${JSON.stringify(await beside(a.path))};`, loader: "js" }));
+    b.onResolve({ filter: /\.(woff2|webp|avif|jpg)$/ }, async (a) => { if (a.kind !== "url-token" || a.pluginData === "again") return; const r = await b.resolve(a.path, { kind: a.kind, resolveDir: a.resolveDir, pluginData: "again" }); return r.errors.length ? r : { path: await beside(r.path), external: true }; });
+    b.onLoad({ filter: /\.(webp|avif|jpg)$/ }, async (a) => ({ contents: `export default ${JSON.stringify(await beside(a.path))};`, loader: "js" }));
     b.onLoad({ filter: /\.glb$/ }, async (a) => ({ contents: `export default await skinBytes(${JSON.stringify(await beside(a.path))});`, loader: "js" }));
     b.onEnd(async (result) => {
       if (result.errors.length) return; const { outputs } = result.metafile, html = await source(), of = (path) => result.outputFiles.find((f) => f.path === resolve(path));
@@ -145,7 +145,7 @@ const several = {
       const start = Object.keys(outputs).find((o) => outputs[o].entryPoint === "src/main.js"), first = reach(start), css = Object.keys(outputs).filter((o) => o.endsWith(".css")).sort((a, b) => (outputs[b].entryPoint === "src/main.js") - (outputs[a].entryPoint === "src/main.js"));
       // The address of each file stands in the code of the chunks that use it. more: what a theme itself reads with import(), after its first picture
       const files = {}; for (const o of Object.keys(outputs)) { const theme = /^src\/themes\/([\w-]+)\/index\.js$/.exec(outputs[o].entryPoint)?.[1]; if (!theme || !o.endsWith(".js")) continue; const mine = [...reach(o)].filter((c) => !first.has(c)), more = [...reach(o, true)].filter((c) => !first.has(c) && !mine.includes(c)), words = (l) => l.map((c) => of(c).text).join("\n"), text = words(mine), after = words(more); files[FOLDER[theme] ?? theme] = [...mine.map((c) => [web(c), outputs[c].bytes]), ...more.map((c) => [web(c), outputs[c].bytes, ...(Object.keys(outputs[c].inputs).some((i) => SOON.some((l) => l.test(i))) ? [] : ["later"])]), ...[...stored].sort(([a], [b]) => (a < b ? -1 : 1)).filter(([url]) => text.includes(url) || after.includes(url)).map(([url, { source, bytes }]) => [url, bytes, !text.includes(url) || SOUNDS[extname(url)] || LATER.some((l) => l.test(source)) ? "later" : SHAPE.find(([l]) => l.test(source))?.[1]].filter(Boolean)).sort((x, y) => (x[2] === "later") - (y[2] === "later"))]; }
-      let page = html; for (const [mark, file] of html.matchAll(/%(loading\/[\w-]+\.webp)%/g)) page = page.replace(mark, await beside(resolve("assets", file)));
+      let page = html; for (const [mark, file] of html.matchAll(/%(loading\/[\w-]+\.(?:webp|avif))%/g)) page = page.replace(mark, await beside(resolve("assets", file)));
       // Only the pictures of the scene that is on are read: the others lie in sections that are not shown.
       page = page.replaceAll("<img ", '<img loading="lazy" ').replace("/*CSS*/", () => css.map((c) => of(c).text).join("\n")).replace('<script type="module">/*JS*/</script>', () => `<script type="application/json" id="files">${JSON.stringify(files)}</script>\n${[...first].filter((c) => c !== start).map((c) => `<link rel="modulepreload" href="${web(c)}">\n`).join("")}<script type="module" src="${web(start)}"></script>`);
       // A picture whose import was never used was written all the same: it is taken away again.
@@ -163,7 +163,7 @@ const options = {
   write: false,
   outdir: out_dir,
   ...(split ? { splitting: true, metafile: true, define: { "globalThis.SKIN_SPLIT": "true" }, entryNames: "c/[name]-[hash]", chunkNames: "c/[name]-[hash]", plugins: [without, recordings, worker, several] }
-    : { loader: { ".woff2": "dataurl", ".glb": "binary", ".webp": "dataurl", ".jpg": "dataurl" }, plugins: [without, recordings, apart, worker, inline] }), // models and textures are embedded too
+    : { loader: { ".woff2": "dataurl", ".glb": "binary", ".webp": "dataurl", ".avif": "dataurl", ".jpg": "dataurl" }, plugins: [without, recordings, apart, worker, inline] }), // models and textures are embedded too
 };
 
 if (process.argv.includes("--watch")) await (await context(options)).watch();

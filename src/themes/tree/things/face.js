@@ -7,10 +7,10 @@ import * as THREE from "three";
 import { clamp, damp, picture, release } from "./print.js";
 import { createEngraving } from "./engrave.js";
 import { FACE } from "./words.js";
-import autumn from "./pictures/limb-autumn.webp";
-import spring from "./pictures/limb-spring.webp";
-import winter from "./pictures/limb-winter.webp";
-import summer from "./pictures/limb.webp";
+import autumn from "./pictures/limb-autumn.avif";
+import spring from "./pictures/limb-spring.avif";
+import winter from "./pictures/limb-winter.avif";
+import summer from "./pictures/limb.avif";
 import { answer } from "../mark.js";
 const CODE = "#1f2344", FIELD = "rgba(255,252,242,.46)";
 export const style = {

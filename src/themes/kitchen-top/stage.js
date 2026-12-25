@@ -5,22 +5,22 @@
 //   last    what lives: steam, what simmers and is stirred, small lamps. Then the arms with their shadows (arms.js)
 // There are three pictures, one for each shape of window, each with a margin of wood for the windows between them.
 import * as THREE from "three";
-import tallPlate from "./tall.webp";
-import tallParts from "./tall-parts.webp";
+import tallPlate from "./tall.avif";
+import tallParts from "./tall-parts.avif";
 import tallRelief from "./tall-relief.webp";
-import midPlate from "./mid.webp";
+import midPlate from "./mid.avif";
 import midParts from "./mid-parts.webp";
 import midRelief from "./mid-relief.webp";
-import widePlate from "./wide.webp";
-import wideParts from "./wide-parts.webp";
+import widePlate from "./wide.avif";
+import wideParts from "./wide-parts.avif";
 import wideRelief from "./wide-relief.webp";
-import tallNear from "./tall-near.webp";
-import midNear from "./mid-near.webp";
-import wideNear from "./wide-near.webp";
-import allParts from "./all-parts.webp";
-import carryParts from "./carry-parts.webp";
-import berryParts from "./berry.webp";
-import wareParts from "./wares.webp";
+import tallNear from "./tall-near.avif";
+import midNear from "./mid-near.avif";
+import wideNear from "./wide-near.avif";
+import allParts from "./all-parts.avif";
+import carryParts from "./carry-parts.avif";
+import berryParts from "./berry.avif";
+import wareParts from "./wares.avif";
 import { createBerry } from "./berry.js";
 import { createWares } from "./wares.js";
 import { createNear } from "./near.js";

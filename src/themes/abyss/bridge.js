@@ -8,9 +8,9 @@ import { createGauge, sweep as fathom, tell } from "./gauge.js";
 import { createSonar } from "./sonar.js";
 import shellData from "../../../assets/abyss/bridge/shell.glb";
 import partsData from "../../../assets/abyss/bridge/parts.glb";
-import seaUrl from "../../../assets/abyss/bridge/sea.webp";
+import seaUrl from "../../../assets/abyss/bridge/sea.avif";
 import amberUrl from "../../../assets/abyss/bridge/amber.webp";
-import litUrl from "../../../assets/abyss/bridge/lit.webp";
+import litUrl from "../../../assets/abyss/bridge/lit.avif";
 import envUrl from "../../../assets/abyss/bridge/env.webp";
 import { yesNo } from "../../engine/front.js";
 

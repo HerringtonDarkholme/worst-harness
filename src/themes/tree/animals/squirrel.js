@@ -1,7 +1,7 @@
 // You, in the game: a red squirrel from 17 photographs on one moving skeleton (rig.js).
 //   { object, update(dt, pose), dispose() }   pose = { x, y, slope, face, speed, air, vy, land, climb, sit, gust, hidden, carry, z }
 // Feet stand at x, y. slope: uphill in the looking direction is positive. The gallop goes by the way covered: a paw on the bark stays where it is.
-import url from "./pictures/squirrel.webp"; import { clamp, ease, shadow, spring } from "./common.js"; import { createRig } from "./rig.js"; import { PHOTOS } from "./squirrel-joints.js";
+import url from "./pictures/squirrel.avif"; import { clamp, ease, shadow, spring } from "./common.js"; import { createRig } from "./rig.js"; import { PHOTOS } from "./squirrel-joints.js";
 const UNIT = 0.0016, PARENTS = { m: "h", k: "m", c: "k", n: "c", fe: "k", fw: "fe", ft: "fw", hk: "h", hh: "hk", ht: "hh", t0: "h", t1: "t0", t2: "t1", t3: "t2" }, THICK = { m: 42, k: 40, c: 30, n: 24, fe: 20, fw: 10, ft: 8, hk: 30, hh: 13, ht: 9, t0: 20, t1: 28, t2: 32, t3: 32 };
 export function createSquirrel({ THREE, light, rand = Math.random, reduced = false }) {
   const rig = createRig(THREE, { picture: url, sheet: [1536, 2048], unit: UNIT,  root: "h", parents: PARENTS, thick: THICK, frames: PHOTOS }, light, 23), P = Object.fromEntries(Object.entries(rig.photos).map(([k, v]) => [k, v.pose])), J = Object.fromEntries(Object.entries(rig.photos).map(([k, v]) => [k, v.joints]));

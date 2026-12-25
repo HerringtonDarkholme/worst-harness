@@ -1,5 +1,5 @@
 // A beetle is a bug, and a fixed bug leaves as a butterfly.
-import url from "./pictures/insects.webp"; import { clamp, ease, GRADE, lights, mix, picture, spring } from "./common.js"; import { createPatch } from "./patch.js";
+import url from "./pictures/insects.avif"; import { clamp, ease, GRADE, lights, mix, picture, spring } from "./common.js"; import { createPatch } from "./patch.js";
 export function createBeetle({ THREE, light, rand = Math.random, reduced = false, size = 0.30 }) {
   const map = picture(THREE, url), group = new THREE.Group(), beetle = createPatch(THREE, "", size, light, { map, rect: [14, 390, 288, 582], order: 23 }), wing = (r) => createPatch(THREE, "", size * 0.95, light, { map, rect: r, order: 24 }), left = wing([317, 334, 500, 597]), right = wing([500, 334, 683, 597]), fly = new THREE.Group(), hingeL = new THREE.Group(), hingeR = new THREE.Group(); left.mesh.material.side = right.mesh.material.side = THREE.DoubleSide; left.mesh.position.x = -size * 0.475; right.mesh.position.x = size * 0.475; hingeL.add(left.mesh); hingeR.add(right.mesh); fly.add(hingeL, hingeR); fly.rotation.order = "ZXY"; group.add(beetle.mesh, fly); group.visible = false; fly.visible = false;
   let state = "away", since = 0, now = rand() * 9, home = [0, 0, 0], path = 0; const alpha = spring(0, 8);

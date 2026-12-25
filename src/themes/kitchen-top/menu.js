@@ -4,8 +4,8 @@
 // All measures are points of the open card, from its middle; s says how large a point is in the window.
 import * as THREE from "three";
 import { onFonts, polyglot } from "../../engine/fonts.js";
-import picture from "./card.webp";
-import cover from "./cover.webp";
+import picture from "./card.avif";
+import cover from "./cover.avif";
 import { lettersThere } from "./letters.js";
 import { clamp, ease, fit, inside, seeded } from "./words.js";
 

@@ -43,7 +43,7 @@ fn arm(p: vec2f, lod: f32) -> vec4f { let q = on(p); if (any(q < vec2f(0.)) || a
 
 export async function kitchen({ hand, format, aspect, uniform, rand, turn = 0 }) {
   const T = GPUTextureUsage, cloud = hand.texture(...CLOUD, "rgba16float", T.STORAGE_BINDING), dust = hand.texture(...DUST, "rgba16float", T.STORAGE_BINDING);
-  const [steam, flour, see, rag] = await Promise.all([hand.compute(STEAM, "steam"), hand.compute(FLOUR, "flour"), hand.draw(SEE, { fragment: "see", format }), createImageBitmap(new Blob([cloth], { type: "image/webp" }), { premultiplyAlpha: "none", colorSpaceConversion: "none" }).then((b) => hand.picture(b))]);
+  const [steam, flour, see, rag] = await Promise.all([hand.compute(STEAM, "steam"), hand.compute(FLOUR, "flour"), hand.draw(SEE, { fragment: "see", format }), createImageBitmap(new Blob([cloth]), { premultiplyAlpha: "none", colorSpaceConversion: "none" }).then((b) => hand.picture(b))]);
   const G = { steam: hand.bind(steam, { 0: uniform, 1: cloud }), flour: hand.bind(flour, { 0: uniform, 1: dust }) }, ease = (x) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
   const way = turn % 2 ? -1 : 1, spot = [way * aspect * (0.10 + rand() * 0.24), -0.30 + rand() * 0.45], high = 1.27 + rand() * 0.05, out = aspect / 2 + high * rag.width / rag.height * 0.5 + 0.10, lean = 0.05 + rand() * 0.07; let n = 0, was = null, pace = 0;
   return {

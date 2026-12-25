@@ -1,0 +1,14 @@
+{
+  "assets/season/shop-dusk.webp": "art/season/source/shop-dusk.png",
+  "assets/season/shop-golden.webp": "art/season/source/shop-golden.png",
+  "assets/season/shop-morning.webp": "art/season/source/shop-morning.png",
+  "assets/season/shop-night.webp": "art/season/source/shop-night.png",
+  "assets/season/shop-noon.webp": "art/season/source/shop-noon.png",
+  "assets/season/street-dusk.webp": "art/season/source/street-dusk.png",
+  "assets/season/street-golden.webp": "art/season/source/street-golden.png",
+  "assets/season/street-morning.webp": "art/season/source/street-morning.png",
+  "assets/season/street-night.webp": "art/season/source/street-night.png",
+  "assets/season/street-noon.webp": "art/season/source/street-noon.png",
+  "src/themes/kitchen-top/card.webp": "art/kitchen-top/cover/card.png",
+  "src/themes/kitchen-top/cover.webp": "art/kitchen-top/cover/cover.png"
+}

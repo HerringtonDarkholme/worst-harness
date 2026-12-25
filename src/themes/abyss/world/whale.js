@@ -3,7 +3,7 @@ import * as THREE from "three";
 import file from "../../../../assets/abyss/ocean-whale.glb";
 import colors from "../../../../assets/abyss/ocean-whale-c.webp";
 import relief from "../../../../assets/abyss/ocean-whale-n.webp";
-import maidPicture from "../../../../assets/abyss/ocean-maid.webp";
+import maidPicture from "../../../../assets/abyss/ocean-maid.avif";
 import { skin } from "./beast.js";
 import { BENT, DRAW_EYE, EYE, eye, HIDE, Rail, shapeOf, smooth, SPINE, spineUniforms, V } from "./life.js";
 import { parts } from "./rock.js";

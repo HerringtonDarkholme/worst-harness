@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { PLACES } from "../places.js";
 import { clamp, createPrint, createSwing, damp, smooth } from "./print.js";
 import a1 from "./pictures/acorn1.webp"; import a2 from "./pictures/acorn2.webp"; import a3 from "./pictures/acorn3.webp"; import a4 from "./pictures/acorn4.webp"; import a5 from "./pictures/acorn5.webp"; import sprout from "./pictures/sprout.webp";
-import nestUrl from "./pictures/nest.webp"; import e1 from "./pictures/egg1.webp"; import e2 from "./pictures/egg2.webp"; import e3 from "./pictures/egg3.webp"; import s1 from "./pictures/shell1.webp"; import s2 from "./pictures/shell2.webp";
+import nestUrl from "./pictures/nest.avif"; import e1 from "./pictures/egg1.webp"; import e2 from "./pictures/egg2.webp"; import e3 from "./pictures/egg3.webp"; import s1 from "./pictures/shell1.webp"; import s2 from "./pictures/shell2.webp";
 const ACORN = [a1, a2, a3, a4, a5], pct = (x) => `${Math.round(clamp(x) * 100)}%`, LOW = 0.2;
 // Ten acorns in the hole, from the bottom up; seven on the moss beside it.
 const HOLE = [[0.6582, 0.8785], [0.6821, 0.892], [0.6706, 0.887], [0.6637, 0.8625], [0.6775, 0.8695], [0.6876, 0.8765], [0.6582, 0.8465], [0.6706, 0.8525], [0.6807, 0.8575], [0.6664, 0.8335]], HEAP = [[0.732, 0.968], [0.7465, 0.975], [0.761, 0.97], [0.739, 0.948], [0.7535, 0.952], [0.7455, 0.93], [0.767, 0.951]];

@@ -164,7 +164,7 @@ function createSession({ cwd, model, language, addition, args = [], voice, broad
     return !reply ? { action: "cancel" } : reply.ok ? { action: "accept", content: reply.values } : { action: "decline" };
   };
 
-  const added = [voice?.start(!!resume), addition].filter(Boolean).join("\n\n"), env = { ...agentEnv(), CLAUDE_AGENT_SDK_CLIENT_APP: "worst-harness/0.1.0" };
+  const added = [voice?.start(!!resume), addition].filter(Boolean).join("\n\n"), env = { ...agentEnv(), CLAUDE_AGENT_SDK_CLIENT_APP: "worst-harness/0.1.1" };
   env.CLAUDE_CODE_ENABLE_TODO_TOOLS ??= "1"; // newer models have no task list otherwise, and the skin shows it
   // Arguments of the person go last and as they wrote them; the SDK itself could not take one that comes twice. What Claude Code says about a wrong one is then seen in the terminal.
   const further = (o) => spawn(o.command, [...o.args, ...args], { cwd: o.cwd, env: o.env, signal: o.signal, stdio: ["pipe", "pipe", "inherit"], windowsHide: true });

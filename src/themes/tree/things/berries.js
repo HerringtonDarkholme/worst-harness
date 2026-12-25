@@ -3,7 +3,7 @@
 import * as THREE from "three";
 import { clamp, createPrint, createSwing, damp, smooth } from "./print.js";
 import { createWords } from "./words.js";
-import denyUrl from "./pictures/deny.webp"; import allowUrl from "./pictures/allow.webp";
+import denyUrl from "./pictures/deny.avif"; import allowUrl from "./pictures/allow.webp";
 // where the shoot leaves the upper edge of the bough, where its fruit hangs (from the root, in world units), where the word starts
 const SIDES = [{ name: "deny", url: denyUrl, root: [0.09, 0.012], at: [0.398, 0.972], h: 1.06, turn: 0, word: [0.449, 0.930], align: "left" },
   { name: "allow", url: allowUrl, root: [0.012, 0.925], at: [0.500, 0.868], h: 1.02, turn: 0.29, word: [0.568, 0.930], align: "left" }];

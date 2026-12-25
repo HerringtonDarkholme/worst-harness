@@ -1,6 +1,6 @@
 // The menu of the Kitchen: it lands with its cover up, one can see it for a moment, and nobody has to wait.   node --test test/kitchen-menu.test.mjs
 import assert from "node:assert/strict"; import test from "node:test"; import { readFileSync } from "node:fs"; import { registerHooks } from "node:module";
-registerHooks({ resolve: (s, c, next) => (/\.webp$/.test(s) ? { url: `data:text/javascript,export default "${s.slice(2)}"`, shortCircuit: true } : next(s, c)) });
+registerHooks({ resolve: (s, c, next) => (/\.(webp|avif)$/.test(s) ? { url: `data:text/javascript,export default "${s.slice(2)}"`, shortCircuit: true } : next(s, c)) });
 globalThis.document ??= { createElement: () => ({ getContext: () => ({}) }), documentElement: { style: { setProperty() {}, removeProperty() {} } }, fonts: { ready: Promise.resolve(), addEventListener() {} } }; globalThis.addEventListener ??= () => {};
 const { createWay, TIMES } = await import("../src/themes/kitchen-top/menu.js");
 const run = (way, wanted, until, dt = 1 / 120) => { let t = 0; while (!until() && t < 5) { way.step(dt, wanted); t += dt; } return t; };

@@ -482,7 +482,7 @@ function createSession({ cwd, model, language, addition, args, voice, broadcast,
 
   // ------------------------------------------------------------------ go
   const rpc = createRpc({ cwd, args, onNotice, onRequest, onClose: end });
-  const opened = rpc.ask("initialize", { clientInfo: { name: "worst_harness", title: "worst-harness", version: "0.1.0" }, capabilities: { experimentalApi: false, requestAttestation: false } }).then((r) => { rpc.tell("initialized"); return r; });
+  const opened = rpc.ask("initialize", { clientInfo: { name: "worst_harness", title: "worst-harness", version: "0.1.1" }, capabilities: { experimentalApi: false, requestAttestation: false } }).then((r) => { rpc.tell("initialized"); return r; });
   opened.catch(() => {});
   const ready = (async () => {
     const version = (await opened).userAgent?.match(/\/(\d[\w.-]*)/)?.[1];

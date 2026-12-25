@@ -2,13 +2,13 @@
 import assert from "node:assert/strict"; import { existsSync, readFileSync, readdirSync, statSync } from "node:fs"; import test from "node:test";
 const root = new URL("../", import.meta.url), page = readFileSync(new URL("src/index.html", root), "utf8"), folder = new URL("assets/loading/", root), build = readFileSync(new URL("build.mjs", root), "utf8");
 const WORLDS = { cockpit: "l-car", abyss: "l-sub", season: "l-anime", tower: "l-tower", tree: "l-tree", kitchen: "l-kitchen", town: "l-town", pixel: "l-pixel", encore: "l-encore", blocks: "l-blocks" };
-const scene = (c) => new RegExp(`<section class="${c}">([\\s\\S]*?)</section>`).exec(page)?.[1], pictures = (html) => [...new Set([...html.matchAll(/%loading\/([\w-]+\.webp)%/g)].map((m) => m[1]))], css = /<style>([\s\S]*?)<\/style>/.exec(page)[1];
+const scene = (c) => new RegExp(`<section class="${c}">([\\s\\S]*?)</section>`).exec(page)?.[1], pictures = (html) => [...new Set([...html.matchAll(/%loading\/([\w-]+\.(?:webp|avif))%/g)].map((m) => m[1]))], css = /<style>([\s\S]*?)<\/style>/.exec(page)[1];
 
 test("every world has a scene of pictures, and it is shown for that world only", () => {
   for (const [world, c] of Object.entries(WORLDS)) { const html = scene(c); assert.ok(html, `${world}: no section ${c}`); assert.ok(pictures(html).length >= 2, `${world}: too few pictures`); assert.ok(css.includes(`[data-theme=${world}] .${c}`), `${world}: never shown`); assert.ok(build.includes(`"${c}"`), `${world}: build.mjs does not know ${c}`); }
 });
 test("the pictures are there, none is left over, and a window loads little", () => {
-  const used = pictures(page); for (const f of used) assert.ok(existsSync(new URL(f, folder)), `missing ${f}`); assert.deepEqual(readdirSync(folder).filter((f) => f.endsWith(".webp") && !used.includes(f)), [], "nobody shows these");
+  const used = pictures(page); for (const f of used) assert.ok(existsSync(new URL(f, folder)), `missing ${f}`); assert.deepEqual(readdirSync(folder).filter((f) => /\.(webp|avif)$/.test(f) && !used.includes(f)), [], "nobody shows these");
   const size = (list) => list.reduce((n, f) => n + statSync(new URL(f, folder)).size, 0) / 1024;
   // Some worlds have a picture for each shape of the window, of which only one is read
   for (const [world, c] of Object.entries(WORLDS)) { const all = pictures(scene(c)), shape = { kitchen: /-(tall|mid|wide)\b/, pixel: /-([abc])\b/, blocks: /-([1-4])\b/ }[world], sets = shape ? [...new Set(all.map((f) => shape.exec(f)?.[1]).filter(Boolean))].map((k) => all.filter((f) => !shape.test(f) || shape.exec(f)[1] === k)) : [all]; for (const list of sets) assert.ok(size(list) <= 260, `${world}: ${Math.round(size(list))} KB (${list.join(", ")})`); }
@@ -25,7 +25,7 @@ test("a public website that holds a world back looks for every picture of its lo
   const site = readFileSync(new URL("website/build.mjs", root), "utf8"), list = /for \(const \[h, own\] of (\[\[[\s\S]*?\]\])\) if \(HELD\.includes\(h\)\)/.exec(site)?.[1], names = /OWN = \{[^\n]*?season: \/((?:\\.|[^/\\])+)\/i/.exec(site)?.[1]; assert.ok(list && names, "website/build.mjs no longer says which pictures belong to a world that is held back");
   const own = Object.fromEntries([...list.matchAll(/\["(\w+)", \/((?:\\.|[^/\\])+)\/\]/g)].map(([, world, re]) => [world, new RegExp(re)]));
   for (const world of ["season", "abyss"]) for (const f of pictures(scene(WORLDS[world]))) assert.match(f, own[world], `${f} would be published although ${world} is held back`);
-  for (const f of pictures(scene(WORLDS.season))) assert.match(`c/${f.replace(".webp", "-AB12CD34EF.webp")}`, new RegExp(names, "i"), `${f} is not known by its name`);
+  for (const f of pictures(scene(WORLDS.season))) assert.match(`c/${f.replace(/\.(?=\w+$)/, "-AB12CD34EF.")}`, new RegExp(names, "i"), `${f} is not known by its name`);
   for (const [world, c] of Object.entries(WORLDS)) if (!own[world]) for (const f of pictures(scene(c))) assert.ok(!Object.values(own).some((re) => re.test(f)), `${f} belongs to ${world}, which is not held back`);
 });
 test("the Kitchen's signs have their words in the loading scene and in the live world from its first picture on", () => {

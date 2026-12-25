@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import { clamp, createPrint, createSwing, damp } from "./print.js";
 import { createWords } from "./words.js";
-import crab from "./pictures/crab.webp"; import hazel from "./pictures/hazel.webp"; import sloe from "./pictures/sloe.webp"; import pear from "./pictures/pear.webp"; import bramble from "./pictures/bramble.webp";
+import crab from "./pictures/crab.webp"; import hazel from "./pictures/hazel.avif"; import sloe from "./pictures/sloe.webp"; import pear from "./pictures/pear.webp"; import bramble from "./pictures/bramble.avif";
 const FRUIT = [crab, hazel, sloe, pear, bramble], AREA = { u0: 0.05, u1: 0.41, v1: 0.735 };
 export function createChoices({ light, rand = Math.random, reduced = false }) {
   const group = new THREE.Group(), rows = FRUIT.map((url, i) => { const p = createPrint({ url, light, h: 0.5, root: [0.5, 0.95], shadow: 0, order: 30, curl: 0.2 }), w = createWords({ size: 0.25, on: "sky", order: 42 }), d = createWords({ size: 0.175, on: "sky", order: 42 }); p.alpha(0); group.add(p.group, w.group, d.group); return { i, p, w, d, a: 0, glow: 0, on: false, swing: createSwing(40, 3), t: rand() * 9 }; });

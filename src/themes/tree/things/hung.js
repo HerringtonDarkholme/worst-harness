@@ -3,8 +3,8 @@
 import * as THREE from "three";
 import { at, clamp, createPrint, createSwing, damp, picture, release, smooth } from "./print.js";
 import { createWords } from "./words.js";
-import twigUrl from "./pictures/twig.webp"; import budUrl from "./pictures/bud.webp"; import swellUrl from "./pictures/swell.webp"; import leafUrl from "./pictures/leafed.webp"; import dryUrl from "./pictures/dry.webp";
-import crab from "./pictures/crab.webp"; import basketUrl from "./pictures/basket.webp"; import feederUrl from "./pictures/feeder.webp"; import signUrl from "./pictures/sign.webp"; import knotUrl from "./pictures/knothole.webp"; import knotLightUrl from "./pictures/knothole-light.webp"; import ringsUrl from "./pictures/rings.webp";
+import twigUrl from "./pictures/twig.avif"; import budUrl from "./pictures/bud.webp"; import swellUrl from "./pictures/swell.webp"; import leafUrl from "./pictures/leafed.webp"; import dryUrl from "./pictures/dry.webp";
+import crab from "./pictures/crab.webp"; import basketUrl from "./pictures/basket.avif"; import feederUrl from "./pictures/feeder.avif"; import signUrl from "./pictures/sign.webp"; import knotUrl from "./pictures/knothole.avif"; import knotLightUrl from "./pictures/knothole-light.webp"; import ringsUrl from "./pictures/rings.webp";
 // The line of the twig in its picture (x from the thick end, height of the middle of the wood).
 const TWIG = [[0, 0.48], [0.1, 0.52], [0.19, 0.70], [0.28, 0.59], [0.37, 0.36], [0.44, 0.30], [0.51, 0.42], [0.58, 0.63], [0.66, 0.58], [0.74, 0.48], [0.81, 0.70], [0.88, 0.57], [1, 0.62]], twigAt = (x) => { let i = 1; while (i < TWIG.length - 1 && TWIG[i][0] < x) i++; const [a, b] = [TWIG[i - 1], TWIG[i]]; return a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0]); };
 const LONG = 2.75, END = [1.004, 0.165], MOST = 9; // high on the trunk, where nothing else stands

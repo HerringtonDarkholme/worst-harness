@@ -88,6 +88,7 @@
 - [ ] `npm run test:tools -- <theme>` ends with "all fine": every kind of tool call with odd texts, and each part broken on purpose. `mount()` gives out its `parts` {name: object with `update`}, with the `renderer`, so that one that fails cannot stop the picture (`src/engine/guard.js`)
 - [ ] Text that has only so much room is cut with `fitted()` from `src/engine/fit.js`, never letter by letter in a loop with `measureText`: a long path stops the picture for seconds
 - [ ] First picture within 0.1 s, ready within 1 s
+- [ ] Large pictures are AVIF: write a .webp (quality 92, the lossless original kept in `art/`), name it in the code, then `node art/pictures/avif.mjs --put`. Tables that a shader reads (depth, normals, masks) stay lossless .webp. Music: Opus 96 kbit/s, voice mono 44, both cut from the recording, never packed twice
 - [ ] Reduced motion works
 - [ ] Windows from 900x600 to 2200x900: the answers of a permission are never cut off. Each one takes a press on at least 24 px of height, with 16 px between two of them (text.js does it for the lines in the conversation)
 - [ ] Japanese, Chinese, Korean and emoji: in a reply, in code, in a choice, and typed with an input method (`src/engine/script.js`)

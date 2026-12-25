@@ -2,11 +2,11 @@
 // and the root stays where it comes in at the edge of the window. A shadow of the same shape lies under it: the higher the arm, the further away and the softer.
 //   a: the way along the arm in its picture, 0 at the root;  n: across it.  All places are points of the picture of the worktop.
 import * as THREE from "three";
-import chop from "./arm-chop.webp";
-import stir from "./arm-stir.webp";
-import ladle from "./arm-ladle.webp";
-import jar from "./arm-jar.webp";
-import take from "./arm-take.webp";
+import chop from "./arm-chop.avif";
+import stir from "./arm-stir.avif";
+import ladle from "./arm-ladle.avif";
+import jar from "./arm-jar.avif";
+import take from "./arm-take.avif";
 import LINES from "./arms.json";
 
 // grip: from here on it is tool and stiff. hold: the spot of the tool that goes to its place. size: points for one pixel of the picture. grow: how much thicker the root is than painted. sink: how the tool goes into the soup

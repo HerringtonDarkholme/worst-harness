@@ -6,7 +6,7 @@
 //   game.draw(target)   target: a three.js group in the world of places.js      game.freeze(on)   while an answer is needed        game.state   see below
 // Nothing here is ever sent to the agent.
 import * as THREE from "three";
-import { HOLE, LEFT } from "./limbs.js"; import { clamp, damp, pointOn } from "./move.js"; import { at } from "../places.js"; import { createKeys } from "./keys.js"; import { createRules } from "./rules.js"; import { createSquirrel } from "./squirrel.js"; import { lights, picture } from "../animals/common.js"; import nutsUrl from "./pictures/nuts.webp";
+import { HOLE, LEFT } from "./limbs.js"; import { clamp, damp, pointOn } from "./move.js"; import { at } from "../places.js"; import { createKeys } from "./keys.js"; import { createRules } from "./rules.js"; import { createSquirrel } from "./squirrel.js"; import { lights, picture } from "../animals/common.js"; import nutsUrl from "./pictures/nuts.avif";
 const local = { get: () => { try { return Number(localStorage.getItem("tree.best")) || 0; } catch { return 0; } }, set: (n) => { try { localStorage.setItem("tree.best", String(n)); } catch { /* private window */ } } };
 const INK = { acorn: "#fff6dc", gold: "#ffdc73", sun: "#dcff9a", fruit: "#ffc4a8" }, GOLDEN = "#ffd676";
 

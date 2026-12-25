@@ -1,5 +1,5 @@
 // Loose pieces of moss and bark that lie before the toes, and flat pieces an animal carries.
-import mossPicture from "./pictures/moss.webp"; import { GRADE, lights, picture } from "./common.js";
+import mossPicture from "./pictures/moss.avif"; import { GRADE, lights, picture } from "./common.js";
 const PIECES = { cushion: [14, 102, 366, 302], tuft: [382, 140, 625, 292], ridge: [638, 114, 988, 288], lichen: [18, 382, 362, 574], strip: [382, 444, 982, 550] };
 export function createPatch(THREE, name, width, light, { order = 22, map: given, rect = PIECES[name], sheet = [1000, 667], tone = [1, 1, 1] } = {}) {
   const map = given ?? picture(THREE, mossPicture), L = lights(THREE, light), [a, b, c, d] = rect, u = { map: { value: map }, uTint: L.tint, uSky: L.sky, uHaze: L.haze, uRect: { value: new THREE.Vector4(a / sheet[0], 1 - d / sheet[1], (c - a) / sheet[0], (d - b) / sheet[1]) }, uAlpha: { value: 1 }, uShade: { value: 0.1 }, uTone: { value: new THREE.Vector3(...tone) } };

@@ -2,14 +2,14 @@
 // Everything is measured in the pixels of the picture, 1672 x 941. The tree lies on a net of small squares: limbs, trunk and moss stand still, and the leaves hang in
 // some 170 groups, each a pendulum of its own at the nearest limb (wind.js). Colours are those of the photograph and are not changed by any tone curve.
 import * as THREE from "three";
-import cloudsUrl from "../view/clouds.webp";
+import cloudsUrl from "../view/clouds.avif";
 import NET from "../view/net.json";
-import backUrl from "../plates/summer-back.webp";
-import branchesUrl from "../plates/summer-branches.webp";
-import woodUrl from "../plates/summer-wood.webp";
-import spBack from "../plates/spring-back.webp"; import spBranches from "../plates/spring-branches.webp"; import spWood from "../plates/spring-wood.webp";
-import auBack from "../plates/autumn-back.webp"; import auBranches from "../plates/autumn-branches.webp"; import auWood from "../plates/autumn-wood.webp";
-import wiBack from "../plates/winter-back.webp"; import wiBranches from "../plates/winter-branches.webp"; import wiWood from "../plates/winter-wood.webp";
+import backUrl from "../plates/summer-back.avif";
+import branchesUrl from "../plates/summer-branches.avif";
+import woodUrl from "../plates/summer-wood.avif";
+import spBack from "../plates/spring-back.avif"; import spBranches from "../plates/spring-branches.avif"; import spWood from "../plates/spring-wood.avif";
+import auBack from "../plates/autumn-back.avif"; import auBranches from "../plates/autumn-branches.avif"; import auWood from "../plates/autumn-wood.avif";
+import wiBack from "../plates/winter-back.avif"; import wiBranches from "../plates/winter-branches.avif"; import wiWood from "../plates/winter-wood.avif";
 import { noise, springs } from "./wind.js";
 export const PW = NET.w, PH = NET.h, LIMBS = NET.limbs, STILL = NET.still;
 const u = (value) => ({ value }), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));

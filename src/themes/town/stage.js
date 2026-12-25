@@ -3,10 +3,10 @@
 // CHALK           how rough the writing is: 0 a clean font, 1 a dry, old piece of chalk
 import * as THREE from "three";
 import { breath } from "../../engine/breath.js";
-import lanternFile from "./lantern.webp";
-import handsFile from "./hands.webp";
+import lanternFile from "./lantern.avif";
+import handsFile from "./hands.avif";
 import { HANDS, SHEET } from "./hands.js";
-import plateFile from "./plate.webp";
+import plateFile from "./plate.avif";
 import { PLACES, PLATE } from "./places.js";
 import { createTrain } from "./train.js"; // the trains that run through the picture
 
