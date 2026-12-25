@@ -14,12 +14,16 @@ import midRelief from "./mid-relief.webp";
 import widePlate from "./wide.webp";
 import wideParts from "./wide-parts.webp";
 import wideRelief from "./wide-relief.webp";
+import tallNear from "./tall-near.webp";
+import midNear from "./mid-near.webp";
+import wideNear from "./wide-near.webp";
 import allParts from "./all-parts.webp";
 import carryParts from "./carry-parts.webp";
 import berryParts from "./berry.webp";
 import wareParts from "./wares.webp";
 import { createBerry } from "./berry.js";
 import { createWares } from "./wares.js";
+import { createNear } from "./near.js";
 import { createHours } from "./hours.js";
 import { createTraces } from "./traces.js";
 import { createArms } from "./arms.js";
@@ -65,6 +69,7 @@ export function createStage({ renderer, still, ink }) {
   const parts = new Map(), CUT = { vertexShader: "uniform vec4 box,view; varying vec2 q; varying vec2 p; void main(){ q=vec2(uv.x,1.-uv.y); p=mix(box.xy,box.zw,q); vec2 s=(p-view.xy)/view.zw; gl_Position=vec4(s.x*2.-1.,1.-s.y*2.,0.,1.); }",
     fragmentShader: `varying vec2 q; varying vec2 p; uniform sampler2D sheet; uniform vec4 src,box,ring,spare[2]; uniform float on; void main(){ vec2 e=min(p-box.xy,box.zw-p); float a=smoothstep(0.,ring.z>0.?4.:${FEATHER}.,min(e.x,e.y)); if(ring.z>0.) a*=1.-smoothstep(.985,1.03,length((p-ring.xy)/ring.zw)); for(int i=0;i<2;i++) if(spare[i].z>0.) a*=smoothstep(1.02,1.12,length((p-spare[i].xy)/spare[i].zw)); vec2 s=src.xy+q*src.zw; gl_FragColor=vec4(texture2D(sheet,vec2(s.x,1.-s.y)).rgb,a*on); }` };
   const traces = createTraces({ view: u.view, vertexShader: CUT.vertexShader, flat, still }); let traced = null; table.add(traces.mesh); // what the work leaves on the wood
+  const near = createNear({ scene: table, over: print, view: u.view, vertexShader: CUT.vertexShader, quad, flat, still, late, files: { tall: tallNear, mid: midNear, wide: wideNear } }); // what the pointer is on
   const part = (name, order = 1) => { const m = new THREE.Mesh(quad, new THREE.ShaderMaterial({ ...CUT, ...flat, transparent: true, uniforms: { sheet: { value: null }, src: v4(), box: v4(), ring: v4(), spare: { value: [new THREE.Vector4(), new THREE.Vector4()] }, on: { value: 0 }, view: u.view } })); m.frustumCulled = false; m.renderOrder = order; m.visible = false; table.add(m); const o = { m, u: m.material.uniforms, on: 0, to: 0, fast: 5 }; parts.set(name, o); return o; };
   const from = (o, sheet, key, box, ring = null) => { const S = SHEETS[sheet], [x, y, w, h] = S.at[key], [W, H] = S.size; o.u.sheet.value = sheet === "all" ? both : cuts; o.u.src.value.set(x / W, y / H, w / W, h / H); o.u.box.value.set(...box); if (ring) o.u.ring.value.set(...ring); wake = true; };
   const NAMES = ["fire", "sauce0", "sauce1", "pan", "bowl0", "bowl1", "bowl2", "bowl3", "bowl4", "tap", "switch", "wait0", "wait1"]; for (const n of NAMES) part(n); for (let i = 0; i < 7; i++) part(`cup${i}`); const potA = part("potA", 3), potB = part("potB", 4), knob = part("knob", 3); potA.fast = potB.fast = 0;
@@ -89,10 +94,10 @@ export function createStage({ renderer, still, ink }) {
     u.lamps.value[0].set(F.pilot[0], F.pilot[1], 13, 0); u.lamps.value[1].set(...F.allowdome.slice(0, 2), 46, 0); u.lamps.value[2].set(...F.denydome.slice(0, 2), 46, 0); [F.stock1, F.food0, F.food1, F.soup].forEach(([x, y, r], i) => u.pots.value[i].set(x, y, r, 0));
   };
   /** Brings the picture for a shape. The one that is there stays until the new one can be seen. */
-  const bring = async (shape) => { const n = ++seal, made = FILES[shape].map((f, i) => map(f, i === 2)); await Promise.all([...made.map((m) => m[1]), sheeted, loaded]); const [plate, sheet, relief] = made.map((m) => m[0]); if (n !== seal) return void [plate, sheet, relief].forEach((t) => t.dispose()); plate.anisotropy = 4; sheet.anisotropy = 2; kept.forEach((t) => t.dispose()); kept = [plate, sheet, relief]; u.plate.value = plate; u.relief.value = relief; cuts = sheet; now = shape; place(); L = null; wake = true; };
-  renderer.setRenderTarget(null); renderer.compile(last, camera); // also what is still hidden: it is compiled beside the loading, and the first dish does not wait for it
+  const bring = async (shape) => { const n = ++seal, made = FILES[shape].map((f, i) => map(f, i === 2)); await Promise.all([...made.map((m) => m[1]), sheeted, loaded]); const [plate, sheet, relief] = made.map((m) => m[0]); if (n !== seal) return void [plate, sheet, relief].forEach((t) => t.dispose()); plate.anisotropy = 4; sheet.anisotropy = 2; kept.forEach((t) => t.dispose()); kept = [plate, sheet, relief]; u.plate.value = plate; u.relief.value = relief; cuts = sheet; now = shape; place(); near.lay(shape); L = null; wake = true; };
+  renderer.setRenderTarget(null); renderer.compile(last, camera); renderer.compile(table, camera); renderer.compile(print, camera); // also what is still hidden: it is compiled beside the loading, and the first dish does not wait for it
   let asked = ""; const stage = {
-    arms: arms.arms, traces, uniforms: u, parts, late, ready: null, get wake() { return wake; }, passes: { table: 0, print: 0 },
+    arms: arms.arms, near, traces, uniforms: u, parts, late, ready: null, get wake() { return wake; }, passes: { table: 0, print: 0 },
     /** Where everything is in this window. */ get layout() { return (L ??= layout(W, H, now || undefined)); },
     resize(w, h) { W = w; H = h; ratio = renderer.getPixelRatio(); L = null; wake = true; const best = layout(W, H).shape; if (best !== asked) { asked = best; const p = bring(best); stage.ready ??= Promise.all([p, arms.ready]); if (stage.ready !== p) p.catch((e) => console.error(e)); } for (const t of [inked, laid, printed]) t.setSize(Math.round(w * ratio), Math.round(h * ratio)); },
     /** on: 0..1 how much of the other picture shows here. */ set(name, on, soon = false) { const o = parts.get(name); if (o) { o.to = on; if (soon) o.on = on; } },
@@ -104,7 +109,7 @@ export function createStage({ renderer, still, ink }) {
     /** level: how full the pot is, knob: 0..1 how far it is turned, boil: [pot, pan 1, pan 2, pan 3] how much it simmers, spin: how far the soup has turned, steam: the same four, lamps: [run, allow, deny]. All 0..1. */
     update(dt, { level: to = 0.3, knob: k = 0.5, boil = [0, 0, 0, 0], spin = 0, steam = [0, 0, 0, 0], lamps = [0, 0, 0], arms: move } = {}, quiet = false) {
       u.now.value += dt; const P = stage.layout.P; berry.update(dt); wares.update(dt); hours.update(dt, P); u.view.value.set(-L.x0 / L.k, -L.y0 / L.k, W / L.k, H / L.k); u.beyond.value = L.beyond ? 1 : 0; if (!now) return;
-      if (traced !== L) { traced = L; traces.lay(L, ratio); } if (traces.update(dt)) wake = true;
+      if (traced !== L) { traced = L; traces.lay(L, ratio); } if (traces.update(dt)) wake = true; if (near.update(dt)) wake = true;
       for (const o of parts.values()) { if (o.fast === 0 || o.on === o.to) continue; o.on = still ? o.to : o.on + clamp(o.to - o.on, -dt * o.fast, dt * o.fast); o.u.on.value = o.on * o.on * (3 - 2 * o.on); o.m.visible = o.on > 0; wake = true; }
       // The pot: two neighbours of its pictures lie over each other. While it moves one fades into the next, and at rest only the nearer one is seen, so that it is sharp
       const q = clamp(to) * (POT - 1), base = Math.min(POT - 2, Math.floor(q)), part_ = q - base, ring = P.LABELS.potrim, runs = Math.abs(q - was_) > 1e-5; was_ = q; if (base !== level) { level = base; from(potA, "all", `pot${base}`, P.POTBOX, ring); from(potB, "all", `pot${base + 1}`, P.POTBOX, ring); potA.u.on.value = 1; potA.m.visible = true; coming = part_; }

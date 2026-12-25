@@ -6,13 +6,12 @@ import * as THREE from "three";
 import { onFonts, polyglot } from "../../engine/fonts.js";
 import picture from "./card.webp";
 import { lettersThere } from "./letters.js";
-import { clamp, ease, fit, inside } from "./words.js";
+import { clamp, ease, fit, inside, seeded } from "./words.js";
 
 const CW = 1440, CH = 1100, IN = 92, FOLD = 62, PIC = [-744, -616, 744, 604]; // the card; from the border to the words; from the fold to the words; where the edges of its picture lie, moved so that the paper itself is in the middle
 const SERIF = "'Alegreya', 'National Park', serif", INK = "#2a1710", SOFT = "#4b3021", PALE = "#6e5442", RED = "#86201b", TIME = 0.35;
 
 // ---------------------------------------------------------------- what is printed
-const seeded = (n) => () => ((n = (n * 1664525 + 1013904223) >>> 0) / 4294967296);
 const flourish = (g, x, y, sx, sy) => { // the small ornament in a corner: two leaves and a curl
   g.save(); g.translate(x, y); g.scale(sx, sy); g.beginPath(); g.moveTo(4, 46); g.bezierCurveTo(4, 20, 20, 4, 46, 4); g.moveTo(13, 40); g.bezierCurveTo(12, 24, 24, 12, 40, 13); g.bezierCurveTo(47, 14, 46, 24, 39, 23); g.moveTo(13, 40); g.bezierCurveTo(14, 47, 24, 46, 23, 39); g.lineWidth = 2; g.stroke();
   for (const t of [0, 1]) { g.save(); if (t) g.transform(0, 1, 1, 0, 0, 0); g.beginPath(); g.moveTo(48, 6); g.bezierCurveTo(58, -2, 68, 2, 74, 8); g.bezierCurveTo(66, 14, 56, 14, 48, 6); g.fill(); g.restore(); } g.beginPath(); g.arc(27, 27, 3.4, 0, 7); g.fill(); g.restore();

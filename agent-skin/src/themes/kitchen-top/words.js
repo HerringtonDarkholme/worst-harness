@@ -11,16 +11,19 @@ import { quietRows } from "../../engine/fit.js";
 import { LABEL, onFonts, polyglot, TEXT } from "../../engine/fonts.js";
 import { breakLines, cut, langOf, plain, head } from "../../engine/script.js";
 import { createText } from "../../engine/text.js";
+import { lettersThere } from "./letters.js";
+import { HAND, ROUND, scrap } from "./scrap.js"; // it takes INKED and clamp from here, but only when it draws
 import { swap } from "./swap.js";
 
 /** The agent that is running, by its own name. */
 export const agentOf = (state) => (state.session.agent === "codex" ? "Codex" : "Claude");
-export const FACE = LABEL, PAPER = "#fbf5e6", DARK = "#2b211b", QUIET = "#5a4c40", RED = "#a3271c", GREEN = "#17602f", GOLD = "#ffd766";
+export const FACE = LABEL, PAPER = "#fbf5e6", RED = "#a3271c", GREEN = "#17602f", GOLD = "#ffd766";
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), ease = (t) => { const k = clamp(t); return k * k * (3 - 2 * k); };
 export const inside = (r, x, y, by = 0) => !!r && x >= r[0] - by && x <= r[2] + by && y >= r[1] - by && y <= r[3] + by;
 
 // ---------------------------------------------------------------- sheets
-export function createPaper() {
+/** exact: these sheets lie over the finished picture, so their colours arrive as they are written here; the others are ink, and stage.js reads them. */
+export function createPaper({ exact = false } = {}) {
   const scene = new THREE.Scene(), camera = new THREE.OrthographicCamera(0, 1, 1, 0, -100, 100), all = new Set(); let W = 1, H = 1, ratio = 1;
   const offFonts = onFonts(() => { for (const s of all) s.stale(); });
   /** Lays a plane of size one on a rectangle of the window. */
@@ -35,7 +38,7 @@ export function createPaper() {
       /** fn(g, w, h) draws in window pixels. It is only called when the key, the size or the sharpness is another one. */
       draw(name, fn) {
         const w = s.box[2] - s.box[0], h = s.box[3] - s.box[1], k = Math.max(1, ratio), cw = Math.max(1, Math.round(w * k)), ch = Math.max(1, Math.round(h * k)), id = `${cw} ${ch} ${name}`; if (id === key) return s; key = id;
-        if (!map || canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; map?.dispose(); map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace; map.generateMipmaps = false; map.minFilter = THREE.LinearFilter; mesh.material.map = map; mesh.material.needsUpdate = true; }
+        if (!map || canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; map?.dispose(); map = new THREE.CanvasTexture(canvas); map.colorSpace = exact ? THREE.NoColorSpace : THREE.SRGBColorSpace; map.generateMipmaps = false; map.minFilter = THREE.LinearFilter; mesh.material.map = map; mesh.material.needsUpdate = true; }
         g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cw, ch); g.setTransform(cw / w, 0, 0, ch / h, 0, 0); g.globalAlpha = 1; g.textBaseline = "alphabetic"; g.textAlign = "left"; fn(g, w, h); map.needsUpdate = true; return s;
       },
       hit: (x, y) => mesh.visible && inside(s.box, x, y), show(on) { mesh.visible = on; return s; }, set alpha(a) { mesh.material.opacity = a; if (a < 0.01) mesh.visible = false; }, drop() { all.delete(s); scene.remove(mesh); map?.dispose(); mesh.geometry.dispose(); mesh.material.dispose(); },
@@ -58,17 +61,23 @@ export const rowsOf = (g, text, w, most = Infinity) => {
   if (out.length <= most) return out; const rows = out.slice(0, most); rows[most - 1] = fit(g, `${rows[most - 1]} ${out[most]}`, w, true); return rows;
 };
 export const fit = (g, text, w, more = false) => { if (text.length > FAR * 2) text = head(text, FAR * 2); if (!more && g.measureText(text).width <= w) return text; const n = longest([...text].length, (k) => g.measureText(cut(text, k)).width <= w), t = cut(text, n); return t.endsWith("…") ? t : `${t}…`; };
-/** A piece of paper: a soft shadow and very few fibres, always the same ones. */
-export const leaf = (g, x, y, w, h, { fill = PAPER, round = 3, edge = null, band = 6, shadow = true } = {}) => {
-  g.save(); if (shadow) { g.shadowColor = "rgba(20,14,10,.42)"; g.shadowBlur = 6; g.shadowOffsetY = 2; } g.fillStyle = fill; g.beginPath(); g.roundRect(x, y, w, h, round); g.fill(); g.restore();
-  g.save(); g.beginPath(); g.roundRect(x, y, w, h, round); g.clip(); g.globalAlpha = 0.05; g.strokeStyle = "#6b4a2c"; g.lineWidth = 0.7; for (let i = 0; i < (w * h) / 1600; i++) { const a = (i * 73.7) % w, b = (i * 41.3 + ((i * i) % 17)) % h, t = i * 2.4; g.beginPath(); g.moveTo(x + a, y + b); g.lineTo(x + a + Math.cos(t) * 7, y + b + Math.sin(t) * 4); g.stroke(); } g.globalAlpha = 1; if (edge) { g.fillStyle = edge; g.fillRect(x, y, w, band); } g.restore();
-};
 
 // ---------------------------------------------------------------- the paper
 export const INKED = "#24130c", FADED = "#4c3527", CRIMSON = "#66100a", LEAF = "#1c4a24", BLUE = "#173f63", WASH = "#ffd98a"; // ink: it takes light from what it is printed on
+// What is chosen or pointed at on paper is marked as one marks on paper, never with a plate behind the words. Two pens, by what the mark means:
+export const seeded = (n) => () => ((n = (n * 1664525 + 1013904223) >>> 0) / 4294967296);
+/** The marker: this is what Enter takes. One pull of a broad felt tip over the words: its ends are slanted, its edges are not quite straight, it leaves a little more where it was set down, and it runs dry in streaks. x0, x1: the words; y: the middle; h: how broad the tip is. */
+export const marker = (g, x0, x1, y, h, seed = 1) => {
+  const r = seeded(seed * 977 + 5), a = x0 - h * 0.30, b = x1 + h * 0.34, e = () => (r() - 0.5) * h * 0.10, tilt = -Math.min(2, (b - a) * 0.004), lean = h * 0.16, top = y - h / 2, low = y + h / 2, w = b - a;
+  const path = () => { g.beginPath(); g.moveTo(a + lean, top + e()); g.bezierCurveTo(a + w * 0.3, top + e(), a + w * 0.7, top + tilt + e(), b + lean * 0.5, top + tilt + e()); g.quadraticCurveTo(b + lean * 0.3, y + tilt, b - lean, low + tilt + e()); g.bezierCurveTo(a + w * 0.66, low + tilt + e(), a + w * 0.34, low + e(), a - lean * 0.4, low + e()); g.quadraticCurveTo(a, y, a + lean, top); g.closePath(); };
+  g.save(); path(); g.fillStyle = WASH; g.globalAlpha = 0.92; g.fill(); g.clip(); g.globalAlpha = 1; for (const [x, k, d] of [[a, 0.26, 0.55], [b, 0.20, 0.38]]) { const c = g.createRadialGradient(x, y, 0, x, y, h * d); c.addColorStop(0, `rgba(226,150,40,${k})`); c.addColorStop(1, "rgba(226,150,40,0)"); g.fillStyle = c; g.fillRect(x - h, top - 2, 2 * h, h + 4); } g.fillStyle = "#e8a93c"; g.globalAlpha = 0.13; g.fillRect(a - h, low - h * 0.13, w + 2 * h, h * 0.13);
+  g.globalCompositeOperation = "destination-out"; for (let i = 0; i < 7; i++) { const v = top + h * (0.10 + 0.80 * r()), from = a + w * (0.30 + 0.45 * r()), c = g.createLinearGradient(from, 0, b, 0); c.addColorStop(0, "rgba(0,0,0,0)"); c.addColorStop(1, `rgba(0,0,0,${0.22 + 0.24 * r()})`); g.fillStyle = c; g.globalAlpha = 1; g.fillRect(from, v, b - from + h, Math.max(0.6, h * (0.02 + 0.03 * r()))); } g.restore();
+};
+/** The pencil: a click does something here. Two quick pulls under the words, as in the menu. base: the foot of the letters. */
+export const pencil = (g, x0, x1, base, px, seed = 1) => { const r = seeded(seed * 977 + 5), w = x1 - x0, k = px / 24; g.save(); g.strokeStyle = "rgba(38,32,34,.92)"; g.lineCap = "round"; for (const n of [0, 1]) { g.lineWidth = Math.max(1, (2.3 - n * 1.1) * k); g.globalAlpha = 1 - n * 0.45; g.beginPath(); g.moveTo(x0 - 2 * k, base + (5 + r() * 1.6) * k); g.bezierCurveTo(x0 + w * 0.3, base + (3.6 + r() * 3) * k, x0 + w * 0.7, base + (4.4 + r() * 2.6) * k, x1 + 3 * k, base + (3.8 + r() * 2.6) * k); g.stroke(); } g.restore(); };
 const INK = { you: CRIMSON, say: INKED, tool: FADED, dim: FADED, ask: CRIMSON, option: INKED, code: "#3a1c10", warn: CRIMSON, ok: LEAF, add: LEAF, bad: CRIMSON, cut: CRIMSON };
 const PLATE = { fill: "rgba(90,50,20,.08)", tag: "#0000", name: INKED, text: INKED, note: FADED, run: "#6b3206", ok: LEAF, bad: CRIMSON, ask: CRIMSON, off: FADED, skill: ["#5a1f4a", "#fff6ea"] };
-const MARKS = { ground: "rgba(96,56,24,.10)", chip: "rgba(96,56,24,.12)", head: CRIMSON, strong: INKED, link: BLUE, quote: FADED, line: FADED, key: CRIMSON, str: LEAF, num: BLUE, rem: FADED, bold: 800, code: 500 };
+const MARKS = { ground: "rgba(96,56,24,.10)", chip: "rgba(96,56,24,.12)", head: CRIMSON, strong: INKED, link: BLUE, quote: FADED, line: FADED, key: CRIMSON, str: LEAF, num: BLUE, rem: FADED, bold: 800, code: 500, lit: false }; // lit: the answer that Enter takes gets the stroke of the marker (index.js), not a ground of the engine as well
 const createSlate = (paper) => { const t = createText({ swap, colors: INK, panel: PLATE, marks: MARKS, size: [10, 10], page: [1600, 800], glow: 1, fade: [0.97, 1], words: { face: FACE, weight: 600, scale: 1 } }); t.shade.value = 0; t.mesh.children[0].visible = false; t.mesh.frustumCulled = false; t.mesh.renderOrder = 6; t.mesh.visible = false; t.mesh.material.toneMapped = false; paper.scene.add(t.mesh); return t; };
 // What waits for the person, and what answers them, is also written where they are. Everything else stays in the main conversation.
 const PERSONAL = /^(gate\.ask|gate\.answer|plan\.show|plan\.end|ask|ask\.answer|form|form\.end|link|withdraw|notice|connection|files|mcp|draft|editor|queue\.back|keys|history)$/;
@@ -85,7 +94,7 @@ export function createBoard({ paper }) {
     ...Object.fromEntries(["add", "drop", "stream", "call", "settle"].map((n) => [n, talk(n)])), ...Object.fromEntries(["redraw", "write"].map((n) => [n, both(n)])),
     note(t) { note = t; both("note")(t); }, compose(a, b) { mark = [a, b]; both("compose")(a, b); }, clear() { own.clear(); }, quiet(keep) { own.quiet(keep); }, keep: () => own.keep(), restore(k) { own.restore(k); }, bring(what) { front.bring(what); }, dispose() { offFonts(); own.dispose(); guest?.dispose(); },
     menu(items, at, text) { const lit = !!menus(items, at, text); listing = !lit && (items.length > 0 || !!text); advice = lit ? text ?? "" : ""; if (lit) both("menu")([], 0, ""); else both("menu")(items, at, text); },
-    /** From where to where the answer stands on the paper: allow, always, deny. Null when it is not in sight. */ span(choice) { if (!seen || !area) return null; let a = -1, b = -1; const step = px * 0.25, x = area[0] + 30 / Math.max(1.25, paper.ratio) + px * 0.45; /* inside the first letter: an answer takes a press only on its letters */ for (let y = limit[0]; y < limit[1]; y += step) { const c = board.pick(x, y); if (c?.line && c.name === "answer" && c.payload?.choice === choice) { if (a < 0) a = y; b = y; } else if (a >= 0) break; } if (a < 0) return null; const on = (y) => { const c = board.pick(x, y); return !!c?.line && c.payload?.choice === choice; }; for (let i = 0; i < step && on(a - 1); i++) a--; for (let i = 0; i < step && on(b + 1); i++) b++; return [a, b]; }, unfold: (id, cell) => front.unfold(id, cell), leap: (by) => front.leap(by), scroll: (by) => front.scroll(by),
+    /** From where to where the answer stands on the paper: allow, always, deny. Null when it is not in sight. */ span(choice) { if (!seen || !area) return null; let a = -1, b = -1; const step = px * 0.25, x = area[0] + 30 / Math.max(1.25, paper.ratio) + px * 0.45; /* inside the first letter: an answer takes a press only on its letters */ for (let y = limit[0]; y < limit[1]; y += step) { const c = board.pick(x, y); if (c?.line && c.name === "answer" && c.payload?.choice === choice) { if (a < 0) a = y; b = y; } else if (a >= 0) break; } if (a < 0) return null; const on = (y) => { const c = board.pick(x, y); return !!c?.line && c.payload?.choice === choice; }; for (let i = 0; i < step && on(a - 1); i++) a--; for (let i = 0; i < step && on(b + 1); i++) b++; return [a, b]; }, /** The rows of that answer as they are written: [from, to, middle], for the marker. */ strokes(choice) { const at = board.span(choice); if (!at) return []; const [a, b] = at, lh = px * 1.42, n = Math.max(1, Math.round((b - a) / lh)), x = area[0] + 30 / Math.max(1.25, paper.ratio), on = (u, v) => { const c = board.pick(u, v); return !!c?.line && c.payload?.choice === choice; }; return Array.from({ length: n }, (_, i) => { const y = a + ((b - a) * (i + 0.5)) / n; let p = x + px * 0.45, q = area[2]; while (q - p > 1) { const m = (p + q) / 2; if (on(m, y)) p = m; else q = m; } return [x, p, y]; }); }, unfold: (id, cell) => front.unfold(id, cell), leap: (by) => front.leap(by), scroll: (by) => front.scroll(by),
     set away(on) { own.away = on; if (guest) guest.away = on; }, set only(what) { own.only = what; if (guest) guest.only = what; },
     /** Another conversation in the same place, or with false the main one again. */
     turn(on) { if (on && !guest) guest = framed(createSlate(paper)); const to = on ? guest : own; if (to === front) return; const [from, at] = front.caret; to.write(front.prompt, at, from); front = to; gone = 0; },
@@ -127,8 +136,8 @@ export function createPad({ paper, above }) {
         });
       });
       s.alpha = shown * (0.2 + 0.8 * ease(tear)); const row = rows[here] ?? rows[0]; g.font = mono; spot = { x: rect[0] + left + g.measureText(text.slice(row.from, b)).width, top: rect[1] + top + Math.min(ROWS - 1, here) * lh - px, high: px * 1.2 };
-      // A hint that comes while something stands on the pad has a slip of its own, clipped to its upper edge.
-      if (text && note) { const e = Math.max(13, px * 0.8); g.font = `600 ${e}px ${FACE}`; const wide = Math.min(w, g.measureText(note).width + e * 2 + 8); slip.at([rect[0], rect[1] - e * 2.1, rect[0] + wide, rect[1] + 6]).draw(note, (g, sw, sh) => { leaf(g, 4, 3, sw - 8, sh - 10, { fill: "#fff1c4" }); g.font = `600 ${e}px ${FACE}`; g.fillStyle = DARK; g.fillText(fit(g, note, sw - e * 1.6), e, sh / 2 + e * 0.27); }); slip.alpha = shown; } else slip.show(false);
+      // A hint that comes while something stands on the pad has a scrap of paper of its own, at its upper edge.
+      if (text && note) { const e = Math.max(13, px * 0.86), m = ROUND; g.font = `700 ${e}px ${HAND}`; const wide = Math.min(w, g.measureText(note).width + e * 2), x = rect[0], y = rect[1] - e * 2, hh = e * 1.75; slip.at([x - m, y - m, x + wide + m, y + hh + m]).draw(`${note}|${lettersThere()}`, (g) => { scrap(g, m, m, wide, hh, 11); g.font = `700 ${e}px ${HAND}`; g.fillStyle = INKED; g.fillText(fit(g, note, wide - e * 1.6), m + e * 0.9, m + e * 1.18); }); slip.alpha = shown; } else slip.show(false);
     },
   };
 }
@@ -141,14 +150,13 @@ export function createOptions({ paper }) {
     /** How high all of them stand on this part of the board. null: they do not fit, so the whole question stays there as text, where it can be scrolled. */
     lay(a, rect, size) { if (!a?.options.length) { plan = null; last = ""; return (high = 0); } const w = rect[2] - rect[0], h = rect[3] - rect[1], key = [w, h, size, a.question, ...a.options, ...(a.details ?? [])].join("|"); if (key === last) { if (plan) Object.assign(plan, { a, rect }); return high; } last = key; for (const k of [1, 0.9, 0.8, 0.72]) { const px = size * k, list = measure(a, w, px), sum = list.reduce((n, o) => n + o.h, 0); if (px >= 12 && sum <= h * 0.7) { plan = { a, rect, px, list }; return (high = sum); } } plan = null; return (high = null); },
     get up() { return up > 0.5 && !!plan; }, pick(x, y) { return plan && up > 0.5 ? plan.list.findIndex((_, i) => sheets[i]?.hit(x, y)) : -1; },
-    update(dt, { on, hot, chosen, still, shown = 1 }) {
+    /** hot: the answer that Enter takes; at: the one under the pointer. */ update(dt, { on, hot, at = -1, chosen, still, shown = 1 }) {
       up = still ? (on && plan ? 1 : 0) : damp(up, on && plan ? 1 : 0, 14, dt); if (!plan || up < 0.02) { for (const s of sheets) s.show(false); return; } const { a, rect, px, list } = plan; let y = a.top ?? rect[3] - high;
       list.forEach((o, i) => {
-        const s = (sheets[i] ??= paper.sheet(9)), lit = hot === i, marked = chosen.has(i), v = y + (1 - up) * 12 * (i + 1); s.at([rect[0], v, rect[2], v + o.h]); y += o.h;
-        s.draw(`${a.options[i]}|${a.details?.[i]}|${lit}|${marked}|${a.multi}`, (g, w, h) => {
-          if (lit || marked) { g.fillStyle = lit ? WASH : "#e6e0a8"; g.beginPath(); g.roundRect(2, 1, w - 4, h - 3, 5); g.fill(); }
+        const s = (sheets[i] ??= paper.sheet(9)), lit = hot === i, aimed = !lit && at === i, marked = chosen.has(i), v = y + (1 - up) * 12 * (i + 1); s.at([rect[0], v, rect[2], v + o.h]); y += o.h;
+        s.draw(`${a.options[i]}|${a.details?.[i]}|${lit}|${aimed}|${marked}|${a.multi}`, (g, w, h) => {
           const cx = px * 1.5, cy = px * 1.12, r = px * 0.62; g.strokeStyle = g.fillStyle = CRIMSON; g.lineWidth = Math.max(1.4, px * 0.09); const send = a.send === i; if (!send) { g.beginPath(); if (a.multi) g.roundRect(cx - r, cy - r, r * 2, r * 2, px * 0.2); else g.arc(cx, cy, r, 0, 7); if (marked) g.fill(); else g.stroke(); g.fillStyle = marked ? "#fff" : CRIMSON; g.font = `800 ${px * 0.8}px ${FACE}`; g.textAlign = "center"; g.fillText(`${i + 1}`, cx, cy + px * 0.28); g.textAlign = "left"; }
-          g.fillStyle = send ? CRIMSON : INKED; g.font = `${send ? 800 : 600} ${px}px ${FACE}`; o.name.forEach((t, k) => g.fillText(t, px * 2.7, px * (1.45 + k * 1.24))); g.fillStyle = FADED; g.font = `600 ${px * 0.86}px ${FACE}`; o.detail.forEach((t, k) => g.fillText(t, px * 2.7, px * (1.45 + o.name.length * 1.24 - 0.1 + k * 1.08)));
+          g.fillStyle = send ? CRIMSON : INKED; g.font = `${send ? 800 : 600} ${px}px ${FACE}`; if (lit) { const c = g.fillStyle; o.name.forEach((t, k) => marker(g, px * 2.7, px * 2.7 + g.measureText(t).width, px * (1.13 + k * 1.24), px * 1.2, i + k + 1)); g.fillStyle = c; } o.name.forEach((t, k) => { const y = px * (1.45 + k * 1.24); g.fillText(t, px * 2.7, y); if (aimed) pencil(g, px * 2.7, px * 2.7 + g.measureText(t).width, y, px, i + k + 1); }); g.fillStyle = FADED; g.font = `600 ${px * 0.86}px ${FACE}`; o.detail.forEach((t, k) => g.fillText(t, px * 2.7, px * (1.45 + o.name.length * 1.24 - 0.1 + k * 1.08)));
         }); s.alpha = up * shown;
       });
       for (let i = list.length; i < sheets.length; i++) sheets[i].show(false);
