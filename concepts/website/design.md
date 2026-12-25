@@ -11,7 +11,7 @@ Name and command come from the `package.json` of the project (`name`, `subtitle`
 - **The world fills the browser window.** No header, footer, frame or button over it. The computer's full screen is never switched on.
 - **Never a list of the themes, and never their number.** The visitor finds them one by one. The first change leads to Falling Blocks, then chance decides, and none comes twice before all were there.
 - **The script never changes the theme.** The person does, as often as they like, in the middle of a job too. The session goes on.
-- **The first screen asks one thing: with sound or without.** Above it stand the three lines of the film ("everyone is building an AI agent" and so on). Enter takes the marked line, "With sound" at first; the choice is remembered. Nothing sounds before it.
+- **The first screen asks one thing: with sound or without.** Above it stand the three lines of the film ("everyone is building an AI agent" and so on). Enter takes the marked line, "With sound" at first; the choice is remembered. Nothing sounds before it, and no output for sound is opened before it, not even a silent one (`check/early.mjs`, in a browser that would allow a sound without a press).
 - **The command says why it is the worst.** Its output is "zero ergonomics", "zero readability", "zero human code" and, after a beat, "but 100% fun!" in green. The lines come whole, as a program prints. The choice of sound works all the time, any key or click shows everything at once, and on a second visit or with reduced motion all stands there from the start.
 - **The switch breathes.** 10 s after a world stands, the switch lights up and fades again, softly, about four seconds a breath, and the label "Change theme" stands beside it. It is the same light that the pointer gives it, through the same value in the theme (`hint` in `src/engine/door.js`). Where that light alone is too weak to be noticed, the theme adds some, in its own material. Nothing gets darker, nothing grows, no layer of sparkles.
 - **How long.** Until the switch is used, at most 40 s. In every world, until the person has used it for the first time; after that it comes after 20 s and only for two breaths. It finishes its breath and waits while somebody types, a request stands, or the pointer is on the switch. Reduced motion: it comes up once, slowly, and stays. The times are at the top of `website/src/agent.js` and `website/src/breath.js`.
@@ -19,12 +19,13 @@ Name and command come from the `package.json` of the project (`name`, `subtitle`
 - **Nothing that is typed gets lost.** The terminal has the keys until Enter, also while the world is loaded behind it. What is typed after Enter is kept and handed over as soon as the world has begun. Earlier than that a space would be its start key and vanish.
 - **Sessions without an end, by chance.** Invented projects, names, files and numbers. `?seed=7` always plays the same.
 - **It never claims what did not happen.** No file is changed before it was read. "Passes" is said only after a run that came after the last fix. After a No the answer says that it is not proven.
-- The agent has no name of its own here ("Message the agent"). On Vercel the page counts visits (`VISITS=1`, `website/visits.js`), nothing else; asked about it, the agent says so. The npm package measures nothing, and `test/unmeasured.test.mjs` looks into its finished page.
+- The agent has no name of its own here ("Message the agent"). With a token in `place.json` the page counts visits with Cloudflare's Web Analytics (`website/visits.js`), nothing else; asked about it, the agent says so. The npm package measures nothing, and `test/unmeasured.test.mjs` looks into its finished page.
 
 ## What is set in `website/place.json`
 
 - `"published": true` since 2026-12-24 (the user: the website goes out only when the package is on npm). As long as it is `false`, the page says "Coming soon" and there is nothing to copy. `true` takes these words away everywhere, in the terminal, in the answers and on the phone, and the command can be copied. Nothing else has to be changed.
-- `"address": ""`. The web address of the page, with https://, as soon as there is one. With it the build names the page and its preview picture (`website/preview.jpg`, 1200x630, chosen by the user: the letters of the worlds, the four lines, Falling Blocks, Season One, Night Shift) for links in posts. Without it links show only the name and one sentence.
+- `"address"`. The web address of the page, with https://. With it the build names the page and its preview picture (`website/preview.jpg`, 1200x630, chosen by the user: the letters of the worlds, the four lines, Falling Blocks, Season One, Night Shift) for links in posts. Without it links show only the name and one sentence.
+- `"visits": ""`. The token of the site in Cloudflare's Web Analytics. Empty: nothing is counted, no other host is let in by the headers, and the agent says that there is no tracking.
 - `"hold": []`. What stands here ("season", "abyss", "plate") is left out of a public build completely, files included, and the build looks for their names and files afterwards. It is empty: everything is in, and the artists are credited on `credits.html`, which the build makes from `CREDITS.md`.
 
 ## On a phone
@@ -45,9 +46,9 @@ The sources are in `website/`. The npm package does not take them along (`files`
 
 Git does not have the two films (`loops/phone.mp4`, `loops/car.mp4`, and a first picture of each). Without them the build says so, and the page is not fit for the public. `check/tallfilm.mjs` and `check/tallfilm.sh` make the one for telephones from a finished build, `check/loops.mjs` the other. `FILMS=<folder>` takes them from somewhere else.
 
-## On Vercel
+## On Cloudflare Pages
 
-The steps are in `concepts/release/website.md`. The build writes `out/vercel.json` (from `website/host.mjs`), and `serve.mjs` sends the same headers from that file. It never sends parts of a file, so that nothing here relies on them.
+Decided on 25 December 2026, because static files cost nothing there and Vercel's free plan ends at 100 GB a month. The steps are in `concepts/release/website.md`. The build writes `out/_headers` (from `website/host.mjs`), and `serve.mjs` reads the same file, by the rules in Cloudflare's docs: `x.html` leads to `x` (so the skin is asked for as `skin`), a missing file gives `404.html`, and a film or a sound is never sent in parts. Safari wants films in parts, so the page reads its film whole and plays it from memory. The build stops above 1,000 files, at a file over 25 MiB, and at a rule that is too long.
 
 - Files with a hash in the name (`a/`, `c/`) are kept for ever, all others are asked for again each time.
 - A world is fetched ahead only for people who are likely to change: their pointer came near the switch, they have changed before, or they have stayed 45 s and pressed something. The rest of the pictures of the world they are in waits for that too.
@@ -65,7 +66,7 @@ What a visitor loads (25 December 2026, `check/bytes.mjs`, empty store, 50 Mbit/
 
 From the press to the next world: 0.02 to 0.05 s as before, except the first change of somebody who goes straight to the switch: 0.37 s. Nothing is loaded twice. Music comes only with the sound on. 100 GB a month are about 25,000 visitors who only look at Night Shift, or 3,800 who see five worlds.
 
-The whole page: 94.2 MB in 616 files. Pictures 41, music and sounds 31, models 7, code 6, letters 5, the two short films 4.
+The whole page: 89.8 MB in 617 files. Pictures 41, music and sounds 26, models 7, code 6, letters 5, the two short films 4.
 
 ## Tested
 

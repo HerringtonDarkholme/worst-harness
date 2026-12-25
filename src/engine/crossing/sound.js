@@ -4,7 +4,7 @@
 //   way.beat({ lies }), way.locked()           Falling Blocks: a piece lies, the long one lies. They have no bed, every sound of theirs is played when the picture says so
 // On the way itself the page only starts two finished recordings. One clock for as long as the page lives, which stands still while nothing is on its way.
 // With the sound switched off nothing is computed, loaded or opened. The volume and the switch are obeyed at any moment, also halfway.
-import { loudness } from "../sound.js"; import { stepOf } from "./tones.js";
+import { loudness, output } from "../sound.js"; import { stepOf } from "./tones.js";
 const HAVE = new Set(["cockpit", "tree", "blocks", "encore", "abyss", "season", "tower", "kitchen", "town", "pixel"]); // the ways that have a sound. One that is taken out of this list is silent, nothing else has to change
 const RATE = 48000, LATE = 0.03, SOFT = 0.35, WAIT = 20000, DROP = 0.45; // seconds: a sound that is late comes in so quickly, one that breaks off goes so slowly
 let ctx = null, ahead = null, code = null, playing = 0, last = null;
@@ -23,7 +23,7 @@ const clock = () => { if (!ctx) { ctx = new AudioContext(); ctx.out = ctx.create
 /** It opens the way to the loudspeakers in a quiet moment too, but only when the page may be heard: a browser wants a press first */
 export function wayAhead(name, seed, turn) {
   if (ahead && ahead.name === name && ahead.seed === seed && ahead.turn === turn) return; ahead?.drop(); ahead = null; if (!HAVE.has(name) || !loudness.on || !globalThis.AudioContext) return;
-  ahead = compute(name, seed, turn); if (navigator.userActivation?.hasBeenActive) ahead.made.then(() => clock());
+  ahead = compute(name, seed, turn); if (output.asked && navigator.userActivation?.hasBeenActive) ahead.made.then(() => clock());
 }
 
 export const SILENT = { shown() {}, beat() {}, coming() {}, locked() {}, done() {}, stop() {} };
