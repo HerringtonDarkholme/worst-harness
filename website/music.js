@@ -3,6 +3,7 @@
 //   take(output): the one of the keys   load(): fetch it now   begin(): the film is on its way to be seen   touch(): in a touch on the film. Without one there is no sound, and the sign says "tap for sound"
 // A film that begins again, or was held up, is a little behind its sound afterwards. Up to FAR the sound then runs a hair faster or slower until it fits, which nobody hears as a tone; only from there on it goes over into the right place
 const OFF = 0.06, FAR = 0.25, FITS = 0.01, BEND = 0.008 /* 14 hundredths of a semitone */, EVERY = 100, HELD = 350 /* ms that a picture may stand, as when the film begins again, before the sound goes */, PRIMER = 1024 / 48000 /* s of silence that the coding puts before the sound */;
+import { loud } from "./first.js";
 export function createMusic({ film, url, sign, mayPlay }) {
   const Output = window.AudioContext ?? window.webkitAudioContext; let x = null, bytes = null, buffer = null, asked = false, on = true, begun = false, ran = false /* it has been let on once */, now = null, still = 0, timer = 0, late = [], last = -1;
   const heard = () => on && x?.state === "running", show = () => { sign.setAttribute("aria-pressed", String(heard())); sign.toggleAttribute("data-asks", begun && on && !heard() && !document.hidden); };
@@ -18,7 +19,7 @@ export function createMusic({ film, url, sign, mayPlay }) {
     if (Math.abs(mid) > FAR) start(0.09); else if (now.rate === 1 ? Math.abs(mid) > OFF : mid * (now.rate - 1) < 0) bend(now.rate === 1 ? 1 + Math.sign(mid) * BEND : 1); else if (now.rate !== 1 && Math.abs(mid) < FITS) bend(1);
   };
   const read = () => { if (!bytes || !x || buffer) return; const b = bytes; bytes = null; new Promise((yes, no) => { x.decodeAudioData(b, yes, no)?.catch?.(no); /* an older Safari gives no promise */ }).then((b) => { buffer = b; }).catch(gone); }, gone = () => { sign.hidden = true; begun = false; };
-  const take = (output) => { if (x || !output) return; x = output; x.addEventListener("statechange", step); step(); read(); }, open = () => { if (!x && Output) take(new Output()); if (x?.state !== "running") x?.resume().catch(() => {}); };
+  const take = (output) => { if (x || !output) return; x = output; x.addEventListener("statechange", step); step(); read(); }, open = () => { loud(); if (!x && Output) take(new Output()); if (x?.state !== "running") x?.resume().catch(() => {}); };
   const seen = () => { clearInterval(timer); if (document.hidden) { if (x) { stop(0.03); setTimeout(() => document.hidden && x.suspend().catch(() => {}), 50); } return; } if (!begun) return; mayPlay(); if (on && ran) x.resume().catch(() => {}); timer = setInterval(step, EVERY); step(); };
   document.addEventListener("visibilitychange", seen); sign.addEventListener("click", () => { if (heard()) { on = false; stop(0.15); setTimeout(() => on || x.suspend().catch(() => {}), 250); } else { on = true; open(); } step(); }); if (!Output) gone();
   return { take, begin() { begun = !sign.hidden; seen(); }, touch() { if (on) open(); },
