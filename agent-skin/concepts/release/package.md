@@ -1,6 +1,6 @@
 # The npx package: how it is made, numbers, what is left to do
 
-State: 24 December 2026, release candidate 0.1.0. The package, the command and the title are `worst-harness`, the line under it is "The world's worst AI agent harness." Both stand in `package.json` (`name`, `subtitle`); help, README and the film take them from there. Only the titles of the page (`src/index.html`, `src/next.js`) name it once more. The real package is not published: `"private": true` stays until the user says yes. On npm there is a small placeholder 0.0.1, so ours is 0.1.0.
+State: 24 December 2026, release candidate 0.1.0, checked from main 98048f6. The package, the command and the title are `worst-harness`, the line under it is "The world's worst AI agent harness." Both stand in `package.json` (`name`, `subtitle`); help, README and the film take them from there. Only the titles of the page (`src/index.html`, `src/next.js`) name it once more. The real package is not published: `"private": true` stays until the user says yes. On npm there is a small placeholder, 0.0.1.1, so ours is 0.1.0.
 
 ## Make it, and try it
 
@@ -30,22 +30,22 @@ The options stand in `--help` and in the README; a test compares the two (`test/
 
 ## The page in several files
 
-`node build.mjs` makes the single file as before. `node build.mjs --split` makes the version for the package and the website. Start: 55 KB compressed (goal: under 300). One theme is fetched when it is chosen, the next one quietly in advance, not on slow or metered lines. Music comes when the sound is on, piece by piece.
+`node build.mjs` makes the single file as before. `node build.mjs --split` makes the version for the package and the website. Start, for every world: 259 KB compressed (goal: under 300), 958 KB on the disk; three.js is in it now. One theme is fetched when it is chosen, the next one quietly in advance, not on slow or metered lines. Music comes when the sound is on, piece by piece.
 
-| Theme | MB before the first picture | later | ready, this computer | ready, 50 Mbit/s |
-|---|---|---|---|---|
-| Night Shift | 8.31 | 0 | 0.9 s | 2.5 s |
-| Abyss | 8.49 | 0 | 0.5 s | 2.1 s |
-| Season One | 4.00 | 12.10 | 0.3 s | 1.2 s |
-| The Tower | 4.42 | 7.17 | 0.4 s | 1.1 s |
-| The Tree | 8.05 | 7.54 | 0.7 s | 1.8 s |
-| The Kitchen | 4.01 | 0 | 0.2 s | 0.9 s |
-| Tiny Town | 3.84 | 0 | 0.5 s | 1.2 s |
-| Pixel Quest | 1.16 | 0 | 0.6 s | 0.6 s |
-| Encore | 3.88 | 10.80 | 1.0 s | 1.4 s |
-| Falling Blocks | 1.22 | 11.77 | 0.5 s | 0.7 s |
+| World | MB before the first picture | MB later | MB that only it uses |
+|---|---|---|---|
+| car | 3.77 | 0.04 | 3.54 |
+| abyss | 5.15 | 0 | 4.83 |
+| season | 3.29 | 12.13 | 15.18 |
+| tower | 2.39 | 7.17 | 9.24 |
+| tree | 7.29 | 7.54 | 14.59 |
+| kitchen | 3.37 | 0 | 6.05 |
+| town | 3.07 | 0 | 2.84 |
+| pixel | 0.40 | 0 | 0.16 |
+| encore | 3.12 | 10.80 | 13.68 |
+| blocks | 0.46 | 11.77 | 11.99 |
 
-The aim was at most 9 MB before the first picture. The code is counted as a web server sends it, compressed; the package itself sends it uncompressed on this computer, which makes up to 0.95 MB more. The loading scene itself stands at once and stays at least 1.3 s, as before; "ready" is the moment behind it. Measured once in Chrome at 1280 x 800, on a busy computer.
+`art/npm/release.mjs` prints this table for each package. Sizes as they lie in the package. The aim was at most 9 MB before the first picture. How long a world takes is measured by `test/perf/`.
 
 **Savings, all without loss**
 
@@ -63,10 +63,10 @@ Not done: nearly all pictures are WebP with loss already, packing them again wou
 
 | | |
 |---|---|
-| Our package, packed / unpacked | 96.0 / 103.9 MB, 611 files |
-| Of it: pictures, music, models, fonts, code | 42.6, 29.6, 14.4, 10.9, 5.0 MB |
-| Download with everything (`npx worst-harness`) | about 290 MB, on the disk about 510 MB |
-| Download without Anthropic's program (`npx --omit=optional worst-harness`) | about 130 MB, on the disk 171 MB |
+| Our package, packed / unpacked | 93.5 / 97.3 MB, 629 files |
+| Of it: pictures, music and voice, fonts, models | 42.4, 30.8, 10.9, 6.8 MB |
+| First start with everything (`npx worst-harness`) | 309 MB to download, 513 MB on the disk, 65 s here |
+| First start without Anthropic's program (`npx --omit=optional worst-harness`) | 134 MB to download, 168 MB on the disk, 12 s here |
 
 The big part is the Claude Code program (161 MB packed, 337 MB unpacked) that npm fetches along with the Claude Agent SDK. **It is not needed when Claude Code is installed:** then our program uses the installed one. npm fetches it by default anyway, and a package cannot switch that off for its user.
 
@@ -84,7 +84,10 @@ The big part is the Claude Code program (161 MB packed, 337 MB unpacked) that np
 | only Claude Code, only Codex, both, `--agent codex` | the right one is asked |
 | `--demo` in every world | each of its files comes with its full length; Ctrl+C ends with 0 and nothing goes on running, also through `npx` |
 | every world in Chrome (`--browser`) | comes up, draws, no part of it fails, `/themes` has the right names |
+| from each world to the next (`--browser`) | all ten in one page, 2 to 4 s each, without a fault |
 | afterwards | home, folder and temporary folder are as before |
+
+Once by hand, 24 December 2026, from the installed package with everything: a real session with Claude Code (Haiku, the person's own sign-in) in an empty folder. One message, one request for Write, Allow with Y, the file was there, the answer came, Ctrl+C left nothing running.
 
 ## A finished session as a film: `--film`
 
@@ -113,14 +116,21 @@ The Windows and Linux parts are tested only with pretend paths on macOS. **Nobod
 
 All ten worlds are in as they are, the film and all music and characters too, with credit (`licences.md`). The person's own Claude Code sign-in is used as it is now. Code under MIT; art, voices and music for use with this program.
 
-## What is left, on the day
+## On the day
 
-1. Run `npm ci`, then `npm test`.
-2. `node art/npm/release.mjs --to ../release-0.1.0 --public --browser ""` and read `report.txt`. It must end with "all as it should be". It also says when a world is still marked as a draft in `src/next.js`: such a world never comes by chance.
-3. `npm login`, as the owner of the name `worst-harness` on npm.
-4. `npm publish ../release-0.1.0/worst-harness-0.1.0.tgz --dry-run`, and read the list.
-5. The same without `--dry-run`. **This cannot be taken back:** a version number can never be used twice.
-6. `npm view worst-harness dist-tags` must say `latest: 0.1.0`. Then `npx worst-harness@latest --demo` in an empty folder.
-7. In the project, take `"private": true` away, or leave it as a guard: the command above does not need it to go.
+Everything in the folder `agent-skin`. Steps 1 and 2 anybody can do; **steps 3 to 6 only the owner of the name on npm**, and the yes to the release is his too.
 
-Good to have, not needed: the address of the public repository in `package.json` (`"repository"`). Only then can the page on npm show the picture.
+1. `npm test`. All must pass.
+2. `node art/npm/release.mjs --to ../release-0.1.0 --public --browser ""`
+
+   The folder must not exist yet. It takes about four minutes. Read the end of `../release-0.1.0/report.txt`: "all as it should be". The second line must say "NOT marked as private". If it says that `node_modules` is not what the lock file says, run `npm ci` and begin again.
+3. `npm login`, then `npm whoami`: it must be the account that owns `worst-harness` (`npm owner ls worst-harness`).
+4. `npm publish ../release-0.1.0/worst-harness-0.1.0.tgz --dry-run`, and look at the list once more. Nothing is published yet.
+5. `npm publish ../release-0.1.0/worst-harness-0.1.0.tgz`. npm may ask for the second factor. **This cannot be taken back:** 0.1.0 can never be used again, and after 72 hours a package can hardly be removed.
+6. `npm view worst-harness dist-tags` must say `latest: 0.1.0`. Then, in an empty folder, `npx worst-harness@latest --demo`.
+
+`"private": true` may stay in the project. It is a guard against a publish by accident; `--public` takes it out of the one file only.
+
+**When something is wrong afterwards:** repair it, raise `version` to 0.1.1 and do the same again. `npm deprecate worst-harness@0.1.0 "please use 0.1.1"` warns those who still take the old one. To take a world out, remove its word from `"worlds"`.
+
+**Good to have before step 2:** `"repository"` in `package.json`, with the address of the public repository. Only then does the page on npm show the picture (`art/npm/picture.jpg`, made by `art/npm/picture.mjs`), and only when the repository is public. The address contains the name of the account, so the owner decides.

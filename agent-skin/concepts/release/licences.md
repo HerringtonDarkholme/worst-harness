@@ -20,6 +20,7 @@ The build writes the licence texts of all fonts and libraries into the page fold
 | Claude Agent SDK, with a person's own Claude Code sign-in | dependency | All rights reserved, Anthropic's commercial terms. We name it as a dependency and copy nothing of it |
 | Pictures from an image generator | Season One, Tree, Kitchen, Abyss, Encore | See below: allowed as far as we know, but not provable as protected |
 | Music of The Tower and Encore | 34 and 56 recordings | Made by the user with a music generator |
+| Winks at AI companies: strawberry with a green knot (OpenAI), llama with a blue ribbon (Meta), leaves that form an M (Mistral), prism (Kimi), whale (DeepSeek), the start logo of the display in Night Shift (xAI, Tesla, SpaceX) | The Kitchen, Pixel Quest, The Tree, Encore, Abyss, Night Shift | Names and logos belong to these companies. `CREDITS.md` says so without telling where they are, because the user wants them to be found. All are made anew in the material of their world, no logo file is copied |
 | "Mr. Mojo Risin'" on the brass plate | Encore, `brass.webp` | An anagram from "L.A. Woman" by The Doors. Named in the credits |
 
 ## Libraries
@@ -63,6 +64,8 @@ No model was downloaded.
 
 | What | Origin | State |
 |---|---|---|
+| Season One: depth pictures and the soft layers behind (`art/season/depth.mjs`) | computed by our script from our own backgrounds | as the backgrounds |
+| The Kitchen: strawberry and note | rendered in Blender by our scripts (`art/kitchen-top/berry-sheet.py`) | clear; for the knot see above |
 | Season One: heroine, faces, mouths, clothes, small figures, backgrounds, event pictures, petals | image generator (Codex), after references that are not in the package | decided, see above |
 | Abyss: whale girl | image generator, probably; to be confirmed by whoever made it | decided, see above |
 | The Tree: branches, leaves, sky, animals, berries, signs | image generator, then cut and coloured by scripts. Proven by the scripts for the branches; for the animals it follows from their format | probably clear |

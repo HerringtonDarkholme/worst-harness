@@ -21,6 +21,8 @@ The pictures of these characters here are new ones, made with an image generator
 - **Abyss**: its blue whale is a nod to **DeepSeek**.
 - **Encore**: decades of rock. "Mr. Mojo Risin'" on the brass plate is an anagram from "L.A. Woman" by **The Doors** (1971).
 
+Here and there a world winks at an AI company or its model. Whoever finds one knows whose it is: those names and logos belong to these companies.
+
 These are homages. None of the people, bands, studios and companies named here made, checked or support this project.
 
 ## Music and sound
@@ -32,7 +34,7 @@ These are homages. None of the people, bands, studios and companies named here m
 
 ## Pictures and models
 
-- Season One, The Tree, and parts of Abyss, The Kitchen and Encore: made with **ChatGPT** (through Codex) by OpenAI, then cut, coloured and lit for this project.
+- Season One, The Tree, and parts of Abyss, The Kitchen and Encore: made with **ChatGPT** (through Codex) by OpenAI, then cut, coloured and lit for this project. The depth in the backgrounds of Season One is computed from these pictures by script.
 - 3D models, surfaces and light: scripted by **Claude Opus**, many of them rendered with **Blender**.
 - Falling Blocks and Pixel Quest are drawn in code.
 
