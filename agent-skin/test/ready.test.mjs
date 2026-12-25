@@ -35,6 +35,11 @@ test("the programs are begun a few at a time, each for the picture and the surro
   theme.render = () => { renderer.setRenderTarget(far); scene.background = null; camera.layers.set(3); renderer.render(scene, camera); camera.layers.set(0); scene.background = sky; renderer.setRenderTarget(null); renderer.render(scene, camera); };
   await ready(theme); assert.equal(did.filter((n) => /^thing/.test(n)).length, 20); assert.ok(seen.every(([n]) => n <= 6)); assert.deepEqual(seen[0], [1, "far", null, 8]); assert.ok(seen.slice(1).every(([, to, back, mask]) => to === "screen" && back === sky && mask === 1)); assert.equal(renderer.to, null); assert.equal(scene.background, sky); assert.equal(camera.layers.mask, 1);
 });
+test("no more than six programs of its own are translated at the same time", async () => {
+  const { theme, renderer, scene, programs } = make(); let open = 0, most = 0; for (let i = 0; i < 40; i++) scene.add(new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial()));
+  renderer.compile = (some) => some.traverse(() => { const p = { done: false, isReady: () => p.done, getUniforms() {}, getAttributes() {} }; programs.push(p); most = Math.max(most, ++open); setTimeout(() => { p.done = true; open--; }, 5); });
+  await ready(theme); assert.equal(open, 0); assert.equal(programs.length, 43); assert.ok(most <= 12, `${most}: those that are left, and the next six`);
+});
 test("compile() in the first render of a theme is spread out as well", async () => {
   const { theme, renderer, scene, camera } = make(), own = renderer.compile; let most = 0, all = 0; for (let i = 0; i < 20; i++) scene.add(new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial())); renderer.compile = (some) => { let n = 0; some.traverse(() => n++); most = Math.max(most, n); all += n; }; const mine = renderer.compile;
   theme.render = () => { renderer.compile(scene, camera); }; await ready(theme); assert.equal(all, 23, "the hidden ones too"); assert.ok(most <= 6); assert.equal(renderer.compile, mine); assert.ok(own);

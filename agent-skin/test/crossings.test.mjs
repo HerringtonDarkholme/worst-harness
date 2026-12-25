@@ -2,6 +2,7 @@
 import assert from "node:assert/strict"; import test from "node:test"; import { readFile } from "node:fs/promises";
 import { tiling } from "../src/engine/crossing/blocks.js";
 import { AT, compose, EYE, FOV, LEFT, SHIFT } from "../src/themes/pixel/coast.js";
+import { due } from "../src/engine/crossing/turn.js";
 import { layout } from "../src/themes/encore/places.js";
 const read = (path) => readFile(new URL(`../src/${path}`, import.meta.url), "utf8"), dice = (n) => () => { n = (Math.imul(n | 0, 1664525) + 1013904223) | 0; return (n >>> 0) / 4294967296; };
 
@@ -13,7 +14,7 @@ test("no way in shows a photograph of the new world as if it were the world", as
   const [main, next, stage] = await Promise.all([read("main.js"), read("next.js"), read("engine/crossing/stage.js")]);
   for (const n of ["abyss", "blocks", "car", "encore", "kitchen", "pixel", "season", "tower", "town", "tree"]) { // what takes no pictures of it all the time may only take its light, and has to leave the world behind it to be seen
     const code = await read(`engine/crossing/${n}.js`), wants = /wants: "(\w+)"/.exec(code)?.[1] ?? "live"; assert.ok(["live", "light", "nothing"].includes(wants), n); if (wants !== "live") assert.ok(!/(blurred|Level)\(next\b/.test(code), `${n} draws the new world itself`); }
-  assert.match(stage, /act\.wants \?\? "live"/); assert.match(next, /await steady\(\); page\.drew = \(\) => cross\.look/, "it plays before anything opens, and is seen as it is at every moment"); assert.match(main, /page\.drew\?\.\(\)/);
+  assert.match(stage, /act\.wants \?\? "live"/); assert.match(next, /await steady\(cross\.covered\); page\.drew = \(\) => cross\.look/, "it plays before anything opens, and is seen as it is at every moment"); assert.match(main, /page\.drew\?\.\(\)/);
 });
 test("the pieces of glass fill the well without a gap, each falls straight to its place, and no row is full before the open column is", () => {
   const rnd = dice(7); for (let i = 0; i < 400; i++) {
@@ -26,5 +27,12 @@ test("the pieces of glass fill the well without a gap, each falls straight to it
 test("the land stands before the coast is made into triangles, so its way in can build it up", () => {
   const stub = [0, 0, 0, 0]; for (const seed of [1, 3, 77]) { let world = null, steps = 0; for (const v of compose(seed, { flat: () => stub, place: () => stub })) { steps++; if (v?.world) { world = v.world; break; } } assert.ok(world && steps < 40, `${steps}`); assert.ok(world.get(0, 2, -1) && world.get(6, -1, 0) && !world.get(6, 2, 0), "the rock with the words, sand before it, air above"); }
   assert.ok(FOV > 40 && SHIFT > 0 && LEFT > 0.5 && EYE.z > 7.2 && AT.hand);
+});
+test("on a fast screen the way draws an even 60 or so, and no picture is left out on one of 60, 75 or 90", () => {
+  const rate = (hz, shake = 0) => { const rnd = dice(5); let last = 0, n = 0; for (let i = 1; i <= hz; i++) { const now = (i * 1000) / hz + (rnd() - 0.5) * shake; if (due(now - last)) { n++; last = now; } } return n; };
+  assert.deepEqual([60, 75, 90, 120, 144].map((hz) => rate(hz)), [60, 75, 90, 60, 72]); assert.equal(rate(60, 5), 60, "also when the turns do not come quite evenly");
+});
+test("the first picture of the new world waits until the old one is covered, and a way that breaks off holds nobody up", async () => {
+  const [next, index, worker] = await Promise.all([read("next.js"), read("engine/crossing/index.js"), read("engine/crossing/worker.js")]); assert.match(next, /await covered; page\.behind = true/); assert.match(index, /covered: within\(covered, HOLD\)/); assert.match(index, /for \(const r of heard\.values\(\)\) r\(null\)/); assert.match(worker, /state\.a >= 1\) \{ full = true; postMessage\(\{ type: "covered" \}\)/);
 });
 test("the television of the club has its glass where the words lie", () => { for (const w of [1000, 1728, 2600]) { const { glass: [a, b, c, d], W, H } = layout(w, 1117); assert.ok(a >= 0 && b >= 0 && c > a + W * 0.3 && d > b + H * 0.3 && c <= W && d <= H); } });

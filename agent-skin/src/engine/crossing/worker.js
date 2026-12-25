@@ -1,13 +1,14 @@
 // The crossing runs here, so that it goes on while the page is busy with building the next theme.
 import { createStage, prepareStage } from "./stage.js";
+import { due } from "./turn.js";
 import { VARIANTS } from "./variants.js";
-let stage = null, ahead = null, wait = 0, last = 0, on = false, told = false; const frames = [];
+let stage = null, ahead = null, wait = 0, last = 0, on = false, told = false, full = false; const frames = [];
 const fail = (error) => { on = false; try { stage?.dispose(); ahead?.dispose(); } catch {} stage = ahead = null; postMessage({ type: "failed", message: `${error?.message ?? error}` }); };
 const frame = (now) => {
-  if (!on) return; requestAnimationFrame(frame); if (wait > 1) return; // the chip has enough to do
+  if (!on) return; requestAnimationFrame(frame); if (wait > 1 || (frames.length && !due(now - last))) return; // the chip has enough to do
   const gone = Math.max(0, now - last); last = now; try {
     const more = stage.step(frames.length ? Math.min((frames.at(-1) > 50 && frames.length > 1) ? 0.12 : 0.034, gone / 1000) : 0); /* after one stop it goes on where it was, instead of jumping. When the chip is slow all the time, it keeps to the clock */ if (frames.length < 2000) frames.push(gone); wait++; const first = frames.length === 1;
-    stage.device.queue.onSubmittedWorkDone().then(() => { wait--; if (first) postMessage({ type: "shown", wants: stage.wants }); }, () => {}); if (!told && stage.state.since >= 0) { told = true; postMessage({ type: "coming" }); } if (!more) { on = false; postMessage({ type: "done", frames, begun: stage.begun }); }
+    stage.device.queue.onSubmittedWorkDone().then(() => { wait--; if (first) postMessage({ type: "shown", wants: stage.wants }); }, () => {}); if (!full && stage.state.a >= 1) { full = true; postMessage({ type: "covered" }); } if (!told && stage.state.since >= 0) { told = true; postMessage({ type: "coming" }); } if (!more) { on = false; postMessage({ type: "done", frames, begun: stage.begun }); }
   } catch (error) { fail(error); }
 };
 onmessage = async ({ data }) => {

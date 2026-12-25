@@ -2,12 +2,14 @@
 //
 //   game.theme.next()          a random other theme: each comes once before one comes again. game.theme.next("abyss") names it.
 //                              Returns a sentence for the person when that cannot be done
+//   game.theme.near(item)      this row of the list is marked, or null: the list is closed. Its way is made ready
 //   game.theme.names           what /theme understands
 //   game.theme.list()          all of them for the list that /themes opens: [{ word, label, line, now, draft }], those that are not finished last
 //
 // The agent is not asked for anything and does not notice. Its events wait meanwhile (game.hold), a demo stands still, and the next theme is told what is
 // going on from `game.state`. The conversation itself, the prompt and all that belongs to it go over from one harness to the other (keep, take).
 import { createCrossing, prepareCrossing, warmCrossing } from "./engine/crossing/index.js";
+import { breath } from "./engine/breath.js";
 import { files } from "./engine/files.js";
 import { setTitle } from "./engine/sign.js";
 import { loadFonts, useFonts } from "./engine/fonts.js";
@@ -24,7 +26,7 @@ const ALL = { // draft: not finished. It comes only when its name is asked for, 
   kitchen: { word: "kitchen", name: "The Kitchen", label: "The Kitchen", line: "A kitchen at work, with the words on baking paper", title: "The Kitchen: worst-harness", hash: "#kitchen" },
   town: { word: "town", name: "Tiny Town", label: "Tiny Town", line: "A model railway, with the words on the station board", title: "Tiny Town: worst-harness", hash: "#town" },
 };
-const SOON = 1500, SETTLE = 350, WARM = 1, LIMIT = 20000, STEADY = 8, TOLD = 34, PATIENCE = 1500; // ms after which the way into the next theme is made ready; ms before a key may answer a request; seconds the next theme has to light up, unseen; ms that it may take to get ready; so many pictures of it have to come one after another without a stop, none later than so many ms, before anything opens onto it; ms after which it opens anyway
+const REST = 250, SOON = 1500, SETTLE = 350, WARM = 1, LIMIT = 20000, STEADY = 5, TOLD = 34, PATIENCE = 1500; // ms that the mark has to rest on a theme in the list; ms after which the way into the next theme is made ready; ms before a key may answer a request; seconds the next theme has to light up, unseen; ms that it may take to get ready; so many pictures of it have to come one after another without a stop, none later than so many ms, before anything opens onto it; ms after which it opens anyway
 const paint = () => new Promise((r) => { const t = setTimeout(r, 120); requestAnimationFrame(() => setTimeout(() => { clearTimeout(t); r(); })); }); // a hidden tab paints nothing
 
 /** What a theme has to hear to know where things stand. What is over has `replay`; what still goes on comes without it, so that it is shown. */
@@ -82,10 +84,10 @@ export function createNext({ game, agent, root, page, scene }) {
   };
 
   const picture = () => { page.render(); return page.canvas; };
-  // It plays behind what covers it, as it will play afterwards, until its light is on (`lit`, if the theme has one) and its pictures come evenly: the first ones of a theme never do. The time it needs to light up is spread over the first of them.
-  const steady = async () => {
+  // It plays behind what covers it, as it will play afterwards, until its light is on (`lit`, if the theme has one) and its pictures come evenly: the first ones of a theme never do. It lights up unseen while the old theme is still being covered, and its first picture, which takes the chip longest, waits until nothing moves before it any more.
+  const steady = async (covered) => {
     await Promise.race([page.theme.ready?.call?.(page.theme), new Promise((r) => setTimeout(r, LIMIT))]); if (window.skin.paused || document.hidden) { for (let t = 0; t < WARM; t += 0.05) page.update(0.05); page.render(); await paint(); return; }
-    page.warm = WARM; page.behind = true; await new Promise((done) => { let good = 0, last = performance.now(); const begun = last, open = () => { clearInterval(late); done(); }, late = setInterval(() => { if (performance.now() - begun > (page.theme.lit === false ? 3 : 1) * PATIENCE) open(); }, 50); page.drew = () => { const t = performance.now(); good = page.warm <= 0 && page.theme.lit !== false && t - last < TOLD ? good + 1 : 0; last = t; if (good >= STEADY) open(); }; });
+    for (let t = 0; t < WARM; t += 0.05) { page.update(0.05); await breath(); } await covered; page.behind = true; await new Promise((done) => { let good = 0, last = performance.now(); const begun = last, open = () => { clearInterval(late); done(); }, late = setInterval(() => { if (performance.now() - begun > (page.theme.lit === false ? 3 : 1) * PATIENCE) open(); }, 50); page.drew = () => { const t = performance.now(); good = page.warm <= 0 && page.theme.lit !== false && t - last < TOLD ? good + 1 : 0; last = t; if (good >= STEADY) open(); }; });
   };
   const change = async (to) => {
     const from = now(), guard = shield(); page.changing = true; game.hold(); const cross = await createCrossing({ name: to, title: ALL[to].name, scene, picture }); show(to); // src/engine/crossing: something stands before the old theme now
@@ -94,7 +96,7 @@ export function createNext({ game, agent, root, page, scene }) {
       console.error(error); clear(document.querySelector("#game canvas")?.getContext("webgl2")); show(from); sorry = `${ALL[to].name[0].toUpperCase()}${ALL[to].name.slice(1)} could not be loaded, so this is ${ALL[from].name} again.`;
       try { await bring(from, kept, prompt); } catch (worse) { console.error(worse); return location.reload(); } // a real agent then tells the page everything again
     }
-    guard.hold(); await steady(); page.drew = () => cross.look?.(page.canvas);
+    guard.hold(); await steady(cross.covered); page.drew = () => cross.look?.(page.canvas);
     await cross.arrive(picture); agent.shown?.(); game.flow(); if (sorry) game.harness.say("warn", sorry); page.changing = page.behind = false; await cross.over; page.drew = null;
     agent.shown?.(); game.harness.shown?.(); if (game.harness.waiting) await new Promise((r) => setTimeout(r, SETTLE)); await guard.open(); busy = false; // a request can be answered once it has been seen
   };
@@ -107,9 +109,14 @@ export function createNext({ game, agent, root, page, scene }) {
 
   // The way into the next theme waits ready, so that the press is answered at once. All the others are only learned where the files lie on this computer.
   let due = 0; const soon = (ms = SOON) => { clearTimeout(due); due = setTimeout(() => (globalThis.requestIdleCallback ?? setTimeout)(() => { if (busy || page.changing || navigator.connection?.saveData) return; const name = ahead(); if (name) prepareCrossing({ name, title: ALL[name].name }); }, { timeout: 4000 }), ms); };
+  // Who has the list of themes open says where they are going: the way into the one that is marked is made ready instead, once the mark has rested on it for a moment. One at a time; closed again, it is the next one's turn.
+  let marked = null, rests = 0; const near = (item) => {
+    const name = !item || item.now ? null : item.word ? Object.keys(ALL).find((n) => ALL[n].word === item.word) : ahead(); if (name === marked) return; marked = name; clearTimeout(rests); if (busy || page.changing) return;
+    if (!name) return soon(); clearTimeout(due); rests = setTimeout(() => { if (!busy && !page.changing && !navigator.connection?.saveData) prepareCrossing({ name, title: ALL[name].name }); }, REST);
+  };
   if (!agent.opens) { soon(6000); setTimeout(() => { if (!files || files.local) warmCrossing(); }, 14000); } // a demo that has a way into its first theme says itself when it is through
   return {
-    soon,
+    soon, near,
     names: Object.values(ALL).filter((t) => !t.draft).map((t) => t.word), list: () => Object.entries(ALL).map(([n, { word, label, line, draft }]) => ({ word, label, line, now: n === now(), draft: !!draft })).sort((a, b) => a.draft - b.draft), get busy() { return busy || !!wanted; }, ahead,
     next(word = "") {
       if (busy || page.changing || !ALL[now()]) return; const asked = word?.trim().toLowerCase(), name = asked ? Object.keys(ALL).find((n) => ALL[n].word === asked || n === asked) : draw(); if (!name) return `There is no theme called ${asked.slice(0, 30)}. The names are ${this.names.join(", ")}.`; if (name === now()) return `This is ${ALL[name].name} already.`;
