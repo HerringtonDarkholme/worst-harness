@@ -2,7 +2,13 @@
 
 Every world plays its own music from the app; between the worlds there are composed bridges. The opening has no music: a modern terminal, so only the keyboard in a quiet room, nothing electric. The low end of Enter is a B: it stays and becomes the first bass note of Night Shift, whose key, D, is also the one the film ends in.
 
-music-7.m4a: the final film, 66.2 s, with the new changes between the worlds, Season One (version A, decided) and the ending with "npx worst-harness" typed (decided). music-6.m4a: the version before it, with the old changes. music-5.m4a: the film before that, 56 s, the bell between The Tower and Tiny Town, and sounds for the captions. music-4.m4a: the version before it. bridge-tower-town-1.m4a: three versions of that join; the user chose C. season-bridges-1.m4a: Season One in two versions, A her main theme, B her work music. bridges-1.m4a: the first two bridges as approved. music-2-sketch.m4a and music-3-sketch.m4a: earlier versions without bridges.
+music-8.m4a: the final film with the new opening and ending, 68.567 s. All music is that of music-7, only 2.367 s later from Night Shift on; the times in the table below are those of music-7, so add 2.367 from Night Shift on. New in it:
+
+- The terminal answers: three times the same dry tock on B (8.817, 9.233, 9.650), then two light notes, F sharp and B, for "but 100% fun!" (10.200). The low B of Enter stays until the bass of Night Shift takes over (10.900).
+- The name: twelve small sounds from 56.721 to 57.485, a rising run in thirty-seconds in D that lands on the last beat before the bar of the name: a key, the porthole, a branch, cloth, the railway signal, buckle and glass block, earth, golden light, a wheel on the road, a chili, two neon tubes. One soft sound when the name lies down after its hop (58.318).
+- Falling Blocks: one small piece lands on 20.210 (A and E; not final, the film agent sends the exact time). Tiny Town: the train brakes 0.7 s earlier (steam 47.744), the whistle is at 48.994, in the gap of the clarinet.
+
+music-7.m4a: the film before it, 66.2 s, with the new changes between the worlds, Season One (version A, decided) and the ending with "npx worst-harness" typed (decided). music-6.m4a: the version before it, with the old changes. music-5.m4a: the film before that, 56 s, the bell between The Tower and Tiny Town, and sounds for the captions. music-4.m4a: the version before it. bridge-tower-town-1.m4a: three versions of that join; the user chose C. season-bridges-1.m4a: Season One in two versions, A her main theme, B her work music. bridges-1.m4a: the first two bridges as approved. music-2-sketch.m4a and music-3-sketch.m4a: earlier versions without bridges.
 
 ## Order (agreed with the picture)
 
