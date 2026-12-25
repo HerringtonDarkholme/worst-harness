@@ -1,7 +1,8 @@
 node_modules/
 
 # builds and leftovers
-agent-skin/dist/
+/dist/
+/page/
 __pycache__/
 *.pyc
 *.blend1
@@ -10,34 +11,34 @@ __pycache__/
 .env*
 
 # concept pictures, films and clickable copies are large: only the notes and their sources are tracked
-agent-skin/concepts/**/play/
-agent-skin/concepts/**/*.png
-agent-skin/concepts/**/*.jpg
-agent-skin/concepts/**/*.jpeg
-agent-skin/concepts/**/*.gif
-agent-skin/concepts/**/*.webp
-agent-skin/concepts/**/*.mp4
-agent-skin/concepts/**/*.mp3
-agent-skin/concepts/**/*.wav
-agent-skin/concepts/**/*.woff
-agent-skin/concepts/**/*.woff2
+concepts/**/play/
+concepts/**/*.png
+concepts/**/*.jpg
+concepts/**/*.jpeg
+concepts/**/*.gif
+concepts/**/*.webp
+concepts/**/*.mp4
+concepts/**/*.mp3
+concepts/**/*.wav
+concepts/**/*.woff
+concepts/**/*.woff2
 
 # pictures by other people, used only as references
-agent-skin/concepts/season/ref/
-agent-skin/art/abyss/bridge/refs/
+concepts/season/ref/
+art/abyss/bridge/refs/
 
 # output of the tools that made pictures
-agent-skin/concepts/**/log.txt
-agent-skin/concepts/**/*.jsonl
+concepts/**/log.txt
+concepts/**/*.jsonl
 
-agent-skin/concepts/**/*.m4a
+concepts/**/*.m4a
 
-agent-skin/concepts/falling-blocks/source-ui/index.html
+concepts/falling-blocks/source-ui/index.html
 
 # packages ready for npm
 /release-*/
 
 # working papers, only on this computer
-agent-skin/concepts/resume.md
-agent-skin/concepts/questions.md
-agent-skin/concepts/release/
+concepts/resume.md
+concepts/questions.md
+concepts/release/

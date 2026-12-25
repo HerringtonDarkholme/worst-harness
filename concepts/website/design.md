@@ -35,7 +35,7 @@ No 3D and no skin to load. The three lines, the command, its four lines in two c
 
 A small outer page (`index.html`, `outer.js`) and the real skin in a frame of its own. `src/` is not touched: the build copies the project, puts the script in the place of `demo.js`, changes some words, and stops when a place to change was not found. Everything is a plain file. There is no server logic and no account.
 
-The sources are in `agent-skin/website/`. The npm package does not take them along (`files` in `package.json` names what goes in). In that folder:
+The sources are in `website/`. The npm package does not take them along (`files` in `package.json` names what goes in). In that folder:
 
     node --test test/script.test.mjs     hundreds of invented sessions, without a page
     node build.mjs                       for the public, into out/

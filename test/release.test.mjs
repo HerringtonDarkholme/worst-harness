@@ -9,7 +9,7 @@ const packed = (worlds, does) => {
 test("the README is short, names only options that exist, and has no old words", () => packed(about.worlds, ({ dir, run, launch }) => {
   assert.equal(run("art/npm/readme.mjs").status, 0); const readme = readFileSync(join(dir, "README.md"), "utf8"), help = launch("--help").stdout;
   assert.deepEqual(words(readme).filter((w) => !words(help).includes(w)), []); assert.ok(readme.length < 3500, "nobody reads a long one"); assert.match(readme, /one of ten worlds/);
-  assert.doesNotMatch(readme, /coming soon|agent-worlds|agent-skin(?!\/art\/(npm\/stripes|logo))|night-shift|%\w+%/i); assert.match(readme, /Windows and Linux/);
+  assert.doesNotMatch(readme, /coming soon|agent-worlds|agent-skin|night-shift|%\w+%/i); assert.match(readme, /Windows and Linux/);
 }));
 test("a world that is left out is nowhere, and the film goes with Falling Blocks", () => packed(about.worlds.filter((w) => w !== "blocks"), ({ dir, run, launch }) => {
   assert.equal(run("art/npm/readme.mjs").status, 0); const list = readFileSync(join(dir, "README.md"), "utf8"), help = launch("--help").stdout;

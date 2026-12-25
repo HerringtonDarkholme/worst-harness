@@ -9,5 +9,6 @@ const COUNT = ["no", "one", "two", "three", "four", "five", "six", "seven", "eig
 const repo = /github\.com[/:]([\w.-]+\/[\w.-]+?)(?:\.git)?$/.exec(about.repository?.url ?? about.repository ?? "")?.[1], folder = about.repository?.directory ? `${about.repository.directory}/` : "", raw = (f) => `https://raw.githubusercontent.com/${repo}/HEAD/${folder}${f}`, picture = repo && existsSync(at("art/npm/stripes.webp")) ? `<p align="center"><img src="${raw("art/logo/logo-1-on-white.svg")}" alt="${about.name}" width="640"></p>\n\n<p align="center"><img src="${raw("art/npm/stripes.webp")}" alt="Ten worlds, a peek of each" width="100%"></p>\n` : `# ${about.name}\n`;
 const values = { count: COUNT[names.length] ?? names.length, subtitle: about.subtitle, package: about.name, picture, download: String(DOWNLOAD), block: blocks ? "Every tool call is a falling block." : "", film: blocks ? ` \`npx ${about.name} --film\` turns your last session into a short film.` : "" };
 const text = readFileSync(new URL("./README.md", import.meta.url), "utf8");
-writeFileSync(at("README.md"), text.replace(/%(\w+)%/g, (_, k) => { if (values[k] === undefined) throw new Error(`Nothing is known for %${k}%.`); return values[k]; }));
-console.log("wrote README.md");
+const page = text.replace(/%(\w+)%/g, (_, k) => { if (values[k] === undefined) throw new Error(`Nothing is known for %${k}%.`); return values[k]; });
+// In the repository README.md is the page on GitHub and stays as it is. Only the copy that is packed gets this one.
+if (existsSync(at(".git"))) console.log(page); else { writeFileSync(at("README.md"), page); console.log("wrote README.md"); }

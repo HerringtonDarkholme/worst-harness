@@ -8,8 +8,7 @@
   "homepage": "https://github.com/HerringtonDarkholme/worst-harness#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/HerringtonDarkholme/worst-harness.git",
-    "directory": "agent-skin"
+    "url": "git+https://github.com/HerringtonDarkholme/worst-harness.git"
   },
   "description": "The world's worst AI agent harness. Claude Code or Codex works inside a place in your browser, instead of a terminal.",
   "worlds": ["car", "abyss", "season", "tower", "tree", "kitchen", "town", "pixel", "encore", "blocks"],

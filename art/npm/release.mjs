@@ -1,5 +1,5 @@
 // Makes the package file and tries it out as a stranger has it. Nothing is published, and nothing in this folder changes.
-//   node art/npm/release.mjs --to ../release            a new folder: the .tgz, and report.txt with the sizes and what was tried
+//   node art/npm/release.mjs --to release-x             a new folder: the .tgz, and report.txt with the sizes and what was tried
 //     --without blocks,season     leaves these worlds out of this one package. For good: "worlds" in package.json
 //     --public                    without "private": true, so that npm takes the file. Only after the yes to the release
 //     --browser "command"         also opens every world of the installed package in Chrome (test/release-worlds.mjs). The command, when there is one, is put in front of it: a queue, for example
@@ -8,7 +8,7 @@
 import { spawn, spawnSync } from "node:child_process"; import { constants, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"; import { join, relative, resolve } from "node:path"; import { fileURLToPath } from "node:url"; import { parseArgs } from "node:util";
 const { values: o } = parseArgs({ options: { to: { type: "string" }, without: { type: "string" }, public: { type: "boolean" }, browser: { type: "string" }, "no-try": { type: "boolean" } } }), project = fileURLToPath(new URL("../../", import.meta.url));
 let made = ""; const stop = (text) => { if (made) rmSync(made, { recursive: true, force: true }); console.error(text); process.exit(1); }; if (!o.to) stop("--to: a new folder for the package.");
-const to = resolve(o.to), source = join(to, "source"), lines = [], say = (text) => { console.log(text); lines.push(text); }; if (existsSync(to) && readdirSync(to).length) stop(`${to} is not empty.`); if (!relative(project, to).startsWith("..")) stop("--to must lie outside the project.");
+const to = resolve(o.to), source = join(to, "source"), lines = [], say = (text) => { console.log(text); lines.push(text); }; if (existsSync(to) && readdirSync(to).length) stop(`${to} is not empty.`); if (!/^(\.\.|release-)/.test(relative(project, to))) stop("--to must lie outside the project.");
 mkdirSync(source, { recursive: true }); made = source;
 const npm = (args, cwd) => { const r = spawnSync("npm", args, { cwd, encoding: "utf8", shell: process.platform === "win32", maxBuffer: 1e8 }); if (r.status !== 0) stop(`npm ${args[0]} failed.\n${r.stdout}\n${r.stderr}`); return r.stdout; };
 // ---- the copy. Only what the build reads, so that nothing else can get into the file

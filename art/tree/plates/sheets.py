@@ -1,6 +1,6 @@
 # Loose parts from their grey sheets: alpha, rectangles, WebP. Clouds from black.
 import im, numpy as np, json, subprocess as sp, sys
-g=im.gauss; D='/Users/hd/code/repl-agent/agent-skin/src/themes/tree/plates/'
+g=im.gauss; D='/Users/hd/code/repl-agent/src/themes/tree/plates/'
 src=open('matte.py').read(); exec("def big"+src.split("def big")[1].split("C=im.load(P)")[0]); exec("def flood"+src.split("def flood")[1].split("grey_bg=")[0])
 def cut(f):
     C=im.load(f+'/concept.png'); h,w=C.shape[:2]; edge=np.concatenate([C[:6].reshape(-1,3),C[-6:].reshape(-1,3),C[:,:6].reshape(-1,3),C[:,-6:].reshape(-1,3)]); bg=np.median(edge,0); d=np.linalg.norm(C-bg,axis=2); open_=g(d,.7)<.055

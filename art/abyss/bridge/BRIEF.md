@@ -30,7 +30,7 @@ size is too big"; "the lighting should follow the artwork: blue, sea color"; and
 
 **Preview** (always through the lock and nice; one Blender at a time on this Mac; keep to 64 samples at 1280x720 or less):
 
-    lockf -k -t 300 /private/tmp/claude-501/s/856395707829/scratchpad/blender/lock nice -n 19 /Applications/Blender.app/Contents/MacOS/Blender -b -t 4 --python /Users/hd/code/repl-agent/agent-skin/art/abyss/bridge/scene.py -- /abs/out.png 64
+    lockf -k -t 300 /private/tmp/claude-501/s/856395707829/scratchpad/blender/lock nice -n 19 /Applications/Blender.app/Contents/MacOS/Blender -b -t 4 --python /Users/hd/code/repl-agent/art/abyss/bridge/scene.py -- /abs/out.png 64
 
 Look at every preview critically next to the reference pictures: silhouettes, scale, contact, light, anything that floats,
 intersects or is cut off. Then do another round. Put previews in `/private/tmp/claude-501/s/856395707829/scratchpad/abyss/look/<your part>/`.

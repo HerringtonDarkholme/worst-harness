@@ -25,7 +25,7 @@ game", "button size is too big", "too many display screens", "the UI is too gamy
 
 **Preview** (it waits for its turn; about 10 to 30 seconds each):
 
-    /Users/hd/code/repl-agent/agent-skin/art/tower/render.sh /private/tmp/claude-501/s/856395707829/scratchpad/tower/look/<part>/01.png 48 only=<part> [cam=x,y,z,tx,ty,tz] [fov=30] [size=1280x720]
+    /Users/hd/code/repl-agent/art/tower/render.sh /private/tmp/claude-501/s/856395707829/scratchpad/tower/look/<part>/01.png 48 only=<part> [cam=x,y,z,tx,ty,tz] [fov=30] [size=1280x720]
 
 Look at every picture as a harsh art director would: would it pass for a frame of a big-budget game cinematic? Fix the worst thing
 first, and render again. Expect 8 or more rounds. Check your part together with the others (leave out `only=`) at least twice.
