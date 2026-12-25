@@ -32,6 +32,7 @@ const another = (name, error) => {
 const paint = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r)));
 
 const start = async () => {
+  window.skinBegun = true; try { sessionStorage.removeItem("skin-again"); } catch { /* same */ } // all the code of the beginning is there: src/index.html need not try again
   const name = document.documentElement.dataset.theme, isRpg = name === "rpg", scene = document.getElementById("loading").cloneNode(true);
   files?.show(document.querySelector("#loading .l-way")); files?.need(name).catch(() => {}); await paint(); // the loading scene first
   await loadFonts();

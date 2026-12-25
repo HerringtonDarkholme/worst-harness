@@ -125,7 +125,14 @@
 <div id="fallback" role="alert" hidden><p>This needs WebGL 2. Try a current desktop browser with hardware acceleration turned on.</p><button type="button" onclick="location.reload()">Load again</button></div>
 <script>/* When the page cannot start it says why, and by name which file is missing. Here, because the script that is missing may be the first one. */
 function skinFailed(why) { if (window.skin) return; const box = document.getElementById("fallback"); if (why && box.hidden) box.querySelector("p").textContent = why; box.hidden = false; document.getElementById("loading")?.remove(); }
-addEventListener("error", (e) => { const t = e.target, url = t?.matches?.("script, link[rel=modulepreload]") ? t.src || t.href : ""; if (url) skinFailed(`${url.replace(/^.*\/|-\w+(?=\.\w+$)/g, "")} could not be read. Without it nothing can begin.`); else if (e.error instanceof SyntaxError) skinFailed(`${(e.filename || "A script").replace(/^.*\/|-\w+(?=\.\w+$)/g, "")} is damaged. Without it nothing can begin.`); }, true);</script>
+/* A short break of the line must not end the visit. A file that was only to be read ahead (modulepreload) is asked for once more by the browser itself. When the code cannot begin without it, every file of the beginning is
+   read again under the loading scene, past the store of the browser, which may hold a damaged one; then the page begins anew, twice at the most. What still does not come is named. Once main.js runs (skinBegun) it reports by itself. */
+{ const TRIES = [300, 1200, 3000], KEY = "skin-again", name = (url) => (url || "A script").replace(/^.*\/|-\w+(?=\.\w+$)|[?#].*$/g, ""), wait = (ms) => new Promise((r) => setTimeout(r, ms)); let trying = false;
+  const there = async (url) => { for (const ms of TRIES) { await wait(ms); try { const res = await fetch(url, { cache: "reload" }); if (res.ok) { await res.arrayBuffer(); return true; } } catch { /* once more */ } } return false; };
+  const count = () => { try { const n = +(sessionStorage.getItem(KEY) ?? 0) + 1; sessionStorage.setItem(KEY, n); return n; } catch { return Infinity; } }; // where nothing can be kept it would begin anew for ever
+  const again = async (url, what) => { if (window.skinBegun || trying) return; trying = true; const all = [...document.querySelectorAll("script[src], link[rel=modulepreload]")].map((e) => e.src || e.href), lost = (await Promise.all(all.map(async (u) => ((await there(u)) ? null : u)))).filter(Boolean);
+    if (!lost.length && count() < 3) return location.reload(); skinFailed(`${name(lost[0] ?? url)} ${lost.length ? "could not be read" : what}. Without it nothing can begin.`); };
+  addEventListener("error", (e) => { const t = e.target; if (t?.matches?.("script[src]")) again(t.src, "could not be read"); else if (e.error instanceof SyntaxError) again(e.filename, "is damaged"); }, true); }</script>
 <script type="module">/*JS*/</script>
 </body>
 </html>

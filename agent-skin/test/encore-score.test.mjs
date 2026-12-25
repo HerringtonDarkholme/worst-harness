@@ -1,0 +1,7 @@
+// Encore's sounds are made ahead in bites, and setup() begins anew with each: the same sounds, and no work done twice.
+import assert from "node:assert/strict"; import test from "node:test"; import { createKit } from "../src/engine/sound.js"; import { score } from "../src/themes/encore/score.js"; import { fakeContext } from "./fake-audio.mjs";
+const NAMES = ["string", "slack", "keys", "applause"], S = typeof score === "function" ? score() : score, points = (b) => Array.from({ length: b.numberOfChannels }, (_, c) => Array.from(b.getChannelData(c)));
+const make = (memo) => { let k = null, n = 0; try { k = createKit(fakeContext({ rate: 8000 }), { bpm: S.bpm, level: S.level, memo }); const { rand } = k; k.rand = () => { n++; return rand(); }; S.setup(k); if (memo) memo.done = true; } catch (error) { if (typeof error !== "symbol") throw error; } return { sounds: k && NAMES.map((m) => k.mem[m] && points(k.mem[m])), n }; };
+test("made in bites they are the same sounds, and the dice are thrown once", () => {
+  const once = make(null), memo = { rate: 8000, bakes: [], dice: { s: 0 }, until: 0, done: false }; let bites = 0, n = 0, last = null; while (!memo.done) { bites++; last = make(memo); n += last.n; } assert.ok(bites > 20, `${bites}`); assert.deepEqual(last.sounds, once.sounds); assert.deepEqual(make(memo).sounds, once.sounds); assert.ok(n < once.n * 1.1, `${n} throws instead of ${once.n}`);
+});

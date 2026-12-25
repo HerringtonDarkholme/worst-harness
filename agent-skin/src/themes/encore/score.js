@@ -21,7 +21,8 @@ export const CHORDS = {
 const NAMES = Object.keys(CHORDS), BAND = ["piano", "guitar", "bass", "shaker"], STRING = 55, KEY = 62;
 
 // ---------------------------------------------------------------- instruments, computed once
-const top = (buffer) => { let m = 1e-6; for (let c = 0; c < buffer.numberOfChannels; c++) for (const x of buffer.getChannelData(c)) m = Math.max(m, Math.abs(x)); for (let c = 0; c < buffer.numberOfChannels; c++) { const d = buffer.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] /= m; } return buffer; };
+// They are made ahead in bites of a few ms, and after each bite setup() begins again from the top (engine/sound.js, rehearse). So whatever costs time belongs into a bake, which is remembered: beside it, it would be done again with every bite.
+const levelled = new WeakSet(), top = (buffer) => { const first = buffer.getChannelData(0); if (levelled.has(first)) return buffer; levelled.add(first); let m = 1e-6; for (let c = 0; c < buffer.numberOfChannels; c++) for (const x of buffer.getChannelData(c)) m = Math.max(m, Math.abs(x)); for (let c = 0; c < buffer.numberOfChannels; c++) { const d = buffer.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] /= m; } return buffer; };
 // A plucked string: a short noise that runs round in a delay line and gets duller each time. `slack` lets go of the string after a moment: its pitch sinks and it dies.
 const string = (kit, seconds, slack = 0) => top(kit.bake(seconds, () => {
   const sr = kit.ctx.sampleRate, size = 4096, line = new Float32Array(size), N = sr / hz(STRING), noise = new Float32Array(Math.ceil(N) + 1); let y = 0, last = 0, warm = 0; for (let i = 0; i < noise.length; i++) { y += 0.33 * (kit.rand() * 2 - 1 - y); noise[i] = y; } const pickup = Math.round(N * 0.21);
@@ -37,7 +38,13 @@ const keys = (kit) => top(kit.bake(2.8, () => {
 }));
 const clap = (kit, out, at, pan, g) => { const sr = kit.ctx.sampleRate, w = (6.2832 * (850 + kit.rand() * 1300)) / sr, r = Math.exp(-6.9 / (0.022 * sr)), a = 2 * r * Math.cos(w), b = -r * r, start = Math.floor(at * sr); let y = 0, z = 0; for (let i = 0; i < sr * 0.03 && start + i < out[0].length; i++) { const n = i < sr * 0.004 ? kit.rand() * 2 - 1 : 0, v = n + a * y + b * z; z = y; y = v; out[0][start + i] += v * g * (1 - Math.max(0, pan)); out[1][start + i] += v * g * (1 + Math.min(0, pan)); } };
 // A small room of people, each with an own speed. They begin one after the other and stop one after the other.
-const applause = (kit) => { const seconds = 6, n = Math.floor(seconds * kit.ctx.sampleRate), out = [new Float32Array(n), new Float32Array(n)]; for (let p = 0; p < 24; p++) { const pace = 0.2 + kit.rand() * 0.11, pan = kit.rand() * 1.4 - 0.7, g = 0.4 + kit.rand() * 0.6, end = 2.6 + kit.rand() * 3; for (let t = kit.rand() * 0.9; t < end; t += pace * (0.9 + kit.rand() * 0.2)) clap(kit, out, t, pan, g * Math.min(1, (end - t) / 1.2 + 0.2)); } return top(kit.bake(seconds, (c) => (t, i) => out[c][i], { channels: 2 })); };
+const PEOPLE = 24, BITE = 512; let crowd = null;
+const applause = (kit) => {
+  const seconds = 6, sr = kit.ctx.sampleRate, n = Math.floor(seconds * sr);
+  kit.bake((PEOPLE * BITE + 0.5) / sr, () => { const out = (crowd = [new Float32Array(n), new Float32Array(n)]); return (t, i) => { if (i % BITE) return 0; // no sound: only the claps, one person for each bite
+    const pace = 0.2 + kit.rand() * 0.11, pan = kit.rand() * 1.4 - 0.7, g = 0.4 + kit.rand() * 0.6, end = 2.6 + kit.rand() * 3; for (let t = kit.rand() * 0.9; t < end; t += pace * (0.9 + kit.rand() * 0.2)) clap(kit, out, t, pan, g * Math.min(1, (end - t) / 1.2 + 0.2)); return 0; }; });
+  return top(kit.bake(seconds, (c) => { const out = crowd; if (c) crowd = null; return (t, i) => out[c][i]; }, { channels: 2 }));
+};
 
 export const createScore = ({ dice = Math.random, band = false } = {}) => {
   const pick = (list) => list[Math.floor(dice() * list.length)], between = (a, b) => a + dice() * (b - a), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), waits = (s) => !!(s.gate || s.plan || s.ask || s.form || s.link);
